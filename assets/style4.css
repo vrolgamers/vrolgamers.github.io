@@ -1,0 +1,369 @@
+/* v4 — feed semplice: testi piccoli, immagini ferme, composizione libera. Si carica dopo style.css. */
+:root {
+  --ui: 11px;
+  --pad: 18px;
+  --gap: 14px;
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --serif: var(--sans);
+  --muted: #777;
+}
+body { font: 400 11px/1.4 var(--sans); letter-spacing: .01em; }
+h1, h2, h3, strong { font-weight: 500; }
+
+/* Testata */
+.hd { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: baseline; gap: 22px; padding: 12px var(--pad); background: rgba(255,255,255,.94); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
+.hd a, .hd button { padding-block: 2px; }
+.hd .brand { font-weight: 600; margin-right: 8px; }
+.hd a[aria-current], .hd a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.hd .sp { flex: 1; }
+.hd .langs { display: flex; gap: 6px; }
+.hd .langs button { opacity: .4; text-transform: uppercase; }
+.hd .langs button[aria-pressed="true"] { opacity: 1; }
+main { padding-top: 44px; }
+
+/* Feed: colonne uguali, tile posizionate da feed.js */
+.feed { padding: 14px var(--pad) 0; position: relative; }
+.feed:not(.on) { display: block; columns: 3; }
+.feed:not(.on) .tile { margin-bottom: 14px; break-inside: avoid; }
+.feed.on .tile { position: absolute; }
+.tile { display: block; }
+.tile img, .tile video { display: block; width: 100%; height: auto; background: #f0f0f0; }
+.tile .cap { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 2px 6px 2px 0; background: #fff; font-size: 10px; line-height: 1.3; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.tile:hover .cap, .tile:focus-visible .cap { opacity: 1; }
+.feed.caps .tile .cap { position: absolute; left: 0; bottom: 0; opacity: 1; padding: 5px 0 0; display: block; background: none; }
+.cap i { font-style: normal; color: var(--muted); }
+.cap b { font-weight: 400; color: var(--muted); text-transform: uppercase; font-size: 9px; margin-left: 4px; }
+/* Pagina progetto personale */
+.pp { padding: 26px var(--pad) 0; }
+.pp .meta { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; text-transform: uppercase; font-size: 11px; }
+.pp h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 600; }
+.pp .y { grid-column: 7 / span 2; }
+.pp .cr { grid-column: 9 / -1; color: var(--muted); text-transform: none; }
+.pp .stack { display: grid; gap: calc(var(--gap) * 1.4); margin-top: 28px; justify-items: start; }
+.pp .stack a, .pp .stack > * { display: block; max-width: min(100%, 980px); }
+.pp .stack img, .pp .stack video { width: auto; height: auto; max-width: 100%; max-height: 88vh; background: #f0f0f0; }
+.pp .stack a { cursor: zoom-in; }
+.pn { display: flex; justify-content: space-between; gap: var(--gap); padding: 60px var(--pad) 0; text-transform: uppercase; font-size: 11px; }
+.pn a:hover { text-decoration: underline; text-underline-offset: .22em; }
+
+/* Work */
+.work-head { padding-top: 26px; padding-bottom: 24px; }
+.work-head h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.work-head p { grid-column: 7 / span 5; color: var(--muted); }
+.table a { padding-block: 7px; }
+.table .c3 { font-size: 1em; padding-top: 0; color: var(--muted); }
+.float { aspect-ratio: 4 / 5; }
+
+/* Pagine progetto (clienti), versione piccola */
+.phead { padding-top: 26px; padding-bottom: 20px; row-gap: 4px; font-size: 11px; }
+.phead h1 { font-size: 12px; font-weight: 600; margin: 40px 0 12px; line-height: 1.3; letter-spacing: .01em; text-transform: uppercase; }
+.phead .kind, .phead .field { text-transform: uppercase; }
+.statement { padding-block: 24px 40px; }
+.statement .big { font-size: 13px; line-height: 1.4; grid-column: 1 / span 6; }
+.statement .label { display: none; }
+.lead-image img { height: min(80vh, 800px); }
+.block { margin-bottom: 56px; }
+.block .rule { text-transform: uppercase; font-size: 10px; }
+.next strong { font-size: 12px; font-weight: 600; text-align: left; text-transform: uppercase; padding-block: 12px; }
+.next { margin-top: 20px; }
+.pic { display: none; }
+
+/* Contatti */
+.ct { padding: 26px var(--pad) 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 12px; }
+.ct h1 { grid-column: 1 / -1; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 18px; }
+.ct p, .ct ul { grid-column: 1 / span 5; }
+.ct .mail { grid-column: 1 / span 5; text-decoration: underline; text-underline-offset: .22em; }
+.ct .lab { color: var(--muted); text-transform: uppercase; font-size: 10px; margin-top: 14px; }
+.ct li { padding-block: 1px; }
+.ct a:hover { text-decoration: underline; text-underline-offset: .22em; }
+
+/* Piè di pagina */
+.fd { display: flex; justify-content: space-between; gap: var(--gap); padding: 90px var(--pad) 16px; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.fd a { color: inherit; } .fd a:hover { color: var(--ink); }
+
+@media (max-width: 800px) {
+  .hd { gap: 14px; flex-wrap: wrap; }
+  .hd .sp { display: none; }
+  .hd .langs { margin-left: auto; }
+  .pp .meta h1, .pp .y, .pp .cr { grid-column: 1 / -1; }
+  .work-head h1, .work-head p, .statement .big, .ct p, .ct ul, .ct .mail { grid-column: 1 / -1; }
+}
+
+
+/* Home: menu fisso al centro, immagini intorno */
+body.is-home main { padding-top: 0; }
+body.is-home .feed { padding-top: 14px; }
+body.is-home .fd { display: none; }
+body.is-home .hd { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 10px; padding: 0; background: none; text-align: center; z-index: 20; }
+body.is-home .hd .brand { margin: 0 0 6px; }
+body.is-home .hd .sp { display: none; }
+body.is-home .hd .langs { margin: 8px 0 0; }
+@media (max-width: 800px) {
+  body.is-home .hd { background: rgba(255,255,255,.92); padding: 18px 22px; }
+}
+body.is-home .feed { padding: 0; position: fixed; inset: 0; overflow: hidden; z-index: 1; }
+body.is-home .feed.on .tile { left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+body.is-home .tile .cap { transform: scale(calc(1 / var(--k, 1))); transform-origin: 0 100%; width: max-content; max-width: none; }
+body.is-home .tile img, body.is-home .tile video { box-shadow: none; }
+html:has(body.is-home) { scroll-behavior: auto; }
+body.is-home .tile { transition: none; transform-origin: 50% 50%; }
+
+
+/* Home: menu orizzontale a tutta larghezza, al centro dello schermo */
+body.is-home .hd { position: fixed; inset: 50% 0 auto 0; transform: translateY(-50%); flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 13px var(--pad); background: #fff; text-align: left; z-index: 20; flex-wrap: nowrap; }
+body.is-home .hd .brand { margin: 0; }
+body.is-home .hd .langs { margin: 0; }
+@media (max-width: 800px) { body.is-home .hd { padding: 12px 12px; font-size: 10px; gap: 4px; } }
+
+
+
+/* Home: sfondo bianco; nel menu i testi neri su un piccolo fondo bianco */
+body.is-home .hd { background: none; pointer-events: none; color: #000; }
+body.is-home .hd a, body.is-home .hd button { pointer-events: auto; background: #fff; color: #000; padding: 3px 7px; }
+body.is-home .hd .langs { gap: 4px; background: none; }
+body.is-home .hd .langs button { opacity: 1; color: #888; }
+body.is-home .hd .langs button[aria-pressed="true"] { color: #000; }
+body.is-home .hd .sp { display: none; }
+
+/* Home: pagina bianca; passando sul menu escono gli elenchi sopra la voce (il più recente in basso, vicino alla voce) */
+body.is-home .feed, body.is-home main > div:not(#pv) { display: none; }
+body.is-home .dd { position: relative; display: block; pointer-events: auto; }
+.ddl { position: absolute; left: 0; top: 100%; display: none; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 0 34px; max-height: calc(50vh - 56px); margin: 0; padding: 10px 0 0; list-style: none; pointer-events: auto; z-index: 25; text-transform: none; width: max-content; max-width: 92vw; }
+.dd:hover .ddl, .dd.open .ddl { display: flex; }
+body.is-home .hd .ddl a, .ddl span.soon { display: block; padding: 2px 0; background: transparent; color: #000; white-space: nowrap; font-size: 11px; line-height: 1.35; }
+body.is-home .hd .ddl a:hover { background: #000; color: #fff; }
+.ddl i { font-style: normal; color: #999; margin-left: 4px; }
+.ddl a:hover i { color: #bbb; }
+.ddl .soon { color: #999 !important; }
+#pv { position: fixed; left: 50%; top: 25vh; transform: translate(-50%, -50%); z-index: 30; pointer-events: none; opacity: 0; transition: opacity .12s; display: none; }
+#pv.on { display: block; opacity: 1; }
+#pv img, #pv video { display: block; max-width: min(46vw, 640px); max-height: calc(50vh - 40px); width: auto; height: auto; background: #f0f0f0; }
+@media (max-width: 800px) { #pv img, #pv video { max-width: 80vw; } .ddl { gap: 0 18px; } }
+
+
+/* Pagina progetto: descrizione e dati */
+.pp .info { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 14px; margin-top: 22px; font-size: 11px; line-height: 1.5; }
+.pp .info p { grid-column: 1 / span 5; max-width: 52ch; }
+.pp .data { grid-column: 7 / -1; margin: 0; display: grid; gap: 3px; }
+.pp .data div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
+.pp .data dt { color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: .03em; }
+.pp .data dd { margin: 0; }
+@media (max-width: 800px) { .pp .info p, .pp .data { grid-column: 1 / -1; } }
+
+/* Hover: ellisse nera morbida e organica attorno al testo (che diventa bianco) */
+.hd a, .hd .langs button, .ddl a { position: relative; isolation: isolate; transition: color .25s ease; }
+.hd a::before, .hd .langs button::before, .ddl a::before {
+  content: ""; position: absolute; inset: -5px -12px; z-index: -1; background: #000; pointer-events: none;
+  border-radius: 50%; scale: .2; opacity: 0; filter: blur(.5px);
+  transition: scale .45s cubic-bezier(.2, .9, .25, 1.25), opacity .2s ease;
+}
+.hd a:hover::before, .hd .langs button:hover::before, .dd:hover > a::before, .ddl a:hover::before {
+  scale: 1; opacity: 1; animation: blob 3.2s ease-in-out infinite;
+}
+.hd a:hover, .hd .langs button:hover, .dd:hover > a, .ddl a:hover { color: #fff !important; }
+.hd a:hover i, .ddl a:hover i { color: rgba(255,255,255,.6) !important; }
+@keyframes blob {
+  0%   { border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%; rotate: -1.2deg; }
+  25%  { border-radius: 44% 56% 48% 52% / 48% 58% 42% 52%; rotate: .8deg; }
+  50%  { border-radius: 57% 43% 41% 59% / 44% 52% 48% 56%; rotate: 1.4deg; }
+  75%  { border-radius: 46% 54% 58% 42% / 56% 42% 58% 44%; rotate: -.6deg; }
+  100% { border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%; rotate: -1.2deg; }
+}
+body.is-home .hd a, body.is-home .hd button { background: transparent; padding: 4px 11px; }
+body.is-home .hd .ddl a { padding: 3px 12px; margin-left: -12px; }
+body.is-home .hd .ddl a:hover { background: transparent; color: #fff; }
+.ddl { align-items: flex-start; }
+.ddl a:hover::before { inset: -3px -6px; }
+@media (prefers-reduced-motion: reduce) { .hd a:hover::before, .dd:hover > a::before, .ddl a:hover::before { animation: none; } }
+
+/* v2 hover: offset più ampio, nessun wiggle (niente rotazione, niente rimbalzo, niente blur); la lista si evidenzia tutta insieme */
+.hd a::before, .hd .langs button::before { inset: -9px -20px; filter: none; scale: .6; transition: scale .35s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; }
+.hd a:hover::before, .hd .langs button:hover::before, .dd:hover > a::before { scale: 1; opacity: 1; animation: blob 9s ease-in-out infinite; }
+@keyframes blob {
+  0%, 100% { border-radius: 50% 50% 52% 48% / 56% 50% 50% 44%; }
+  33%      { border-radius: 47% 53% 49% 51% / 50% 55% 45% 50%; }
+  66%      { border-radius: 53% 47% 51% 49% / 46% 50% 54% 50%; }
+}
+.ddl a::before { display: none; }
+.ddl { isolation: isolate; padding-top: 24px; max-height: calc(50vh - 70px); }
+.ddl::before { content: ""; position: absolute; inset: 14px -30px -18px -30px; z-index: -1; background: #000; pointer-events: auto; border-radius: 48px 60px 52px 66px / 56px 46px 62px 50px; }
+.dd:hover .ddl::before, .dd.open .ddl::before { animation: pop .35s cubic-bezier(.2, .8, .2, 1) both, blob2 10s ease-in-out .35s infinite; }
+@keyframes pop { from { scale: .88; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes blob2 {
+  0%, 100% { border-radius: 48px 60px 52px 66px / 56px 46px 62px 50px; }
+  33%      { border-radius: 54px 52px 58px 56px / 50px 56px 52px 58px; }
+  66%      { border-radius: 58px 56px 48px 62px / 54px 50px 56px 52px; }
+}
+body.is-home .hd .ddl a, .ddl span.soon, .ddl a:hover { color: #fff !important; background: transparent !important; transition: opacity .15s ease; }
+.ddl i { color: rgba(255,255,255,.5) !important; }
+.ddl:hover a { opacity: .5; }
+.ddl a:hover { opacity: 1; }
+.ddl .soon { color: rgba(255,255,255,.45) !important; }
+@media (prefers-reduced-motion: reduce) { .hd a:hover::before, .dd:hover > a::before, .dd:hover .ddl::before { animation: none; } }
+
+/* v3: pillole circolari e morbide che seguono il testo; la lista è un'unica forma fusa */
+.hd a::before, .hd .langs button::before { inset: -8px -17px; border-radius: 999px; filter: none; }
+.hd a:hover::before, .hd .langs button:hover::before, .dd:hover > a::before { animation: none; }
+.ddl::before { display: none; }
+.goo { position: absolute; inset: 0; z-index: -1; filter: url(#goo); pointer-events: none; transform-origin: 30% 0; }
+.goo i { position: absolute; background: #000; border-radius: 999px; }
+.dd:hover .goo, .dd.open .goo { animation: pop .35s cubic-bezier(.2, .8, .2, 1) both; }
+
+.ddl { column-gap: 46px; }
+
+
+.ddl { max-width: none; }
+
+/* v4: riquadro nero stretto e attaccato al testo; animato (e reattivo al mouse) solo nel menu, statico negli elenchi */
+.hd a::before, .hd .langs button::before { inset: -4px -11px; translate: var(--dx, 0px) var(--dy, 0px); transition: scale .35s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, translate .16s ease-out; }
+body.is-home .hd a, body.is-home .hd button { padding: 3px 11px; }
+.dd:hover .goo, .dd.open .goo { animation: none; }
+.ddl { column-gap: 30px; padding-top: 20px; }
+.ddl:hover a { opacity: .55; transition: none; }
+.ddl a:hover { opacity: 1; }
+body.is-home .hd .ddl a, .ddl span.soon { padding: 2px 6px; margin-left: -6px; transition: none; }
+.ddl::before { display: none; }
+
+/* v5: evidenziatura semplice, rettangolare, blu stile Windows XP (nessuna forma morbida, nessuna animazione) */
+.hd a::before, .hd .langs button::before { display: none !important; }
+.hd a:hover, .hd .langs button:hover, .dd:hover > a { background: #316ac5 !important; color: #fff !important; }
+.goo { filter: none !important; animation: none !important; }
+.goo i { background: #316ac5; border-radius: 0; }
+.ddl a:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Comparse a gradiente: una sfumatura (maschera) scorre sull'elemento e lo rivela piano piano, con partenze scaglionate */
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@keyframes rvx { from { --p: -40%; } to { --p: 100%; } }
+@keyframes rvy { from { --p: -40%; } to { --p: 100%; } }
+.hd > a, .hd > .dd > a, .hd > .langs, .ddl li, .goo i {
+  -webkit-mask-image: linear-gradient(90deg, #000 var(--p), transparent calc(var(--p) + 40%));
+          mask-image: linear-gradient(90deg, #000 var(--p), transparent calc(var(--p) + 40%));
+  animation: rvx 1.5s cubic-bezier(.3, .05, .2, 1) calc(var(--i, 0) * 38ms) both;
+}
+.hd > :nth-child(1) { --i: 0; } .hd > :nth-child(2) { --i: 3; } .hd > :nth-child(3) { --i: 6; } .hd > :nth-child(4) { --i: 9; } .hd > :nth-child(5), .hd > :nth-child(6) { --i: 12; }
+.hd > .dd > a { --i: inherit; }
+.hd > :nth-child(2) > a { --i: 3; } .hd > :nth-child(3) > a { --i: 6; } .hd > :nth-child(4) > a { --i: 9; }
+#pv.on img, #pv.on video {
+  -webkit-mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 45%));
+          mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 45%));
+  animation: rvy 1.3s cubic-bezier(.3, .05, .2, 1) both;
+}
+main > *:not(#pv):not(.blank) {
+  -webkit-mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 40%));
+          mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 40%));
+  animation: rvy 1.6s cubic-bezier(.3, .05, .2, 1) both;
+}
+.pp .stack > * { -webkit-mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 40%)); mask-image: linear-gradient(180deg, #000 var(--p), transparent calc(var(--p) + 40%)); animation: rvy 1.4s cubic-bezier(.3, .05, .2, 1) calc(var(--i, 0) * 160ms) both; }
+.pp .stack > :nth-child(1) { --i: 1; } .pp .stack > :nth-child(2) { --i: 2; } .pp .stack > :nth-child(3) { --i: 3; } .pp .stack > :nth-child(4) { --i: 4; } .pp .stack > :nth-child(5) { --i: 5; }
+@media (prefers-reduced-motion: reduce) {
+  .hd > a, .hd > .dd > a, .hd > .langs, .ddl li, .goo i, #pv.on img, #pv.on video, main > *, .pp .stack > * { animation: none !important; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* regolazione tempi: orizzontale più veloce, verticale più lento, nessun gradiente sulle anteprime */
+.hd > a, .hd > .dd > a, .hd > .langs, .ddl li, .goo i { animation: rvx .75s cubic-bezier(.3, .05, .2, 1) calc(var(--i, 0) * 22ms) both; }
+main > *:not(#pv):not(.blank) { animation: rvy 3.2s cubic-bezier(.3, .05, .2, 1) both; }
+.pp .stack > * { animation: rvy 2.8s cubic-bezier(.3, .05, .2, 1) calc(var(--i, 0) * 300ms) both; }
+#pv.on img, #pv.on video { -webkit-mask-image: none; mask-image: none; animation: none; }
+
+/* cavo stile scheda madre fra il nome del progetto e l'anteprima */
+#wire { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 28; display: none; overflow: visible; }
+#wire path { fill: none; stroke: #316ac5; stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; animation: wdraw .75s cubic-bezier(.3, .05, .2, 1) forwards; }
+#wire .pad circle { fill: #fff; stroke: #316ac5; stroke-width: 1.6; }
+#wire .pad .hole { fill: #316ac5; stroke: none; }
+@keyframes wdraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { #wire path { animation: none; stroke-dashoffset: 0; } }
+
+/* il cavo si disegna in 0,3 s; l'anteprima compare solo quando è arrivato */
+#pv { visibility: hidden; }
+#pv.show { visibility: visible; }
+#wire path { animation-duration: .3s !important; animation-timing-function: linear !important; }
+
+/* elenchi dei progetti: nessun gradiente, il riquadro blu compare subito */
+.ddl li, .goo i { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+
+/* cavo: nessuna animazione di opacità; si allunga col trace dal testo all'anteprima, il pad finale compare (senza dissolvenza) quando il cavo è arrivato */
+#wire, #wire * { transition: none !important; }
+
+/* cavo e anteprima: nessuna sfumatura né dissolvenza; l'allungamento del cavo è guidato da home.js, l'immagine compare di colpo alla fine */
+#wire path { animation: none !important; stroke-dasharray: 1; stroke-dashoffset: 1; }
+#wire .pad:last-of-type { animation: none !important; }
+#pv, #pv.on { transition: none !important; opacity: 1; }
+
+/* menu: nessun gradiente di opacità orizzontale alla comparsa */
+.hd > a, .hd > .dd > a, .hd > .langs { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+
+/* anteprima + cavo: nessuna animazione, compaiono insieme */
+
+/* il cavo (svg dentro main) ereditava la comparsa a gradiente verticale delle pagine: esclusa */
+main > #wire, main > svg { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+
+#wire .pad circle { stroke-width: 1.3; }
+
+.ddl { padding-top: 40px; }
+
+/* anteprime: riquadro blu da 2px */
+#pv img, #pv video { box-shadow: 0 0 0 2px #316ac5; }
+
+
+
+/* etichetta + progetti = un blocco unico, attaccato; progetti grigi finché non ci passi sopra */
+.ddl { padding-top: 0 !important; }
+body.is-home .hd .ddl a, .ddl span.soon { color: #c4c4c4 !important; opacity: 1 !important; }
+body.is-home .hd .ddl a:hover { color: #fff !important; }
+.ddl i { color: rgba(255, 255, 255, .45) !important; }
+.ddl a:hover i { color: rgba(255, 255, 255, .8) !important; }
+.ddl:hover a { opacity: 1 !important; }
+
+/* Contact: testo ironico + elenco competenze */
+.ct .lead { grid-column: 1 / span 7; font-size: 15px; line-height: 1.35; max-width: 46ch; margin-bottom: 8px; }
+.ct .sk { grid-column: 1 / span 8; list-style: none; padding: 0; }
+.ct .sk li { padding-block: 2px; }
+.ct .sk i { font-style: normal; color: var(--muted); }
+.ct .out { grid-column: 1 / span 6; max-width: 56ch; margin-top: 6px; color: var(--muted); }
+@media (max-width: 800px) { .ct .lead, .ct .sk, .ct .out { grid-column: 1 / -1; } }
+
+.ct .lead { font-size: 11px; line-height: 1.4; max-width: none; margin-bottom: 14px; }
+
+/* elenco di CLAUXDIO: stesso stile degli altri (non cliccabile) */
+body.is-home .hd .ddl span.tx { display: block; padding: 2px 6px; margin-left: -6px; color: #c4c4c4; white-space: nowrap; font-size: 11px; line-height: 1.35; }
+body.is-home .hd .ddl span.tx:hover { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+
+/* TEST: comparsa rapida dei menu a tendina — l'elenco si apre verso il basso dal menu (bezier, 0,24 s), senza dissolvenza né sfumature */
+@keyframes ddopen {
+  from { clip-path: inset(-10px -24px 100% -24px); }
+  to   { clip-path: inset(-10px -24px -10px -24px); }
+}
+.dd:hover .ddl, .dd.open .ddl { animation: ddopen .24s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .dd:hover .ddl, .dd.open .ddl { animation: none; } }
+
+/* cavo: base per l'animazione guidata da home.js */
+#wire path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* etichetta dell'anteprima: stesso font e riquadro blu delle liste */
+#pvlab { position: fixed; z-index: 31; display: none; pointer-events: none; padding: 2px 6px; background: #316ac5; color: #fff; font-size: 11px; line-height: 1.35; white-space: nowrap; }
+#pvlab.on { display: block; }
+
+/* l'etichetta sta dentro main: esclusa dalla regola che nasconde i div e dalla comparsa a gradiente */
+body.is-home main > #pvlab.on { display: block; }
+main > #pvlab { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+
+#pvlab { white-space: pre; }
+
+/* etichetta: nome (iniziale maiuscola) / data / tipo (tutto maiuscolo), ognuno su una riga */
+#pvlab span { display: block; text-transform: uppercase; }
+#pvlab span.n { text-transform: capitalize; }
+
+#pvlab { text-align: right; }
+
+/* etichetta: ogni riga ha il suo riquadro blu largo quanto il testo (a gradini, senza spazi vuoti), come nelle liste */
+#pvlab { background: none; padding: 0; text-align: right; }
+#pvlab.on { display: flex; flex-direction: column; align-items: flex-end; }
+#pvlab span { display: block; width: max-content; background: #316ac5; padding: 2px 6px; line-height: 1.35; }
+
+body.is-home main > #pvlab.on { display: flex; flex-direction: column; align-items: flex-end; }
+
+#pvlab { text-align: left; }
+body.is-home main > #pvlab.on { align-items: flex-start; }
+
+#pvlab { text-align: right; }
+body.is-home main > #pvlab.on { align-items: flex-end; }
