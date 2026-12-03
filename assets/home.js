@@ -81,6 +81,8 @@
       } else { if (w) w.path.style.strokeDashoffset = '0'; done(); }
     });
     a.addEventListener('mouseleave', hide);
+    a.addEventListener('focus', () => { if (matchMedia('(hover: hover)').matches) a.dispatchEvent(new MouseEvent('mouseenter')); });
+    a.addEventListener('blur', hide);
   });
   document.querySelectorAll('.ddl').forEach(u => u.addEventListener('mouseleave', hide));
   // la lista si evidenzia tutta insieme: una pillola nera per riga, fuse da un filtro che ne ammorbidisce il contorno
@@ -113,6 +115,10 @@
     });
     el.addEventListener('mouseleave', () => { el.style.removeProperty('--dx'); el.style.removeProperty('--dy'); });
   });
+  // un tocco fuori dal menu o Esc chiude l'elenco
+  const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
+  document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hide(); if (document.activeElement) document.activeElement.blur(); } });
   // touch: il primo tocco apre l'elenco, il secondo segue il link
   document.querySelectorAll('.dd > a').forEach(a => a.addEventListener('click', e => {
     if (!matchMedia('(hover: none)').matches) return;

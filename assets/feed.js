@@ -30,11 +30,22 @@
   // ---------- Personal ----------
   if (!loop) {
     const count = w => w >= 1500 ? 6 : w >= 1100 ? 5 : w >= 800 ? 4 : 2;
+    const buttons = [...document.querySelectorAll('[data-level]')];
+    let level = buttons.length && location.hash !== '#archive' ? 'selected' : 'archive';
+    const visible = () => level === 'archive' ? tiles
+      : tiles.filter(t => t.dataset.sel !== undefined).sort((a, b) => a.dataset.sel - b.dataset.sel);
+    const setLevel = l => {
+      level = l;
+      buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.level === l));
+      grid();
+    };
     const grid = () => {
+      const shown = visible();
+      tiles.forEach(t => { t.hidden = !shown.includes(t); });
       const cs = getComputedStyle(feed), pl = parseFloat(cs.paddingLeft), pr = parseFloat(cs.paddingRight), gap = 14;
       const W = feed.clientWidth - pl - pr, n = count(innerWidth), cw = (W - gap * (n - 1)) / n, hs = Array(n).fill(0);
       feed.classList.add('on');
-      tiles.forEach(t => {
+      shown.forEach(t => {
         const ar = parseFloat(t.dataset.ar) || 1, h = cw / ar + (caps ? 26 : 0);
         let bs = 0; hs.forEach((v, k) => { if (v < hs[bs] - 0.5) bs = k; });
         t.style.cssText = `left:${pl + bs * (cw + gap)}px;top:${hs[bs]}px;width:${cw}px;height:${h}px`;
@@ -42,7 +53,9 @@
       });
       feed.style.height = Math.max(...hs) + 'px';
     };
-    grid(); let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(grid, 100); });
+    buttons.forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.level === 'archive' ? '#archive' : location.pathname); setLevel(b.dataset.level); }));
+    addEventListener('hashchange', () => buttons.length && setLevel(location.hash === '#archive' ? 'archive' : 'selected'));
+    setLevel(level); let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(grid, 100); });
     return;
   }
 
