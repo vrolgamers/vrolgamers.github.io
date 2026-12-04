@@ -10,9 +10,9 @@
   --ease: cubic-bezier(.16, 1, .3, 1);
   --sym: "Segoe UI Symbol", "Segoe UI Historic", "Segoe UI Emoji", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Egyptian Hieroglyphs", sans-serif;
 }
-html[data-theme="dark"] { --bg: #2a2a29; --bg2: #353534; --ink: #cfcfcb; --muted: #8b8b87; }
+html[data-theme="dark"] { --bg: #0b0b0b; --bg2: #161616; --ink: #cfcfcb; --muted: #7d7d79; }
 html, body { background: var(--bg); transition: background .5s ease, color .5s ease; }
-html[data-theme="dark"] body:not(.is-home) .hd { background: rgba(42, 42, 41, .82); border-bottom-color: rgba(255, 255, 255, .08); }
+html[data-theme="dark"] body:not(.is-home) .hd { background: rgba(11, 11, 11, .82); border-bottom-color: rgba(255, 255, 255, .08); }
 html[data-theme="dark"] .table a, html[data-theme="dark"] .cs-brief .pinfo div { border-color: rgba(255, 255, 255, .14) !important; }
 .hud.theme { pointer-events: auto; display: flex; gap: 6px; align-items: baseline; }
 .hud.theme button { font: 400 20px/1 var(--sym); color: var(--ink); padding: 2px 4px; transition: rotate .6s var(--ease), color .3s; }
