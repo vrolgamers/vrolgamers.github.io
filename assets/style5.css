@@ -214,8 +214,16 @@ body.is-work main { position: relative; }
 .wstage { position: relative; margin: 18px var(--pad) 0; height: clamp(220px, 34vw, 46vh); overflow: hidden; border: 1px solid rgba(0, 0, 0, .14); }
 .wv { position: absolute; inset: 0; z-index: 1; }
 .wv video, .wv img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wstage { clip-path: inset(0 0 100% 0); transition: clip-path .55s var(--ease); border: 0 !important; }
-.wstage.live { clip-path: inset(0 0 0 0); }
+.wstage { border: 0 !important; }
+/* l'area resta sempre visibile: senza video c'è la stella di simboli che segue il mouse; il video entra dall'alto verso il basso */
+.wstage .wv { clip-path: inset(0 0 100% 0); transition: clip-path .55s var(--ease); }
+.wstage.live .wv { clip-path: inset(0 0 0 0); }
+.wstage:not(.live) .wk { opacity: 0; }
+.wfield { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; font: 400 11px/1 var(--sym); color: var(--muted); }
+.wstar { position: absolute; left: 0; top: 0; }
+.wstar i { position: absolute; left: 0; top: -6px; font-style: normal; translate: -50% 0; transition: opacity .16s ease; }
+.wstar i.hid { opacity: 0 !important; }
+.wstar i.tail { color: color-mix(in srgb, var(--muted) 55%, var(--bg)); }
 .wclients { padding: 26px var(--pad) 0; }
 .wclients .lab { font: 400 10px/1 var(--mono); text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
 .logos { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); align-items: center; margin: 0; padding: 0; list-style: none; }

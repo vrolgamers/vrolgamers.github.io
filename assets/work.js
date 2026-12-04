@@ -77,6 +77,64 @@
     lx = e.clientX; lt = t; st.on = true;
   });
 
+  /* ---- area dell'anteprima senza video: stella di simboli che segue il mouse ---- */
+  // stessa logica della stella della home: raggi su griglia di caratteri (orizzontali, verticali, diagonali e a ~22,5°),
+  // lunghezze organiche con nuovo "seed" ogni secondo, spinta nella direzione del movimento, caratteri a ~9,5 cambi al secondo.
+  // Quando parte un video la stella si spegne; uscendo dalla lista ritorna.
+  const field = document.createElement('div'); field.className = 'wfield'; field.setAttribute('aria-hidden', 'true');
+  const star = document.createElement('div'); star.className = 'wstar'; field.appendChild(star); stage.prepend(field);
+  const SDIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]];
+  const core = document.createElement('i'); core.textContent = '✶'; star.appendChild(core);
+  const sr = SDIRS.map(([dx, dy]) => {
+    const m = Math.max(Math.abs(dx), Math.abs(dy)), ux = dx / m, uy = dy / m, len = Math.hypot(dx, dy);
+    const base = dy === 0 ? 24 : dx === 0 ? 11 : Math.abs(dx) === Math.abs(dy) ? 14 : 17;
+    const roll = () => Math.max(3, Math.round(base * (.5 + Math.random() * 1.1)));
+    const nmax = Math.round(base * 1.6), seen = new Set(), cells = [];
+    for (let k = 1, k0 = 0; k0 < nmax && k < nmax + 12; k++) {
+      const gx = Math.round(k * ux), gy = Math.round(k * uy);
+      if (seen.has(gx + ',' + gy)) continue; seen.add(gx + ',' + gy); k0++;
+      const e = document.createElement('i'); e.textContent = pick(); e.className = 'hid' + (k0 > base ? ' tail' : '');
+      e.style.transform = `translate(${gx * CW}px, ${gy * CH}px)`;
+      star.appendChild(e); cells.push([k0, e]);
+    }
+    return { dx: dx / len, dy: dy / len, n: roll(), roll, cells, s: 0, p: .9 };
+  });
+  setInterval(() => sr.forEach(r => { r.n = r.roll(); }), 1000);
+  const fs = { mx: null, my: null, x: null, y: null, A: 0, kick: 0, vx: 0, vy: 0, lt: 0 };
+  addEventListener('mousemove', e => {
+    const t = performance.now();
+    if (fs.mx !== null) {
+      const dx = e.clientX - fs.mx, dy = e.clientY - fs.my, d = Math.hypot(dx, dy), sp = d / Math.max(8, t - fs.lt);
+      if (sp > .05) { fs.vx = dx / d; fs.vy = dy / d; fs.kick = Math.min(.9, fs.kick + sp * .3); }
+    }
+    fs.mx = e.clientX; fs.my = e.clientY; fs.lt = t;
+  }, { passive: true });
+  const fstep = () => {
+    const b = field.getBoundingClientRect();
+    if (b.bottom < 0 || b.top > innerHeight) return;                     // area fuori schermo: niente lavoro
+    const live = stage.classList.contains('live');
+    const tx = fs.mx === null ? b.width / 2 : Math.max(0, Math.min(b.width, fs.mx - b.left));
+    const ty = fs.my === null ? b.height / 2 : Math.max(0, Math.min(b.height, fs.my - b.top));
+    if (fs.x === null) { fs.x = tx; fs.y = ty; } else { fs.x += (tx - fs.x) * .35; fs.y += (ty - fs.y) * .35; }
+    star.style.transform = `translate(${Math.round(fs.x / CW) * CW}px, ${Math.round(fs.y / CH) * CH}px)`;   // a scatti sulla griglia, come ASCII art
+    const inside = fs.mx !== null && fs.mx >= b.left && fs.mx <= b.right && fs.my >= b.top && fs.my <= b.bottom;
+    const aim = live ? 0 : inside ? .8 : .45;
+    fs.A += (aim - fs.A) * (aim > fs.A ? .3 : .35);
+    fs.kick *= .85;
+    core.style.opacity = Math.min(1, fs.A * 1.4).toFixed(2);
+    for (const r of sr) {
+      const target = Math.min(1.35, fs.A + fs.kick * Math.max(0, r.dx * fs.vx + r.dy * fs.vy));
+      r.s += (target - r.s) * (target > r.s ? .55 : .25);
+      r.p = Math.max(.4, Math.min(1, r.p + (Math.random() - .5) * .45));
+      const L = Math.round(r.n * r.s * r.p), op = Math.min(1, .12 + .75 * r.s).toFixed(2);
+      for (const [k, e] of r.cells) { e.classList.toggle('hid', k > L); e.style.opacity = op; }
+    }
+  };
+  if (!reduce) {
+    setInterval(fstep, 50);
+    setInterval(() => { for (const r of sr) for (const [, e] of r.cells) if (!e.classList.contains('hid')) e.textContent = pick(); core.textContent = pick(); }, 105);
+  }
+
   /* ---- anteprima ---- */
   const clear = () => {
     token++; cur = null; st.on = false; lx = null;
