@@ -1,10 +1,9 @@
-// Eseguito nel <head>: imposta la lingua prima di disegnare la pagina.
+// Eseguito nel <head>: sito solo in inglese; tema chiaro/scuro scelto dal visitatore (ricordato nel browser).
 (function () {
-  var q = new URLSearchParams(location.search).get('lang');
-  var saved = null;
-  try { saved = localStorage.getItem('lang'); } catch (e) {}
-  var lang = (q || saved) === 'it' ? 'it' : 'en';
-  document.documentElement.lang = lang;
-  document.documentElement.dataset.lang = lang;
-  if (q) { try { localStorage.setItem('lang', lang); } catch (e) {} }
+  var d = document.documentElement;
+  d.lang = 'en';
+  d.dataset.lang = 'en';
+  var th = null;
+  try { th = localStorage.getItem('theme'); } catch (e) {}
+  if (th === 'dark' || th === 'day') d.dataset.theme = th;
 })();

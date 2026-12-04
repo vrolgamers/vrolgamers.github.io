@@ -47,7 +47,7 @@
       const src = a.dataset.pv; if (src === cur) return; cur = src;
       clearTimeout(tShow); pv.classList.remove('show');
       let el;
-      if (a.dataset.video === '1') { el = document.createElement('video'); el.muted = true; el.loop = true; el.playsInline = true; el.preload = 'auto'; el.src = src; }
+      if (a.dataset.video === '1') { el = document.createElement('video'); el.muted = true; el.loop = true; el.playsInline = true; el.preload = 'auto'; if (a.dataset.poster) el.poster = a.dataset.poster; el.src = src; }   // la copertina compare subito, la clip leggera parte appena pronta
       else { el = new Image(); el.src = src; }
       pv.replaceChildren(el); pv.classList.add('on');                      // l'anteprima è già in posizione ma resta invisibile
       // rettangolo dell'anteprima calcolato dalle dimensioni note: il cavo parte subito, senza aspettare il caricamento
@@ -88,6 +88,7 @@
   // la lista si evidenzia tutta insieme: una pillola nera per riga, fuse da un filtro che ne ammorbidisce il contorno
   const gooBuild = d => requestAnimationFrame(() => {
     const u = d.querySelector('.ddl'); if (!u) return;
+    const lab = d.querySelector(':scope > a'); if (lab) u.style.setProperty('--lw', lab.offsetWidth + 'px');   // l'apertura parte dalla larghezza del titolo
     u.style.maxHeight = ''; u.style.left = '0px';                                              // se la lista esce dallo schermo a destra, si sposta a sinistra
     let ur = u.getBoundingClientRect();
     for (let k = 0; k < 10 && Math.max(u.scrollWidth, ur.width) > innerWidth - 40; k++) {          // troppo larga: più righe per colonna
@@ -105,16 +106,24 @@
       g.append(i);
     });
   });
-  document.querySelectorAll('.dd').forEach(d => { d.addEventListener('mouseenter', () => gooBuild(d)); d.addEventListener('focusin', () => gooBuild(d)); });
-  // il riquadro nero del menu reagisce al mouse: si sposta verso il cursore
-  document.querySelectorAll('.hd a, .hd .langs button').forEach(el => {
-    el.addEventListener('mousemove', e => {
-      const r = el.getBoundingClientRect(), k = v => Math.max(-7, Math.min(7, v));
-      el.style.setProperty('--dx', k((e.clientX - r.left - r.width / 2) * 0.3) + 'px');
-      el.style.setProperty('--dy', k((e.clientY - r.top - r.height / 2) * 0.45) + 'px');
-    });
-    el.addEventListener('mouseleave', () => { el.style.removeProperty('--dx'); el.style.removeProperty('--dy'); });
-  });
+  // appena si apre un elenco, scarica in anticipo copertine e clip leggere delle sue voci (pochi KB ciascuna)
+  const warm = d => { if (d._warm) return; d._warm = true;
+    d.querySelectorAll('.ddl a[data-pv]').forEach(a => { if (a.dataset.poster) new Image().src = a.dataset.poster;
+      if (a.dataset.video === '1') { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.dataset.pv; document.head.appendChild(l); } else new Image().src = a.dataset.pv; }); };
+  // ogni voce del menu tiene il suo spazio anche quando il titolo raddoppia (le altre non si spostano)
+  const lockMenu = () => {
+    const items = [...document.querySelectorAll('.hd > .dd')];
+    items.forEach(d => { d.style.width = ''; d.style.flex = ''; });
+    items.forEach(d => { const a = d.querySelector(':scope > a'); a._w0 = a.offsetWidth; a._h0 = a.offsetHeight; d.style.width = d.offsetWidth + 'px'; d.style.flex = 'none'; });
+    const last = items[items.length - 1]; if (last) last.classList.add('end');
+  };
+  if (document.body.classList.contains('is-home')) { lockMenu(); let lt; addEventListener('resize', () => { clearTimeout(lt); lt = setTimeout(lockMenu, 150); }); }
+  const setLw = () => document.querySelectorAll('.dd').forEach(d => { const u = d.querySelector('.ddl'), l = d.querySelector(':scope > a'); if (u && l) u.style.setProperty('--lw', l.offsetWidth + 'px'); });
+  setLw(); addEventListener('load', setLw); addEventListener('resize', setLw);
+  document.querySelectorAll('.dd').forEach(d => { d.addEventListener('mouseenter', () => { gooBuild(d); warm(d); }); d.addEventListener('focusin', () => { gooBuild(d); warm(d); }); });
+  // e quando il mouse si avvicina al menu, prima ancora dell'hover
+  const near = e => { if (Math.abs(e.clientY - innerHeight / 2) < 160) { document.querySelectorAll('.dd').forEach(warm); removeEventListener('mousemove', near); } };
+  addEventListener('mousemove', near, { passive: true });
   // un tocco fuori dal menu o Esc chiude l'elenco
   const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
