@@ -108,7 +108,7 @@
     const sources = [...dd.querySelectorAll('.ddl li a')];
     const extra = document.createElement('a');       // voce in più: porta alla pagina e rende pari (quindi simmetrico) il numero di nomi
     extra.href = label.getAttribute('href'); extra.innerHTML = dd.dataset.spread;
-    [...sources, extra].forEach(src => {
+    (sources.length % 2 ? [...sources, extra] : sources).forEach(src => {     // la voce in più serve solo se i nomi sono dispari
       const a = document.createElement('a'); a.className = 'sp-i'; a.href = src.getAttribute('href'); a.innerHTML = src.innerHTML;
       Object.assign(a.dataset, src.dataset);
       a.addEventListener('mouseenter', () => preview(a)); a.addEventListener('focus', () => preview(a));
