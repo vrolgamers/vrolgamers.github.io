@@ -123,14 +123,7 @@
       });
     };
     const make = it => {
-      let r = it.getBoundingClientRect();
-      if (it._w0) {                                                              // dimensioni del titolo a hover (testo x2, margini uguali)
-        const W = (it._w0 - 22) * 2 + 22, H = (it._h0 - 6) * 2 + 6, end = it.parentElement.classList.contains('end');
-        const base = it.parentElement.getBoundingClientRect(), my = r.top + r.height / 2;
-        const left = end ? base.right - W : base.left;
-        r = { left, right: left + W, top: my - H / 2, bottom: my + H / 2, width: W, height: H };
-      }
-      const cx = r.left + r.width / 2;
+      const r = it.getBoundingClientRect(), cx = r.left + r.width / 2;
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
@@ -239,23 +232,23 @@
       };
       const run = () => {
         prep(); clearInterval(timer);
-        const n = cells.length, t0 = performance.now(), dur = 1100;
+        const n = cells.length, t0 = performance.now(), dur = 420;
         // momento in cui ogni lettera si rivela: ordine da sinistra, con un po' di disordine, curva veloce→lenta
         cells.forEach((c, i) => {
           const q = Math.min(1, Math.max(0, i / (n - 1) + (Math.random() - .5) * .18));
-          c.at = 150 + (1 - Math.pow(1 - q, 2.2)) * dur;
-          c.s.classList.add('sym'); c.s.style.width = c.w + 'px'; c.s.textContent = pick();
+          c.at = 60 + (1 - Math.pow(1 - q, 1.6)) * dur;
+          c.s.classList.add('sym'); c.s.style.width = c.w + 'px'; c.s.textContent = pick(); c.lc = 0;
         });
         const tick = () => {
           const t = performance.now() - t0;
           let left = 0;
           for (const c of cells) {
             if (t >= c.at) { if (c.s.classList.contains('sym')) { c.s.classList.remove('sym'); c.s.style.width = ''; c.s.textContent = c.ch; } }
-            else { left++; c.s.textContent = pick(); }
+            else { left++; if (!(t - (c.lc || -999) < 105)) { c.lc = t; c.s.textContent = pick(); } }   // simboli sempre a ~9,5 cambi al secondo
           }
           if (!left) clearInterval(timer);
         };
-        tick(); timer = setInterval(tick, 105);                              // stesso ritmo dei simboli del menu (~9,5 al secondo)
+        tick(); timer = setInterval(tick, 40);                               // passo fine, così ogni lettera si rivela puntuale
       };
       const dd = mail.closest('.dd-pop');
       if (dd) dd.addEventListener('mouseenter', run);

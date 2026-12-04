@@ -275,13 +275,6 @@ body.is-work #wire { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 .wsym i.tail { color: color-mix(in srgb, var(--muted) 55%, var(--bg)); }
 .wsym + .wstage { margin-top: 6px; }
 
-/* home: passando su un titolo il testo raddoppia (11 -> 22px) con una curva bezier. Cresce il carattere e non il margine
-   interno, così il riquadro tiene il bordo sinistro e i testi della tendina restano allineati. Lo spazio di ogni voce è
-   bloccato da home.js, quindi le altre voci non si spostano; Contact, che è sul bordo destro, cresce verso sinistra. */
-body.is-home .hd > .dd > a { font-size: 11px; transition: font-size .5s cubic-bezier(.2, .9, .25, 1), background-color .2s, color .2s; white-space: nowrap; }
-body.is-home .hd > .dd:hover > a, body.is-home .hd > .dd.open > a, body.is-home .hd > .dd:focus-within > a { font-size: 22px; }
-body.is-home .hd > .dd.end { display: flex; justify-content: flex-end; }
-
 /* mail che si decripta all'hover su Contact */
-.pop .pmail .mc { display: inline-block; text-align: center; white-space: pre; }
-.pop .pmail .mc.sym { font-family: var(--sym); font-weight: 400; font-size: .62em; letter-spacing: 0; color: var(--muted); overflow: visible; vertical-align: baseline; }
+.pop .pmail .mc { display: inline-block; height: 1em; line-height: 1; vertical-align: top; text-align: center; white-space: pre; }
+.pop .pmail .mc.sym { font-family: var(--sym); font-weight: 400; font-size: .5em; height: 2em; line-height: 2; letter-spacing: 0; color: var(--muted); overflow: hidden; }   /* il simbolo resta dentro lo spazio della sua lettera: niente sovrapposizioni */

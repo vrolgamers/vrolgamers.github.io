@@ -110,14 +110,6 @@
   const warm = d => { if (d._warm) return; d._warm = true;
     d.querySelectorAll('.ddl a[data-pv]').forEach(a => { if (a.dataset.poster) new Image().src = a.dataset.poster;
       if (a.dataset.video === '1') { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.dataset.pv; document.head.appendChild(l); } else new Image().src = a.dataset.pv; }); };
-  // ogni voce del menu tiene il suo spazio anche quando il titolo raddoppia (le altre non si spostano)
-  const lockMenu = () => {
-    const items = [...document.querySelectorAll('.hd > .dd')];
-    items.forEach(d => { d.style.width = ''; d.style.flex = ''; });
-    items.forEach(d => { const a = d.querySelector(':scope > a'); a._w0 = a.offsetWidth; a._h0 = a.offsetHeight; d.style.width = d.offsetWidth + 'px'; d.style.flex = 'none'; });
-    const last = items[items.length - 1]; if (last) last.classList.add('end');
-  };
-  if (document.body.classList.contains('is-home')) { lockMenu(); let lt; addEventListener('resize', () => { clearTimeout(lt); lt = setTimeout(lockMenu, 150); }); }
   const setLw = () => document.querySelectorAll('.dd').forEach(d => { const u = d.querySelector('.ddl'), l = d.querySelector(':scope > a'); if (u && l) u.style.setProperty('--lw', l.offsetWidth + 'px'); });
   setLw(); addEventListener('load', setLw); addEventListener('resize', setLw);
   document.querySelectorAll('.dd').forEach(d => { d.addEventListener('mouseenter', () => { gooBuild(d); warm(d); }); d.addEventListener('focusin', () => { gooBuild(d); warm(d); }); });
