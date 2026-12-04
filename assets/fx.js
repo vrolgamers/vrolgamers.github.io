@@ -233,9 +233,9 @@
       const run = () => {
         prep(); clearInterval(timer);
         const n = cells.length, t0 = performance.now(), dur = 420;
-        // momento in cui ogni lettera si rivela: ordine da sinistra, con un po' di disordine, curva veloce→lenta
+        // momento in cui ogni lettera si rivela: sparso e casuale, distribuito in modo graduale (curva veloce→lenta)
         cells.forEach((c, i) => {
-          const q = Math.min(1, Math.max(0, i / (n - 1) + (Math.random() - .5) * .18));
+          const q = Math.random();                                           // ordine casuale: le lettere affiorano sparse, non da sinistra a destra
           c.at = 60 + (1 - Math.pow(1 - q, 1.6)) * dur;
           c.s.classList.add('sym'); c.s.style.width = c.w + 'px'; c.s.textContent = pick(); c.lc = 0;
         });
