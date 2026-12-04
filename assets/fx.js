@@ -233,10 +233,10 @@
       const run = () => {
         prep(); clearInterval(timer);
         const n = cells.length, t0 = performance.now(), dur = 420;
-        // momento in cui ogni lettera si rivela: sparso e casuale, distribuito in modo graduale (curva veloce→lenta)
+        // momento in cui ogni lettera si rivela: sparso e casuale, a ritmo costante (lineare)
         cells.forEach((c, i) => {
           const q = Math.random();                                           // ordine casuale: le lettere affiorano sparse, non da sinistra a destra
-          c.at = 60 + (1 - Math.pow(1 - q, 1.6)) * dur;
+          c.at = 60 + q * dur;                                                 // ritmo lineare: le lettere affiorano a velocità costante
           c.s.classList.add('sym'); c.s.style.width = c.w + 'px'; c.s.textContent = pick(); c.lc = 0;
         });
         const tick = () => {
