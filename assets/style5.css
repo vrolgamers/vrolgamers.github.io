@@ -72,14 +72,14 @@ body.is-home .hd .langs button[aria-pressed="true"] { color: var(--ink); }
 /* tendine di Work e Atelier: le righe crescono come forme (da pillola a rettangolo), il testo arriva in monospazio e si assesta */
 body.is-home .hd .dd[data-list] .goo { display: none; }
 /* tendine: ogni riga ha il suo riquadro blu, allineato al bordo sinistro del riquadro del titolo e con il testo
-   allineato al testo del titolo (stessi 11px). Ogni riquadro si apre dal proprio angolo in alto a sinistra,
+   allineato al testo del titolo (stessi 11px). Ogni riquadro si apre dal proprio lato sinistro,
    una riga dopo l'altra, veloce all'inizio e lento alla fine. */
 body.is-home .hd .dd[data-list] .ddl { top: 100% !important; left: 0; padding: 0 !important; gap: 0 30px !important; background: none; clip-path: none !important; animation: none !important; }
 body.is-home .hd .dd[data-list] .ddl li { animation: none !important; clip-path: none !important; translate: none !important; }
 body.is-home .hd .dd[data-list] .ddl li > a, body.is-home .hd .dd[data-list] .ddl li > span { display: block; margin: 0 !important; padding: 2px 11px !important;
   background: var(--acc) !important; color: #e4e4e2 !important; }
 body.is-home .hd .dd[data-list]:is(:hover, .open, :focus-within) .ddl li > :is(a, span) { animation: ddcorner .6s cubic-bezier(.08, .9, .12, 1) calc(var(--i, 0) * 38ms) both; }
-@keyframes ddcorner { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ddcorner { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }   /* si apre da sinistra verso destra */
 body.is-home .hd .dd[data-list] .ddl li > a:hover { color: #fff !important; background: #1f4f9c !important; }
 @keyframes ddshape {
   0%   { clip-path: inset(40% 100% 40% 0 round 999px); translate: -10px 0; }
