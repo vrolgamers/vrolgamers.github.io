@@ -109,7 +109,7 @@
     // ogni voce ha la sua "stella" di raggi. Avvicinandosi col mouse la stella si "carica" piano verso il mouse
     // (canalizzazione); entrando nel tasto c'è una piccola esplosione in tutte le direzioni, che poi si calma
     // in un'animazione a riposo continua e discreta, sempre orientata dalla posizione del mouse.
-    const RANGE = 130;                                                              // distanza (px) a cui il tasto inizia a reagire
+    const RANGE = matchMedia('(hover: none)').matches ? 210 : 130;   // telefono: il dito copre di più, il tasto reagisce da più lontano                                                             // distanza (px) a cui il tasto inizia a reagire
     let cur = null, mx = 0, my = 0;
     const fade = st => {
       clearInterval(st.tick); clearInterval(st.reseed);
@@ -162,7 +162,7 @@
             const e = document.createElement('i'); e.textContent = pick();
             e.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translateX(-50%)`;
             e.classList.add('hid'); if (ci) e.classList.add('tail');
-            row.appendChild(e); cells.push([k0, e]);
+            row.appendChild(e); cells.push([k0, e, true, '']);
           });
         }
         return { dx: dx / len, dy: dy / len, down: dy > 0 && !!it.closest('.dd[data-list]'), n, roll, cells, s: 0, p: .85 + Math.random() * .15, L: 0 };
@@ -188,7 +188,7 @@
           const want = Math.round(ray.n * ray.s * ray.p);
           ray.L = want > ray.L ? Math.min(want, ray.L + (st.boom > .2 ? 5 : 2)) : want;                // cresce dal centro verso fuori, due simboli alla volta
           const op = Math.min(1, .12 + .7 * ray.s).toFixed(2);
-          for (const [k, e] of ray.cells) { e.classList.toggle('hid', k > ray.L); e.style.opacity = op; }
+          for (const c of ray.cells) { const h = c[0] > ray.L; if (c[2] !== h) { c[1].classList.toggle('hid', h); c[2] = h; } if (!h && c[3] !== op) { c[1].style.opacity = op; c[3] = op; } }   // scrive nel DOM solo ciò che cambia
         }
       };
       st.tick = setInterval(step, 50);
@@ -196,10 +196,16 @@
     };
     // quale tasto è più vicino al mouse, e quanto
     const items = [...document.querySelectorAll('.hd > a, .hd > .dd > a')];
+    let rects = null;                                                               // posizioni dei tasti in cache: rilette solo se cambia la finestra
+    const rectsOf = () => rects || (rects = items.map(it => it.getBoundingClientRect()));
+    addEventListener('resize', () => { rects = null; }); addEventListener('scroll', () => { rects = null; }, { passive: true });
+    if (document.fonts) document.fonts.ready.then(() => { rects = null; });
+    document.addEventListener('click', () => { rects = null; });                    // cambio lingua / tema: i testi cambiano larghezza
     const track = e => {
       let best = null, bq = 0, br = null, bin = false;
-      for (const it of items) {
-        const r = it.getBoundingClientRect();
+      const RS = rectsOf();
+      for (let ii = 0; ii < items.length; ii++) {
+        const it = items[ii], r = RS[ii];
         const ddx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), ddy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
         const q = Math.max(0, 1 - Math.hypot(ddx, ddy * 1.6) / RANGE);
         if (q > bq) { bq = q; best = it; br = r; bin = !ddx && !ddy; }
@@ -216,7 +222,7 @@
       cur.inside = bin; cur.q = bq;
     };
     // effetto matrix continuo: i caratteri cambiano a ritmo costante, anche durante l'esplosione e mentre sfumano
-    if (!reduce) setInterval(() => { for (const e of row.children) e.textContent = pick(); }, 105);   // ritmo fisso: ~9,5 cambi al secondo per ogni simbolo, sempre uguale
+    if (!reduce) setInterval(() => { for (const e of row.children) if (!e.classList.contains('hid')) e.textContent = pick(); }, 105);   // solo quelli visibili   // ritmo fisso: ~9,5 cambi al secondo per ogni simbolo, sempre uguale
     if (!reduce) {
       addEventListener('mousemove', track, { passive: true });
       document.documentElement.addEventListener('mouseleave', () => { if (cur) { fade(cur); cur = null; } });

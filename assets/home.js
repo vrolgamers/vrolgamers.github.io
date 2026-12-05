@@ -128,7 +128,8 @@
     };
     // il raggio del cerchio è guidato da qui (non da una transizione CSS) così i simboli corrono sullo stesso bordo
     const cv = document.createElement('canvas'); cv.id = 'wsy'; cv.setAttribute('aria-hidden', 'true'); bg.after(cv);
-    const cx2 = cv.getContext('2d'), DPR = Math.min(2, devicePixelRatio || 1);
+    const small = matchMedia('(hover: none), (max-width: 900px)').matches;   // telefono: video 720p e simboli a risoluzione più bassa
+    const cx2 = cv.getContext('2d'), DPR = Math.min(small ? 1.25 : 2, devicePixelRatio || 1);
     const DG = Array.from('✶⋆🟄𓋈𓄷𓂂→⥲⤦🀐🀧Ⓞ∴⊹⋙≒∷∶∎°⁛⁂⁇');
     const SYM = getComputedStyle(document.documentElement).getPropertyValue('--sym') || 'sans-serif';
     const CW = 11, CH = 12;
@@ -171,13 +172,13 @@
       const r = wd.querySelector(':scope > a').getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2;
       R = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)); F = Math.max(360, R * 0.55);
       bg.style.setProperty('--wf', F.toFixed(0) + 'px');
-      if (bg.preload !== 'auto') { bg.preload = 'auto'; bg.load(); }
+      if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); }
       document.documentElement.classList.add('wbg-on'); bg.play().catch(() => {}); go(true);
     };
     const off = () => { document.documentElement.classList.remove('wbg-on'); go(false); };
     wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', off);
     wd.addEventListener('focusin', on); wd.addEventListener('focusout', e => { if (!wd.contains(e.relatedTarget)) off(); });
-    const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
+    const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
     addEventListener('mousemove', nearBg, { passive: true });
   }
   // un tocco fuori dal menu o Esc chiude l'elenco
@@ -236,7 +237,10 @@
   b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
   document.addEventListener('touchstart', e => { if (on || e.touches.length > 1) return; on = true; inList = !!(e.target.closest && e.target.closest('.ddl')); document.documentElement.classList.add('th-touch'); update(e.touches[0]); }, { passive: true });
   let inList = false;
-  addEventListener('touchmove', e => { if (!on) return; if (!(inList && !document.documentElement.classList.contains('th-on'))) e.preventDefault(); update(e.touches[0]); }, { passive: false });
+  let pend = null, rq = 0;                                         // al massimo un aggiornamento per fotogramma (i telefoni mandano fino a 120 tocchi/s)
+  const flush = () => { rq = 0; if (pend && on) update(pend); pend = null; };
+  addEventListener('touchmove', e => { if (!on) return; if (!(inList && !document.documentElement.classList.contains('th-on'))) e.preventDefault();
+    const t = e.touches[0]; pend = { clientX: t.clientX, clientY: t.clientY }; if (!rq) rq = requestAnimationFrame(flush); }, { passive: false });
   addEventListener('touchend', end); addEventListener('touchcancel', end);
   b.addEventListener('contextmenu', e => e.preventDefault());
 })();
