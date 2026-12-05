@@ -408,11 +408,11 @@ body.is-home main > #pvlab.on { align-items: flex-end; }
 /* elenchi del menu su telefono e tablet (schermi touch): sotto il menu, dentro lo schermo, scorrevoli.
    Le finestre strette di un computer tengono le tendine allineate ai titoli. */
 @media (hover: none) {
-  body.is-home .hd .dd { position: static; }
-  body.is-home .hd .ddl { left: 0 !important; right: 0; top: 100% !important; width: auto !important; max-width: none; max-height: 44vh !important; overflow-y: auto; overscroll-behavior: contain; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; padding: 0 var(--pad) 18px !important; clip-path: none; animation: none !important; }
-  body.is-home .hd .ddl li { flex: none; max-width: 100%; }
-  body.is-home .hd .goo { display: none; }
-  body.is-home .hd .ddl a, body.is-home .hd .ddl span.tx { display: inline-block; margin: 0; padding: 6px 8px !important; background: #316ac5 !important; color: #fff !important; white-space: normal !important; text-align: left; }
+  html:not(.th-on) body.is-home .hd .dd { position: static; }
+  html:not(.th-on) body.is-home .hd .ddl { left: 0 !important; right: 0; top: 100% !important; width: auto !important; max-width: none; max-height: 44vh !important; overflow-y: auto; overscroll-behavior: contain; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; padding: 0 var(--pad) 18px !important; clip-path: none; animation: none !important; }
+  html:not(.th-on) body.is-home .hd .ddl li { flex: none; max-width: 100%; }
+  html:not(.th-on) body.is-home .hd .goo { display: none; }
+  html:not(.th-on) body.is-home .hd .ddl a, html:not(.th-on) body.is-home .hd .ddl span.tx { display: inline-block; margin: 0; padding: 6px 8px !important; background: #316ac5 !important; color: #fff !important; white-space: normal !important; text-align: left; }
 }
 @media (max-width: 800px) {
   .pinfo div { grid-template-columns: 7.5em minmax(0, 1fr); }

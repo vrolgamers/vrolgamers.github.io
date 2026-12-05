@@ -129,7 +129,7 @@ body.is-home .hd .pop a:hover { color: var(--acc) !important; }
 .cur span { position: absolute; left: 12px; top: 10px; font: 400 10px/1 var(--mono); text-transform: uppercase; background: var(--acc); color: #fff; padding: 3px 5px; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .3s var(--ease); }
 .cur.on span { clip-path: inset(0 0 0 0); }
 .cur.on i { width: 22px; height: 22px; left: -11px; top: -11px; }
-@media (hover: none) { .cur { display: none; } }
+@media (hover: none) { html:not(.th-on) .cur { display: none; } }  /* su telefono il mirino segue il dito solo col "tap and hold" */
 
 /* ---------- transizione fra pagine ---------- */
 /* cambio pagina: tutto il contenuto si richiude a tendina dal basso verso l'alto (nessun velo colorato) */
@@ -356,11 +356,16 @@ body.is-atelier .fd { display: none; }
 /* telefono: tasto "tap and hold" per avere gli effetti di hover trascinando il dito (home.js) */
 .tah { display: none; }
 @media (hover: none) {
-  body.is-home .tah { display: inline-flex; align-items: center; gap: 8px; position: fixed; z-index: 40; left: 50%; top: 75%; translate: -50% -50%;
-    padding: 10px 16px; border: 1px solid currentColor; background: transparent; color: var(--ink); font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; transition: background .2s, color .2s, scale .3s var(--ease); }
-  body.is-home .tah i { font: 400 12px/1 var(--sym); font-style: normal; display: inline-block; transition: rotate .6s var(--ease); }
-  html.th-on body.is-home .tah { background: var(--acc); border-color: var(--acc); color: #fff; scale: .94; }
+  body.is-home .tah { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; position: fixed; z-index: 40; left: 50%; top: 75%; translate: -50% -50%;
+    width: 108px; height: 108px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+    background: color-mix(in srgb, var(--bg) 22%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: color-mix(in srgb, var(--ink) 72%, transparent); font: 400 9px/1.25 var(--mono); text-transform: uppercase; letter-spacing: .08em; text-align: center;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+    transition: opacity .35s ease, filter .45s ease, scale .45s var(--ease); }
+  body.is-home .tah i { font: 400 15px/1 var(--sym); font-style: normal; display: block; transition: rotate .6s var(--ease); }
+  body.is-home .tah b { font-weight: 400; display: block; }
+  /* tenendo premuto: si sfoca, si allarga appena e svanisce */
+  html.th-on body.is-home .tah { opacity: 0; filter: blur(12px); scale: 1.18; pointer-events: none; transition: opacity .55s ease, filter .55s ease, scale .6s var(--ease); }
   html.th-on body.is-home .tah i { rotate: 180deg; }
   html.th-on body.is-home { -webkit-user-select: none; user-select: none; }
 }

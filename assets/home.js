@@ -213,7 +213,7 @@
 
   // 2) il tasto
   const b = document.createElement('button'); b.type = 'button'; b.className = 'tah'; b.setAttribute('aria-hidden', 'true');
-  b.innerHTML = '<i>✶</i> tap and hold';
+  b.innerHTML = '<i>✶</i><b>tap and<br>hold</b>';
   document.body.appendChild(b);
   let on = false, chain = [];
   const fire = (el, type, t, bubbles) => el.dispatchEvent(new MouseEvent(type, { bubbles, cancelable: true, clientX: t.clientX, clientY: t.clientY, view: window }));

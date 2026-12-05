@@ -282,7 +282,7 @@
   }
 
   /* ---- cursore: mirino con etichetta sui media ---- */
-  if (fine && !reduce) {
+  if ((fine || (home && matchMedia('(hover: none)').matches)) && !reduce) {     // sul telefono: col "tap and hold"
     const c = document.createElement('div'); c.className = 'cur'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><span></span>';
     document.body.appendChild(c);
     const lab = c.querySelector('span');
