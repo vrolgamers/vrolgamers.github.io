@@ -105,7 +105,7 @@ body.is-home .hd .dd-pop { position: static; }
 .pop .sy { font: 400 10px/1 var(--sym); font-style: normal; color: var(--muted); }
 .pop .lg { display: inline-block; background: var(--ink); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; pointer-events: auto; transition: background .3s; }
 .pop .lg:hover { background: var(--acc); }
-.pop .pl:has(.lg) { align-items: center; max-width: none; width: 100%; }
+.pop .pl:has(.lg), .pop .pl:not(.sk):has(.lg) { align-items: center; max-width: none; width: 100%; }
 /* loghi tutti su una riga: le misure sono in em, così l'intera fila si rimpicciolisce con la finestra */
 .pop .lgs { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3.8em; font-size: min(10px, calc((100vw - 2 * var(--pad, 24px) - 16px) / 115)); }
 .pop .lgs .lg { flex: none; }
