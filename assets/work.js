@@ -78,13 +78,15 @@
   });
 
   /* ---- anteprima ---- */
+  const metas = [...stage.querySelectorAll('.wm')];
   const clear = () => {
-    token++; cur = null; st.on = false; lx = null;
+    token++; cur = null; st.on = false; lx = null; metas.forEach(m => m.classList.remove('on'));
     stage.classList.remove('live'); wv.classList.remove('on'); wv.replaceChildren();
   };
-  document.querySelectorAll('.table a[data-wpv]').forEach(a => {
+  document.querySelectorAll('.table a[data-wpv]').forEach((a, n) => {
     a.addEventListener('mouseenter', e => {
       if (cur === a) return;
+      metas.forEach((m, k) => m.classList.toggle('on', k === n));     // a sinistra: titolo, cliente, anno e logo del progetto
       cur = a; const my = ++token;
       st.on = true; st.rise = true;                                      // nuovo progetto: piccola esplosione sulla riga
       if (line && e.clientX) { const b = line.getBoundingClientRect(); const x = Math.max(0, Math.min(C - 1, (e.clientX - b.left) / CW)); st.tx = x; if (st.A < .05) st.sx = x; }

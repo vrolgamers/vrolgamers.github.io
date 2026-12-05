@@ -46,7 +46,7 @@ body:not(.is-home) .hd { background: rgba(203, 203, 200, .82); backdrop-filter: 
 
 /* ---------- HOME ---------- */
 body.is-home .hd { color: var(--ink); }
-body.is-home .hd > a, body.is-home .hd > .dd > a, body.is-home .hd .langs button { background: var(--bg); color: var(--ink); }
+body.is-home .hd > a, body.is-home .hd > .dd > a, body.is-home .hd .langs button { background: transparent; color: var(--ink); }
 body.is-home .hd .langs button { color: var(--muted); }
 body.is-home .hd .langs button[aria-pressed="true"] { color: var(--ink); }
 #wire .pad circle { fill: var(--bg); }
@@ -290,3 +290,77 @@ body.is-work #wire { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 /* mail che si decripta all'hover su Contact */
 .pop .pmail .mc { display: inline-block; height: 1em; line-height: 1; vertical-align: top; text-align: center; white-space: pre; }
 .pop .pmail .mc.sym { font-family: var(--sym); font-weight: 400; font-size: .5em; height: 2em; line-height: 2; letter-spacing: 0; color: var(--muted); overflow: hidden; }   /* il simbolo resta dentro lo spazio della sua lettera: niente sovrapposizioni */
+
+/* home: passando su Work, a tutto schermo il montaggio dei lavori video; si apre e si chiude a tendina dal centro */
+/* cerchio dal tasto Work con bordo sfumato: maschera radiale il cui raggio (--wk) è animabile grazie a @property */
+@property --wk { syntax: "<length>"; inherits: false; initial-value: 0px; }
+#wbg { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; pointer-events: none; display: block;
+  background: #000; visibility: hidden; animation: none !important; --wk: 0px;
+  -webkit-mask-image: radial-gradient(circle at var(--wx, 50%) var(--wy, 50%), #000 calc(var(--wk) - var(--wf, 220px)), transparent var(--wk)) !important;
+  mask-image: radial-gradient(circle at var(--wx, 50%) var(--wy, 50%), #000 calc(var(--wk) - var(--wf, 220px)), transparent var(--wk)) !important;
+  }
+#wsy { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: none; mix-blend-mode: difference; }
+
+@media (prefers-reduced-motion: reduce) { #wbg { transition: visibility 0s !important; } }
+
+/* Work: anteprima a due colonne — a sinistra titolo, cliente, anno e logo; a destra un riquadro 16:9 */
+.wstage { height: auto !important; min-height: 0 !important; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) min(62%, calc(42vh * 16 / 9)); gap: 0 28px; align-items: end; }
+.wbox { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.wmeta { position: relative; align-self: stretch; }
+.wm { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.wm > * { clip-path: inset(0 0 100% 0); translate: 0 6px; transition: clip-path .35s var(--ease), translate .35s var(--ease); }
+.wm.on > * { clip-path: inset(-2px -2px -2px -2px); translate: 0 0; transition-duration: .55s; }
+.wm.on > :nth-child(2) { transition-delay: .04s; } .wm.on > :nth-child(3) { transition-delay: .08s; } .wm.on > :nth-child(4) { transition-delay: .12s; } .wm.on > :nth-child(5) { transition-delay: .18s; }
+.wm-k, .wm-y { font: 400 10px/1.2 var(--mono); text-transform: uppercase; color: var(--muted); letter-spacing: .02em; }
+.wm-t { font-size: clamp(18px, 2.1vw, 30px); line-height: 1.05; letter-spacing: -.01em; max-width: 16ch; }
+.wm-c { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.wm-l { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 18px; }
+.wm-l .lg { display: block; background: var(--ink); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: left center; mask-position: left center; }
+.wm-n { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 800px) { .wstage { grid-template-columns: 1fr; gap: 14px; } .wmeta { min-height: 150px; order: 2; } }
+@media (prefers-reduced-motion: reduce) { .wm > * { transition: none !important; } }
+
+/* Atelier: ruota 3D di immagini (atelier.js) */
+body.is-atelier { overflow: hidden; height: 100vh; }
+.aw { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.aw-head { position: absolute; z-index: 5; top: 62px; left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; align-items: baseline; margin: 0; font: 400 10px/1.4 var(--mono); text-transform: uppercase; color: var(--muted); pointer-events: none; }
+.aw-head b { font-weight: 400; color: var(--ink); }
+.aw-scene { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 38% 44%; cursor: grab; }
+.aw-scene:active { cursor: grabbing; }
+.aw-ring { position: absolute; left: 0; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.aw-c { position: absolute; left: 0; display: block; transform-origin: 0 50%; will-change: transform, opacity;
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.aw.ready .aw-c { transition: none; }
+.aw.ready .aw-c:hover { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.aw-c img, .aw-c video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); pointer-events: none; -webkit-user-drag: none; }
+.aw-c.back { background: var(--bg2); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.aw-c.back img, .aw-c.back video, .aw-c.back .aw-cap { visibility: hidden; }
+body.is-atelier .fd { display: none; }
+.aw-cap { position: absolute; left: 0; bottom: -20px; font: 400 10px/1.4 var(--mono); text-transform: uppercase; white-space: nowrap; color: var(--ink); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  clip-path: inset(0 100% 0 0); transition: clip-path .4s var(--ease); }
+.aw-c:hover .aw-cap { clip-path: inset(0 0 0 0); }
+.aw-c:hover img, .aw-c:hover video { box-shadow: 0 0 0 1px var(--acc), 0 24px 60px rgba(0, 0, 0, .18); }
+.aw-c:focus-visible { outline: none; } .aw-c:focus-visible img { box-shadow: 0 0 0 2px var(--acc); }
+.aw-hint, .aw-now { position: absolute; z-index: 5; bottom: 22px; margin: 0; font: 400 10px/1.4 var(--mono); text-transform: uppercase; color: var(--muted); pointer-events: none; }
+.aw-hint { right: var(--pad); } .aw-now { left: var(--pad); color: var(--ink); }
+.aw-lb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 12px; background: color-mix(in srgb, var(--bg) 94%, transparent);
+  clip-path: inset(50% 0 50% 0); transition: clip-path .45s cubic-bezier(.7, 0, .84, 0); cursor: zoom-out; }
+.aw-lb.on { clip-path: inset(0 0 0 0); transition: clip-path .6s cubic-bezier(.16, 1, .3, 1); }
+.aw-lb[hidden] { display: none; }
+.aw-lb-m img, .aw-lb-m video { display: block; max-width: 88vw; max-height: 78vh; width: auto; height: auto; cursor: default; }
+.aw-lb-c, .aw-lb-a { margin: 0; font: 400 10px/1.4 var(--mono); text-transform: uppercase; color: var(--ink); }
+.aw-lb-a { color: var(--acc); cursor: pointer; }
+.aw-lb-x { position: absolute; top: 18px; right: var(--pad); font: 400 14px/1 var(--mono); color: var(--ink); background: none; border: 0; cursor: pointer; padding: 6px; }
+
+/* telefono: tasto "tap and hold" per avere gli effetti di hover trascinando il dito (home.js) */
+.tah { display: none; }
+@media (hover: none) {
+  body.is-home .tah { display: inline-flex; align-items: center; gap: 8px; position: fixed; z-index: 40; left: 50%; top: 75%; translate: -50% -50%;
+    padding: 10px 16px; border: 1px solid currentColor; background: transparent; color: var(--ink); font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; transition: background .2s, color .2s, scale .3s var(--ease); }
+  body.is-home .tah i { font: 400 12px/1 var(--sym); font-style: normal; display: inline-block; transition: rotate .6s var(--ease); }
+  html.th-on body.is-home .tah { background: var(--acc); border-color: var(--acc); color: #fff; scale: .94; }
+  html.th-on body.is-home .tah i { rotate: 180deg; }
+  html.th-on body.is-home { -webkit-user-select: none; user-select: none; }
+}

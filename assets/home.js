@@ -116,6 +116,70 @@
   // e quando il mouse si avvicina al menu, prima ancora dell'hover
   const near = e => { if (Math.abs(e.clientY - innerHeight / 2) < 160) { document.querySelectorAll('.dd').forEach(warm); removeEventListener('mousemove', near); } };
   addEventListener('mousemove', near, { passive: true });
+  // sfondo: passando su Work compare a tutto schermo il montaggio dei lavori video
+  const bg = document.getElementById('wbg'), wd = document.querySelector('.hd .dd[data-list] > a[href$="work.html"]')?.parentElement;
+  if (bg && wd) {                                                    // anche su telefono, col tasto "tap and hold"
+    let tOff = 0;
+    const origin = () => {                                             // il cerchio nasce dal centro del tasto Work
+      const r = wd.querySelector(':scope > a').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const root = document.documentElement.style;
+      root.setProperty('--wx', x + 'px'); root.setProperty('--wy', y + 'px');
+      root.setProperty('--wr', Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 'px');
+    };
+    // il raggio del cerchio è guidato da qui (non da una transizione CSS) così i simboli corrono sullo stesso bordo
+    const cv = document.createElement('canvas'); cv.id = 'wsy'; cv.setAttribute('aria-hidden', 'true'); bg.after(cv);
+    const cx2 = cv.getContext('2d'), DPR = Math.min(2, devicePixelRatio || 1);
+    const DG = Array.from('✶⋆🟄𓋈𓄷𓂂→⥲⤦🀐🀧Ⓞ∴⊹⋙≒∷∶∎°⁛⁂⁇');
+    const SYM = getComputedStyle(document.documentElement).getPropertyValue('--sym') || 'sans-serif';
+    const CW = 11, CH = 12;
+    let k = 0, from = 0, to = 0, t0 = 0, dur = 1, opening = false, raf = 0, R = 1000, F = 400, ox = 0, oy = 0;
+    const easeOut = x => 1 - Math.pow(1 - x, 4), easeIn = x => x * x * x;
+    const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+    const size = () => { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; };
+    size(); addEventListener('resize', size);
+    const frame = now => {
+      const x = Math.min(1, (now - t0) / dur);
+      k = from + (to - from) * (opening ? easeOut(x) : easeIn(x));
+      bg.style.setProperty('--wk', k.toFixed(1) + 'px');
+      bg.style.visibility = k > 1 ? 'visible' : 'hidden';
+      // simboli nella fascia sfumata: più fitti a metà, cambiano ~9,5 volte al secondo
+      cx2.setTransform(DPR, 0, 0, DPR, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
+      const tick = Math.floor(now / 105);
+      if (k > 1 && k - F < R) {
+        cx2.font = `400 11px ${SYM}`; cx2.textAlign = 'center'; cx2.textBaseline = 'middle'; cx2.fillStyle = '#fff';
+        const cols = Math.ceil(innerWidth / CW), rows = Math.ceil(innerHeight / CH);
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const px = i * CW + CW / 2, py = j * CH + CH / 2, d = Math.hypot(px - ox, py - oy), u = (k - d) / F;
+          if (u <= 0 || u >= 1) continue;
+          const w = Math.sin(Math.PI * u);
+          if (hash(i, j, tick) > w * 0.62) continue;
+          cx2.globalAlpha = Math.min(1, w * 1.3);
+          cx2.fillText(DG[(hash(j, i, tick + 7) * DG.length) | 0], px, py);
+        }
+        cx2.globalAlpha = 1;
+      }
+      if (x < 1) raf = requestAnimationFrame(frame); else { raf = 0; if (!opening) bg.pause(); }
+    };
+    const go = open => {
+      opening = open; from = k; t0 = performance.now();
+      to = open ? R + F : 0;
+      dur = open ? 1500 : 800;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    const on = () => {
+      origin(); clearTimeout(tOff);
+      const r = wd.querySelector(':scope > a').getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+      R = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)); F = Math.max(360, R * 0.55);
+      bg.style.setProperty('--wf', F.toFixed(0) + 'px');
+      if (bg.preload !== 'auto') { bg.preload = 'auto'; bg.load(); }
+      document.documentElement.classList.add('wbg-on'); bg.play().catch(() => {}); go(true);
+    };
+    const off = () => { document.documentElement.classList.remove('wbg-on'); go(false); };
+    wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', off);
+    wd.addEventListener('focusin', on); wd.addEventListener('focusout', e => { if (!wd.contains(e.relatedTarget)) off(); });
+    const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
+    addEventListener('mousemove', nearBg, { passive: true });
+  }
   // un tocco fuori dal menu o Esc chiude l'elenco
   const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
@@ -128,12 +192,48 @@
   }));
 })();
 
+/* Telefono: tasto "tap and hold" in basso al centro. Tenendolo premuto e trascinando il dito, la home reagisce
+   come al passaggio del mouse: le regole CSS :hover sono copiate su .thv (che si accende sotto il dito)
+   e gli script ricevono mouseenter / mouseleave / mousemove nel punto del dito. */
+(() => {
+  if (!document.body.classList.contains('is-home') || !matchMedia('(hover: none)').matches) return;
+  // 1) copia delle regole :hover su .thv (fuori dai blocchi (hover: hover), che sul telefono sarebbero spenti)
+  const out = [];
+  const walk = (rules, push) => {
+    for (const r of rules) {
+      if (r.selectorText && r.selectorText.includes(':hover')) push(`${r.selectorText.replace(/:hover/g, '.thv')}{${r.style.cssText}}`);
+      else if (r.media && r.cssRules) {
+        const inner = []; walk(r.cssRules, x => inner.push(x));
+        if (inner.length) push(`@media ${r.conditionText.replace(/\(hover:\s*hover\)/g, '(min-width: 0px)')}{${inner.join('')}}`);
+      }
+    }
+  };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules, x => out.push(x)); } catch (e) {} }
+  const st = document.createElement('style'); st.textContent = out.join('\n'); document.head.appendChild(st);
 
-
-
-
-
-
-
-
-
+  // 2) il tasto
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tah'; b.setAttribute('aria-hidden', 'true');
+  b.innerHTML = '<i>✶</i> tap and hold';
+  document.body.appendChild(b);
+  let on = false, chain = [];
+  const fire = (el, type, t, bubbles) => el.dispatchEvent(new MouseEvent(type, { bubbles, cancelable: true, clientX: t.clientX, clientY: t.clientY, view: window }));
+  const update = t => {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const next = []; for (let e = el; e && e !== document.documentElement; e = e.parentElement) next.push(e);
+    for (const e of chain) if (!next.includes(e)) { e.classList.remove('thv'); fire(e, 'mouseleave', t, false); fire(e, 'mouseout', t, true); }
+    for (const e of next.slice().reverse()) if (!chain.includes(e)) { e.classList.add('thv'); fire(e, 'mouseover', t, true); fire(e, 'mouseenter', t, false); }
+    chain = next;
+    if (el) { fire(el, 'mousemove', t, true); el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: t.clientX, clientY: t.clientY, pointerType: 'mouse' })); }
+  };
+  const end = e => {
+    if (!on) return; on = false;
+    const t = { clientX: -9999, clientY: -9999 };
+    for (const el of chain) { el.classList.remove('thv'); fire(el, 'mouseleave', t, false); }
+    chain = []; fire(document.body, 'mousemove', t, true);
+    document.documentElement.classList.remove('th-on');
+  };
+  b.addEventListener('touchstart', e => { e.preventDefault(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
+  addEventListener('touchmove', e => { if (!on) return; e.preventDefault(); update(e.touches[0]); }, { passive: false });
+  addEventListener('touchend', end); addEventListener('touchcancel', end);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+})();
