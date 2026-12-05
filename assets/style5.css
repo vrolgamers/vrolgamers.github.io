@@ -132,11 +132,10 @@ body.is-home .hd .pop a:hover { color: var(--acc) !important; }
 @media (hover: none) { .cur { display: none; } }
 
 /* ---------- transizione fra pagine ---------- */
-.veil { position: fixed; inset: 0; z-index: 99; pointer-events: none; background: var(--acc); scale: 1 0; }
-.veil.out { animation: veilout .5s var(--ease) forwards; transform-origin: 50% 0; scale: 1 1; }
-.veil.go { transform-origin: 50% 100%; animation: veilgo .38s cubic-bezier(.7, 0, .84, 0) forwards; }
-@keyframes veilout { from { scale: 1 1; } to { scale: 1 0; } }
-@keyframes veilgo { from { scale: 1 0; } to { scale: 1 1; } }
+/* cambio pagina: tutto il contenuto si richiude a tendina dal basso verso l'alto (nessun velo colorato) */
+html { background: var(--bg); }
+html.leaving body { animation: pageclose .4s cubic-bezier(.7, 0, .84, 0) forwards; pointer-events: none; }
+@keyframes pageclose { from { clip-path: inset(0 0 var(--cb0, 0px) 0); } to { clip-path: inset(0 0 var(--cb1, 100%) 0); } }
 
 /* ---------- PAGINA PROGETTO: testi piccoli, media grandi ---------- */
 .cs-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; padding: 70px var(--pad) 14px; font-size: 11px; }
@@ -279,7 +278,6 @@ body.is-work #wire { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
   .pop .pl { transition: none !important; }
   body::after, .hud, .ig-t, html body.is-home .hd .dd[data-list]:is(:hover, .open, :focus-within) .ddl li > :is(a, span) { animation: none !important; }
   [data-rv] { clip-path: none !important; translate: none !important; transition: none !important; }
-  .veil { display: none; }
 }
 
 /* Work: riga di simboli fra la lista e l'anteprima (stessa logica della stella in home) */

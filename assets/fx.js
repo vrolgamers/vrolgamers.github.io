@@ -127,9 +127,8 @@
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
-      const SIDE = [...RIGHT, [-1, -2], [-1, 2]];                                // + i due raggi a 22,5° dalla verticale sull'altro lato
-      const DIRS = it.classList.contains('brand') ? SIDE
-        : /contact\.html/.test(it.getAttribute('href') || '') ? SIDE.map(([a, b]) => [-a, b])
+      const DIRS = it.classList.contains('brand') ? RIGHT
+        : /contact\.html/.test(it.getAttribute('href') || '') ? RIGHT.map(([a, b]) => [-a, b])
         : it.closest('.dd[data-list]') ? [[1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, -1], [-2, -1], [1, -2], [-1, -2],
                                           [0, 1], [1, 1], [-1, 1], [2, 1], [-2, 1], [1, 2], [-1, 2]]   // quelli in basso solo in avvicinamento
         : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -137,18 +136,23 @@
       const clear = ([px, py]) => Math.abs(px - cx) >= r.width / 2 + CW * 1.5 || Math.abs(py - cy) >= r.height / 2 + CH * 1.5;
       const rays = DIRS.map(([dx, dy]) => {
         const m = Math.max(Math.abs(dx), Math.abs(dy)), ux = dx / m, uy = dy / m, len = Math.hypot(dx, dy);
-        const base = dy === 0 ? 20 : dx === 0 ? 9 : 12;
+        // clauxdio e Contact: la colonna verticale sta sulla prima lettera di clauxdio / l'ultima di Contact (verso il bordo dello schermo)
+        // ed è più lunga delle altre; i raggi obliqui partono da lì, così restano attaccati alla colonna
+        const isB = it.classList.contains('brand'), side = isB || /contact\.html/.test(it.getAttribute('href') || '');
+        const vx = isB ? r.left + 11 + CW / 2 : side ? r.right - 11 - CW / 2 : cx;
+        const base = dy === 0 ? 20 : dx === 0 ? (side ? 15 : 9) : 12;
+        const offX = !dx ? 0 : Math.abs(dx) >= Math.abs(dy) * 2 ? r.width / 2 - CW / 2 + 6 : side ? 0 : r.width / 4;
+        // ventaglio regolare: i diagonali (45°) stanno a metà fra i raggi ripidi e quelli bassi, i bassi (2:1) a metà fra i diagonali e l'orizzontale
+        const ox = !side ? cx : Math.abs(dx) === Math.abs(dy) ? vx + Math.sign(dx) * 2.5 * CW : Math.abs(dx) < Math.abs(dy) * 2 ? vx + Math.sign(dx) * CW : dy ? cx - Math.sign(dx) * 4 * CW : cx;
         const roll = () => Math.max(3, Math.round(base * (.5 + Math.random() * 1.1)));   // forte divario fra raggi lunghi e corti
         const n = roll();
         const nmax = Math.round(base * 1.6 * 1.35);                                 // celle pronte per la lunghezza massima possibile (+ esplosione)
-        const offX = !dx ? 0 : Math.abs(dx) >= Math.abs(dy) * 2 ? r.width / 2 - CW / 2 + 6 : r.width / 4;
         const seen = new Set(), cells = [];
         let k0 = 0;
         for (let k = 1; k0 < nmax && k < nmax + 12; k++) {
           const gx = Math.round(k * ux), gy = Math.round(k * uy);
           if (seen.has(gx + ',' + gy)) continue; seen.add(gx + ',' + gy);
-          // tutte le celle (colonne verticali comprese) stanno sulle stesse righe della griglia, così i simboli restano allineati
-          const x = cx + Math.sign(dx) * offX + gx * CW, y = cy + gy * CH;
+          const x = ox + Math.sign(dx) * offX + gx * CW, y = cy + gy * CH + (dx ? 0 : Math.sign(dy) * 6);
           if (x < 8 || x > innerWidth - 8 || Math.abs(y) > innerHeight / 2 - 10) break;
           if (!clear([x, y])) continue;
           k0++;
@@ -306,14 +310,10 @@
     });
   });
 
-  /* ---- transizione fra pagine (solo link interni) ---- */
+  /* ---- transizione fra pagine (solo link interni): i contenuti si richiudono a tendina verso l'alto, senza colore ---- */
   if (!reduce) {
-    const veil = document.createElement('div'); veil.className = 'veil'; veil.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(veil);
-    let arrived = false;
-    try { arrived = sessionStorage.getItem('veil') === '1'; sessionStorage.removeItem('veil'); } catch (e) {}
-    if (arrived) veil.classList.add('out');
-    addEventListener('pageshow', e => { if (e.persisted) veil.className = 'veil'; });
+    const root = document.documentElement;
+    addEventListener('pageshow', e => { if (e.persisted) root.classList.remove('leaving'); });   // tornando indietro la pagina è di nuovo intera
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -321,9 +321,11 @@
       const u = new URL(a.href, location.href);
       if (u.origin !== location.origin || !/\.html$|\/$/.test(u.pathname) || (u.pathname === location.pathname && u.hash)) return;
       e.preventDefault();
-      try { sessionStorage.setItem('veil', '1'); } catch (err) {}
-      veil.className = 'veil go';
-      setTimeout(() => { location.href = a.href; }, 360);
+      // la tendina si misura sulla parte visibile della pagina (il body può essere molto più alto dello schermo)
+      const b = document.body, below = Math.max(0, b.offsetHeight - scrollY - innerHeight);
+      b.style.setProperty('--cb0', below + 'px'); b.style.setProperty('--cb1', (b.offsetHeight - scrollY) + 'px');
+      root.classList.add('leaving');
+      setTimeout(() => { location.href = a.href; }, 420);
     });
   }
 })();
