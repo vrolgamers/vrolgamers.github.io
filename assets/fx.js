@@ -146,7 +146,8 @@
         for (let k = 1; k0 < nmax && k < nmax + 12; k++) {
           const gx = Math.round(k * ux), gy = Math.round(k * uy);
           if (seen.has(gx + ',' + gy)) continue; seen.add(gx + ',' + gy);
-          const x = cx + Math.sign(dx) * offX + gx * CW, y = cy + gy * CH + (dx ? 0 : Math.sign(dy) * 6);
+          // colonne verticali: il primo simbolo sta alla stessa distanza dal tasto delle righe orizzontali (~17px di vuoto)
+          const x = cx + Math.sign(dx) * offX + gx * CW, y = dx ? cy + gy * CH : cy + 1.5 + Math.sign(dy) * (r.height / 2 + 22.5 + (Math.abs(gy) - 1) * CH);
           if (x < 8 || x > innerWidth - 8 || Math.abs(y) > innerHeight / 2 - 10) break;
           if (!clear([x, y])) continue;
           k0++;

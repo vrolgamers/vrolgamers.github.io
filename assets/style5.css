@@ -90,8 +90,8 @@ body.is-home .hd .dd[data-list] .ddl li > a:hover { color: #fff !important; back
 /* ---------- clauxdio e contact: composizione sopra e sotto il menu ---------- */
 body.is-home .hd .dd-pop .goo { display: none; }
 body.is-home .hd .dd-pop { position: static; }
-.pop { position: absolute; inset: 0; z-index: 24; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .5s ease, visibility 0s linear .5s; text-transform: none; }
-.dd-pop:hover .pop, .dd-pop.open .pop, .dd-pop:focus-within .pop { visibility: visible; opacity: 1; transition: opacity .15s ease, visibility 0s; }
+.pop { position: absolute; inset: 0; z-index: 24; pointer-events: none; visibility: hidden; transition: visibility 0s linear .55s; text-transform: none; }
+.dd-pop:hover .pop, .dd-pop.open .pop, .dd-pop:focus-within .pop { visibility: visible; transition: visibility 0s; }
 .pop-up, .pop-dn { position: absolute; left: var(--pad); right: var(--pad); display: grid; gap: 12px; justify-items: center; text-align: center; }
 /* centrati nei due vuoti: la parte alta a metà fra il bordo superiore e il menu, la bassa a metà fra il menu e il fondo */
 .pop-up, .pop-dn { top: 50%; max-height: calc(50vh - 40px); }
@@ -115,8 +115,10 @@ body.is-home .hd .pop a, body.is-home .hd .pop a:hover { background: none !impor
 body.is-home .hd .pop a:hover { color: var(--acc) !important; }
 .pop .soon { color: var(--muted); }
 .pop .av { color: var(--muted); }
-.dd-pop:hover .pop .pl, .dd-pop.open .pop .pl, .dd-pop:focus-within .pop .pl { animation: popin .6s var(--ease) both; }
-.dd-pop:hover .pop-up .pl:nth-last-child(2), .dd-pop:hover .pop-dn .pl:nth-child(2) { animation-delay: .07s; }
+/* entrata e uscita uguali: il testo si apre con una tendina e all'uscita si richiude allo stesso modo (niente dissolvenza) */
+.pop .pl { clip-path: var(--from); translate: 0 var(--ty, 0); transition: clip-path .45s var(--ease), translate .45s var(--ease); }
+.dd-pop:hover .pop .pl, .dd-pop.open .pop .pl, .dd-pop:focus-within .pop .pl { clip-path: inset(-4px -4px -4px -4px); translate: 0 0; transition-duration: .6s; }
+.dd-pop:hover .pop-up .pl:nth-last-child(2), .dd-pop:hover .pop-dn .pl:nth-child(2) { transition-delay: .07s; }
 .pop-up .pl { --from: inset(100% 0 0 0); } .pop-dn .pl { --from: inset(0 0 100% 0); }
 @keyframes popin { from { clip-path: var(--from); translate: 0 var(--ty, 0); } to { clip-path: inset(-4px -4px -4px -4px); translate: 0 0; } }
 .pop-up .pl { --ty: 14px; } .pop-dn .pl { --ty: -14px; }
@@ -274,7 +276,8 @@ body.is-work #wire { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 .ct .lab { font-family: var(--mono); }
 
 @media (prefers-reduced-motion: reduce) {
-  body::after, .hud, .pop .pl, .ig-t, html body.is-home .hd .dd[data-list]:is(:hover, .open, :focus-within) .ddl li > :is(a, span) { animation: none !important; }
+  .pop .pl { transition: none !important; }
+  body::after, .hud, .ig-t, html body.is-home .hd .dd[data-list]:is(:hover, .open, :focus-within) .ddl li > :is(a, span) { animation: none !important; }
   [data-rv] { clip-path: none !important; translate: none !important; transition: none !important; }
   .veil { display: none; }
 }
