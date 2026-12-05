@@ -127,8 +127,9 @@
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
-      const DIRS = it.classList.contains('brand') ? RIGHT
-        : /contact\.html/.test(it.getAttribute('href') || '') ? RIGHT.map(([a, b]) => [-a, b])
+      const SIDE = [...RIGHT, [-1, -2], [-1, 2]];                                // + i due raggi a 22,5° dalla verticale sull'altro lato
+      const DIRS = it.classList.contains('brand') ? SIDE
+        : /contact\.html/.test(it.getAttribute('href') || '') ? SIDE.map(([a, b]) => [-a, b])
         : it.closest('.dd[data-list]') ? [[1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, -1], [-2, -1], [1, -2], [-1, -2],
                                           [0, 1], [1, 1], [-1, 1], [2, 1], [-2, 1], [1, 2], [-1, 2]]   // quelli in basso solo in avvicinamento
         : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -146,8 +147,8 @@
         for (let k = 1; k0 < nmax && k < nmax + 12; k++) {
           const gx = Math.round(k * ux), gy = Math.round(k * uy);
           if (seen.has(gx + ',' + gy)) continue; seen.add(gx + ',' + gy);
-          // colonne verticali: il primo simbolo sta alla stessa distanza dal tasto delle righe orizzontali (~17px di vuoto)
-          const x = cx + Math.sign(dx) * offX + gx * CW, y = dx ? cy + gy * CH : cy + 1.5 + Math.sign(dy) * (r.height / 2 + 22.5 + (Math.abs(gy) - 1) * CH);
+          // tutte le celle (colonne verticali comprese) stanno sulle stesse righe della griglia, così i simboli restano allineati
+          const x = cx + Math.sign(dx) * offX + gx * CW, y = cy + gy * CH;
           if (x < 8 || x > innerWidth - 8 || Math.abs(y) > innerHeight / 2 - 10) break;
           if (!clear([x, y])) continue;
           k0++;
