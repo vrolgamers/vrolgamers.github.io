@@ -230,10 +230,13 @@
     const t = { clientX: -9999, clientY: -9999 };
     for (const el of chain) { el.classList.remove('thv'); fire(el, 'mouseleave', t, false); }
     chain = []; fire(document.body, 'mousemove', t, true);
-    document.documentElement.classList.remove('th-on');
+    document.documentElement.classList.remove('th-on', 'th-touch');
   };
-  b.addEventListener('touchstart', e => { e.preventDefault(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
-  addEventListener('touchmove', e => { if (!on) return; e.preventDefault(); update(e.touches[0]); }, { passive: false });
+  // tenendo il tasto: modalità completa (anche le tendine come su desktop); toccando ovunque sulla home: stelle e hover sotto il dito
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
+  document.addEventListener('touchstart', e => { if (on || e.touches.length > 1) return; on = true; inList = !!(e.target.closest && e.target.closest('.ddl')); document.documentElement.classList.add('th-touch'); update(e.touches[0]); }, { passive: true });
+  let inList = false;
+  addEventListener('touchmove', e => { if (!on) return; if (!(inList && !document.documentElement.classList.contains('th-on'))) e.preventDefault(); update(e.touches[0]); }, { passive: false });
   addEventListener('touchend', end); addEventListener('touchcancel', end);
   b.addEventListener('contextmenu', e => e.preventDefault());
 })();
