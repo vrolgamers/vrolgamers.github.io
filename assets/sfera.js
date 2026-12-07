@@ -54,7 +54,7 @@
     const dx = e.clientX - drag.lx, now = performance.now();
     if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; show(null); }
     if (!moved) return;
-    yaw += dx * .006; pitch = Math.max(-1.1, Math.min(1.1, pitch + (e.movementY || 0) * .004));
+    yaw += dx * .006; pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.movementY || 0) * .004));   // trascini giù: la faccia davanti scende (come in orizzontale)
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
   const up = () => { if (!drag) return; if (performance.now() - drag.t > 120) vel = 0; drag = null; root.classList.remove('grab'); };   // fermo prima di lasciare: niente inerzia
