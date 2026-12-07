@@ -1,0 +1,45 @@
+/* Atelier — prova "sfera" (vedi sfera.js) */
+.sf { position: fixed; inset: 0; overflow: hidden; background: var(--bg); touch-action: none; user-select: none; cursor: grab; }
+.sf.grab, .sf.grab .sf-c { cursor: grabbing; }
+.sf-head { position: absolute; z-index: 3000; top: 58px; left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; margin: 0;
+  font: 400 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); pointer-events: none; }
+.sf-head b { font-weight: 400; }
+.sf-c { position: absolute; left: 0; top: 0; width: var(--b); height: var(--b); display: block; will-change: transform, filter; transform-origin: 50% 50%;
+  background: var(--bg2); }
+/* hover: il riquadro diventa blu (immagine in bianco e nero tinta di blu) */
+.sf-c::after { content: ""; position: absolute; inset: 0; background: var(--acc); mix-blend-mode: multiply; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.sf-c img, .sf-c video { transition: filter .2s; }
+.sf-c img, .sf-c video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+.sf-c.far { pointer-events: none; }
+.sf-c.on::after { opacity: 1; }
+.sf-c.on img, .sf-c.on video { filter: grayscale(1) contrast(1.15) brightness(1.25); }
+/* anteprima grande al centro dello schermo */
+.sf-big { position: absolute; z-index: 2500; left: 50%; top: calc(50% + 12px); translate: -50% -50%; pointer-events: none; background: var(--bg2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .28); opacity: 0; scale: .92; transition: opacity .18s, scale .28s cubic-bezier(.2, .8, .2, 1); }
+.sf.hov .sf-big { opacity: 1; scale: 1; }
+.sf-big img, .sf-big video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* dettagli in basso */
+.sf-lab { position: absolute; z-index: 2600; left: 50%; bottom: 26px; translate: -50% 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .18s;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: calc(100vw - 40px); }
+.sf.hov .sf-lab { opacity: 1; }
+.sf-lab b { font: 600 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; background: var(--acc); color: #fff; }
+.sf-lab span { font: 400 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+.sf-lab i { font: 400 10px/1.3 var(--mono); font-style: normal; letter-spacing: .04em; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.sf-lab i:empty { display: none; }
+@media (hover: none) { .sf-head { top: 52px; } }
+.sf-c[hidden] { display: none; }
+/* menu delle sfere, in alto al centro */
+.sf-menu { position: absolute; z-index: 3000; top: 52px; left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 2px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent); cursor: default; }
+.sf-menu button { all: unset; cursor: pointer; padding: 5px 10px 4px; font: 400 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em;
+  color: var(--ink); transition: background .15s, color .15s; white-space: nowrap; }
+.sf-menu button sup { font-size: 8px; margin-left: 3px; opacity: .55; vertical-align: 3px; }
+.sf-menu button:hover { background: color-mix(in srgb, var(--acc) 14%, transparent); }
+.sf-menu button.on { background: var(--acc); color: #fff; }
+.sf-menu button.on sup { opacity: .8; }
+.sf-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+@media (max-width: 720px) {
+  .sf-menu { top: 78px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+  .sf-menu button { padding: 6px 6px 5px; font-size: 9px; letter-spacing: .03em; }
+  .sf-menu button sup { display: none; }
+}
