@@ -1,5 +1,5 @@
-/* Atelier — prova "sfere": un menu in alto sceglie la sfera (Work, Personal, SanLevigo, KIBAKORP, pcmag1c, NFT).
-   Le anteprime (quadrate, all'80%; in hover diventano blu) stanno sulla superficie di una sfera che ruota piano e segue il mouse.
+/* Atelier a sfere: un menu in alto sceglie la sfera (Personal, NFT, pcmag1c, Flyers, SanLevigo).
+   Le anteprime (nel formato del lavoro, all'80%; in hover diventano blu) stanno sulla superficie di una sfera che ruota piano e segue il mouse.
    Davanti: grandi e nitide; dietro: piccole e sfocate. Trascinando (mouse o dito) la giri, lasciandola va per inerzia.
    Passando su una: la sfera si ferma piano, al centro compare l'anteprima grande (nel suo formato) e in basso i dettagli.
    Niente pagine dei singoli artwork; i lavori di Work, cliccati, aprono la pagina del progetto. */
@@ -11,7 +11,7 @@
   let cards = [], P = [], N = 0, blurOf = [];
   let W, H, R, D, B, cx, cy;
   const size = () => {
-    W = root.clientWidth; H = root.clientHeight; cx = W / 2; cy = H / 2 + 34;
+    W = root.clientWidth; H = root.clientHeight; cx = W / 2; cy = H / 2 + 58;
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     R = Math.min(W * .38, H * .32) * f; D = Math.min(W * .38, H * .32) * 2.8;
     B = Math.max(44, Math.min(130, Math.min(W, H) * .1, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .78));
@@ -19,9 +19,9 @@
   };
   addEventListener('resize', size);
   const touch = matchMedia('(hover: none)').matches;
-  let mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, rvel = 0, moved = false;
+  let amp = 0, ax = [0, 1, 0], tax = [0, 1, 0], tnext = 0, mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, rvel = 0, moved = false;
   // orientamento della sfera: rotazione accumulata (3x3). Ogni gesto la gira rispetto allo schermo:
-  // trascinare in orizzontale = asse verticale, in verticale = asse orizzontale, rotellina e giro lento = senso orario
+  // trascinare in orizzontale = asse verticale, in verticale = asse orizzontale, rotellina = senso orario; da sola gira su un asse casuale
   let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const mul = (A, B) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const r = (k / 3) | 0, c = k % 3; return A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; });
   const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
@@ -35,6 +35,8 @@
     const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     M = [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
   };
+  const Raxis = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c;   // giro di a intorno all'asse (x,y,z)
+    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
   turn(Rx(-.18));
   // rotellina (su o giù): la sfera gira in senso orario, con un po' di inerzia
   root.addEventListener('wheel', e => {
@@ -49,6 +51,8 @@
     if (!btns.some(b => b.dataset.g === g)) g = btns[0].dataset.g;
     show(null, true);
     btns.forEach(b => b.classList.toggle('on', b.dataset.g === g));
+    const ob = btns.find(b => b.dataset.g === g), mn = ob.parentElement;   // telefono: il tasto scelto scorre al centro della striscia
+    if (mn.scrollWidth > mn.clientWidth) mn.scrollTo({ left: ob.offsetLeft - (mn.clientWidth - ob.offsetWidth) / 2, behavior: first ? 'auto' : 'smooth' });
     cards = all.filter(c => c.dataset.g === g); N = cards.length;
     all.forEach(c => {
       const on = c.dataset.g === g; c.hidden = !on;
@@ -58,7 +62,7 @@
     P = cards.map((_, i) => { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * GOLD; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
     blurOf = cards.map(() => -1);
     nTxt.textContent = N + (N === 1 ? ' work' : ' works');
-    size(); intro = first ? 1 : 0; vel = 0;
+    size(); intro = first ? 1 : 0; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
     if (!first) history.replaceState(null, '', '#' + g);
   };
   btns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); pick(b.dataset.g); }));
@@ -126,7 +130,12 @@
     spin += ((hov ? 0 : 1) - spin) * Math.min(1, dt * 4);              // passando su un lavoro la sfera si ferma piano
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
     if (rvel) { turn(Rz(rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
-    if (!drag && !reduce) turn(Rz(dt * .06 * spin));                     // da ferma: giro lento e costante in senso orario
+    // giro automatico casuale: l'asse cambia piano verso una direzione a caso ogni 4-8 s; parte da velocità zero
+    if (now > tnext) { const u = Math.random() * 2 - 1, f = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+      tax = [r * Math.cos(f), r * Math.sin(f), u]; tnext = now + 4000 + Math.random() * 4000; }
+    ax = ax.map((v, i) => v + (tax[i] - v) * Math.min(1, dt * .5)); const al = Math.hypot(...ax) || 1;
+    if (!drag) amp = Math.min(1, amp + dt / 3.5);                       // da 0 a piena velocità in ~3,5 s
+    if (!drag && !reduce) turn(Raxis(ax.map(v => v / al), dt * .09 * spin * amp * amp));
     oy += ((mx - .5) * .9 - oy) * Math.min(1, dt * 2.5);                // il mouse inclina e gira la sfera
     op += ((my - .5) * .7 - op) * Math.min(1, dt * 2.5);
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2)), M), Ri = R * (.35 + .65 * ie);
@@ -136,7 +145,7 @@
       const z = z2 * Ri, s = D / (D - z), t = (z2 + 1) / 2;             // t: 0 dietro, 1 davanti
       const c = cards[i], on = c === hov;
       const k = s * (on ? 1.12 : 1);
-      c.style.transform = `translate3d(${(cx + x1 * Ri * s - B / 2).toFixed(1)}px, ${(cy + y2 * Ri * s - B / 2).toFixed(1)}px, 0) scale(${k.toFixed(3)})`;
+      c.style.transform = `translate3d(${(cx + x1 * Ri * s).toFixed(1)}px, ${(cy + y2 * Ri * s).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       c.style.zIndex = on ? 2000 : Math.round(t * 1000);
       const bl = on ? 0 : Math.round(Math.pow(1 - t, 1.6) * 14) / 2;      // sfocatura a passi di mezzo pixel
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
