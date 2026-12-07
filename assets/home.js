@@ -119,63 +119,32 @@
   // sfondo: passando su Work compare a tutto schermo il montaggio dei lavori video
   const bg = document.getElementById('wbg'), wd = document.querySelector('.hd .dd[data-list] > a[href$="work.html"]')?.parentElement;
   if (bg && wd) {                                                    // anche su telefono, col tasto "tap and hold"
-    let tOff = 0;
-    const origin = () => {                                             // il cerchio nasce dal centro del tasto Work
-      const r = wd.querySelector(':scope > a').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const root = document.documentElement.style;
-      root.setProperty('--wx', x + 'px'); root.setProperty('--wy', y + 'px');
-      root.setProperty('--wr', Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 'px');
+    // passando su Work: il menu resta al centro dentro una fascia grigia, e il video (un po' più piccolo dello schermo,
+    // con i bordi bianchi) si apre in verticale dalla riga centrale verso l'alto e il basso
+    const small = matchMedia('(hover: none), (max-width: 900px)').matches;   // telefono: video 720p
+    const html = document.documentElement;
+    const grain = document.createElement('div'); grain.id = 'wgr'; grain.setAttribute('aria-hidden', 'true'); bg.after(grain);   // grana sopra il video sfocato
+    // riquadro: da metà strada tra clauxdio e Work a metà strada tra Work e Atelier, 16:9, centrato sulla riga del menu
+    const box = () => {
+      const R = e => e && e.getBoundingClientRect();
+      const b = R(document.querySelector('.hd a[href="index.html"]')), w = R(wd.querySelector('a')), a = R(document.querySelector('.hd a[href$="personal.html"]'));
+      if (!b || !w || !a || !w.width) return;
+      let x0 = (b.right + w.left) / 2, x1 = (w.right + a.left) / 2;
+      if (x1 - x0 < 120) { x0 = 12; x1 = innerWidth - 12; }          // voci impilate (telefono): riquadro largo quanto lo schermo
+      const bw = x1 - x0, bh = bw * 9 / 16, cy = (w.top + w.bottom) / 2;
+      const st = html.style; st.setProperty('--bx', x0 + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--by', (cy - bh / 2) + 'px'); st.setProperty('--bh', bh + 'px');
     };
-    // il raggio del cerchio è guidato da qui (non da una transizione CSS) così i simboli corrono sullo stesso bordo
-    const cv = document.createElement('canvas'); cv.id = 'wsy'; cv.setAttribute('aria-hidden', 'true'); bg.after(cv);
-    const small = matchMedia('(hover: none), (max-width: 900px)').matches;   // telefono: video 720p e simboli a risoluzione più bassa
-    const cx2 = cv.getContext('2d'), DPR = Math.min(small ? 1.25 : 2, devicePixelRatio || 1);
-    const DG = Array.from('✶⋆🟄𓋈𓄷𓂂→⥲⤦🀐🀧Ⓞ∴⊹⋙≒∷∶∎°⁛⁂⁇');
-    const SYM = getComputedStyle(document.documentElement).getPropertyValue('--sym') || 'sans-serif';
-    const CW = 11, CH = 12;
-    let k = 0, from = 0, to = 0, t0 = 0, dur = 1, opening = false, raf = 0, R = 1000, F = 400, ox = 0, oy = 0;
-    const easeOut = x => 1 - Math.pow(1 - x, 4), easeIn = x => x * x * x;
-    const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
-    const size = () => { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; };
-    size(); addEventListener('resize', size);
-    const frame = now => {
-      const x = Math.min(1, (now - t0) / dur);
-      k = from + (to - from) * (opening ? easeOut(x) : easeIn(x));
-      bg.style.setProperty('--wk', k.toFixed(1) + 'px');
-      bg.style.visibility = k > 1 ? 'visible' : 'hidden';
-      // simboli nella fascia sfumata: più fitti a metà, cambiano ~9,5 volte al secondo
-      cx2.setTransform(DPR, 0, 0, DPR, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
-      const tick = Math.floor(now / 105);
-      if (k > 1 && k - F < R) {
-        cx2.font = `400 11px ${SYM}`; cx2.textAlign = 'center'; cx2.textBaseline = 'middle'; cx2.fillStyle = '#fff';
-        const cols = Math.ceil(innerWidth / CW), rows = Math.ceil(innerHeight / CH);
-        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-          const px = i * CW + CW / 2, py = j * CH + CH / 2, d = Math.hypot(px - ox, py - oy), u = (k - d) / F;
-          if (u <= 0 || u >= 1) continue;
-          const w = Math.sin(Math.PI * u);
-          if (hash(i, j, tick) > w * 0.62) continue;
-          cx2.globalAlpha = Math.min(1, w * 1.3);
-          cx2.fillText(DG[(hash(j, i, tick + 7) * DG.length) | 0], px, py);
-        }
-        cx2.globalAlpha = 1;
-      }
-      if (x < 1) raf = requestAnimationFrame(frame); else { raf = 0; if (!opening) bg.pause(); }
-    };
-    const go = open => {
-      opening = open; from = k; t0 = performance.now();
-      to = open ? R + F : 0;
-      dur = open ? 1500 : 800;
-      if (!raf) raf = requestAnimationFrame(frame);
-    };
+    box(); addEventListener('resize', box);
     const on = () => {
-      origin(); clearTimeout(tOff);
-      const r = wd.querySelector(':scope > a').getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2;
-      R = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)); F = Math.max(360, R * 0.55);
-      bg.style.setProperty('--wf', F.toFixed(0) + 'px');
+      clearTimeout(bg._t); box();
       if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); }
-      document.documentElement.classList.add('wbg-on'); bg.play().catch(() => {}); go(true);
+      bg.style.visibility = 'visible';
+      html.classList.add('wbg-on'); bg.play().catch(() => {});
     };
-    const off = () => { document.documentElement.classList.remove('wbg-on'); go(false); };
+    const off = () => {
+      html.classList.remove('wbg-on');
+      clearTimeout(bg._t); bg._t = setTimeout(() => { if (!html.classList.contains('wbg-on')) { bg.pause(); bg.style.visibility = 'hidden'; } }, 400);
+    };
     wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', off);
     wd.addEventListener('focusin', on); wd.addEventListener('focusout', e => { if (!wd.contains(e.relatedTarget)) off(); });
     const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
@@ -218,16 +187,31 @@
   document.body.appendChild(b);
   let on = false, chain = [];
   const fire = (el, type, t, bubbles) => el.dispatchEvent(new MouseEvent(type, { bubbles, cancelable: true, clientX: t.clientX, clientY: t.clientY, view: window }));
+  let last = null, start = null, moved = false, sticky = null;
   const update = t => {
-    const el = document.elementFromPoint(t.clientX, t.clientY);
+    last = { clientX: t.clientX, clientY: t.clientY }; if (!start) start = last; else if (!moved && Math.hypot(last.clientX - start.clientX, last.clientY - start.clientY) > 10) moved = true;
+    let el = document.elementFromPoint(t.clientX, t.clientY);
+    // aggancio: fra il tasto e la sua lista c'è un piccolo spazio; finché il dito sta lì (o sulla lista) la lista resta aperta
+    if (sticky && !(el && sticky.contains(el))) {
+      const u = sticky.querySelector('.ddl'), ur = u && u.getBoundingClientRect(), ar = sticky.getBoundingClientRect();
+      if (ur && ur.height && t.clientX >= Math.min(ur.left, ar.left) - 12 && t.clientX <= Math.max(ur.right, ar.right) + 12 && t.clientY >= ar.top - 12 && t.clientY <= ur.bottom + 16) el = u;
+    }
     const next = []; for (let e = el; e && e !== document.documentElement; e = e.parentElement) next.push(e);
     for (const e of chain) if (!next.includes(e)) { e.classList.remove('thv'); fire(e, 'mouseleave', t, false); fire(e, 'mouseout', t, true); }
     for (const e of next.slice().reverse()) if (!chain.includes(e)) { e.classList.add('thv'); fire(e, 'mouseover', t, true); fire(e, 'mouseenter', t, false); }
     chain = next;
+    sticky = next.find(e => e.matches && e.matches('.dd[data-list]')) || null;
     if (el) { fire(el, 'mousemove', t, true); el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: t.clientX, clientY: t.clientY, pointerType: 'mouse' })); }
   };
   const end = e => {
     if (!on) return; on = false;
+    // rilasciando dopo un trascinamento, vale come un clic su ciò che sta sotto il dito (un tocco semplice ha già il suo clic)
+    const scrolled = inList && !document.documentElement.classList.contains('th-on');
+    if (moved && last && !scrolled && e.type === 'touchend') {
+      const el = document.elementFromPoint(last.clientX, last.clientY), a = el && el.closest('a[href], button');
+      if (a && a !== b) setTimeout(() => a.click(), 0);
+    }
+    start = null; moved = false; sticky = null;
     const t = { clientX: -9999, clientY: -9999 };
     for (const el of chain) { el.classList.remove('thv'); fire(el, 'mouseleave', t, false); }
     chain = []; fire(document.body, 'mousemove', t, true);

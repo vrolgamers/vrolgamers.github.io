@@ -1,0 +1,622 @@
+{
+ "size": 0.10324483775811209,
+ "nodes": {
+  "kiba-23-maggio": [
+   0.8513904982618773,
+   0.0033377837116154874
+  ],
+  "kiba-winter-season-opening": [
+   0.9585747392815759,
+   0.15593554434427812
+  ],
+  "kiba-25-07-2026": [
+   0.8542873696407879,
+   0.11326967585755114
+  ],
+  "kibakorp-mk26": [
+   0.7812862108922365,
+   0.06797821546394865
+  ],
+  "kiba-n0-light": [
+   0.6057358053302434,
+   0.0975161244162981
+  ],
+  "kiba-black-noise": [
+   0.6891657010428738,
+   0.1703762998320934
+  ],
+  "grown-up-between-two-worlds": [
+   0.13894675925925928,
+   0.0346608806867525
+  ],
+  "everything-forever": [
+   0.21561053240740743,
+   0.03343975151347652
+  ],
+  "mano-displacement": [
+   0.29227430555555556,
+   0.036131305455159184
+  ],
+  "stella-4": [
+   0.5063452858437848,
+   0.89401404429111
+  ],
+  "coming-to-you-irl": [
+   0.3689380787037037,
+   0.033915828637615636
+  ],
+  "morte": [
+   0.21561053240740743,
+   0.12560265250634284
+  ],
+  "everything-not-saved": [
+   0.29227430555555556,
+   0.1245228531000635
+  ],
+  "manipoly": [
+   0.35565176745147276,
+   0.23793419665420357
+  ],
+  "suk": [
+   0.36545211478475464,
+   0.32194028420186527
+  ],
+  "metalloneve": [
+   0.2485390316671665,
+   0.23038687183963508
+  ],
+  "disconnected": [
+   0.25113706009990006,
+   0.3198480690962475
+  ],
+  "sanlevigo-album-artwork": [
+   0.7673812282734646,
+   0.28155370713885314
+  ],
+  "montaggino": [
+   0.14911044749277824,
+   0.23195368784612214
+  ],
+  "keep-going": [
+   0.13894675925925928,
+   0.12085748825559026
+  ],
+  "one-year-old-scene": [
+   0.3689380787037037,
+   0.12419855542235676
+  ],
+  "trauma-reasoned-art": [
+   0.33285052143684823,
+   0.8615633693170704
+  ],
+  "healing": [
+   0.15410570342379548,
+   0.3158640223360872
+  ],
+  "sanlevigo-music-video": [
+   0.8473348783314021,
+   0.28032296093250525
+  ],
+  "sanlevigo-alien-particles": [
+   0.7575318655851679,
+   0.36696749385939703
+  ],
+  "pcmag1c": [
+   0.44560185185185186,
+   0.03310294508673922
+  ],
+  "almost-human": [
+   0.22740440324449593,
+   0.8091335809266502
+  ],
+  "betrayal-of-the-soulless": [
+   0.5286790266512167,
+   0.8130719687869634
+  ],
+  "quick-motion-experiment": [
+   0.4745802435406801,
+   0.31488333545802066
+  ],
+  "trauma": [
+   0.47361192627099175,
+   0.2368238824193205
+  ],
+  "broken-mirror": [
+   0.44560185185185186,
+   0.11920646372131997
+  ],
+  "necessary-disruption": [
+   0.13412514484356894,
+   0.8591018769043747
+  ],
+  "chrysalis": [
+   0.25485088964706215,
+   0.4003955864058476
+  ],
+  "superstar": [
+   0.1504204299159335,
+   0.404934419534949
+  ],
+  "paralyzed-happiness": [
+   0.31025492468134414,
+   0.7586729864663866
+  ],
+  "stardust": [
+   0.47561308113925027,
+   0.4067151996714014
+  ],
+  "yung-lean-starz": [
+   0.3605602798733934,
+   0.39958282423218866
+  ],
+  "spring-attitude-festival": [
+   0.5746073391245581,
+   0.401520900600359
+  ],
+  "ilaria-gallese": [
+   0.14771522904195405,
+   0.4865394876154313
+  ],
+  "secrets-from-another-world": [
+   0.24789276751998587,
+   0.49107224309555236
+  ],
+  "solitude-collab": [
+   0.35171330274583607,
+   0.487729262826168
+  ],
+  "welcome-to-the-real-world": [
+   0.47492581080399027,
+   0.48385156285769554
+  ],
+  "gradients": [
+   0.5747329288606102,
+   0.4887756606301491
+  ],
+  "visualizing-music": [
+   0.13972124648465886,
+   0.5712672776822956
+  ],
+  "pcmag1c-002": [
+   0.25859166425799357,
+   0.5719381285084802
+  ],
+  "pcmag1c-027": [
+   0.365322780200725,
+   0.569228456862413
+  ],
+  "pcmag1c-019": [
+   0.46242126697090113,
+   0.5688038101222425
+  ],
+  "pcmag1c-005": [
+   0.5738238742568678,
+   0.5762738498986996
+  ],
+  "pcmag1c-006": [
+   0.15012833984940552,
+   0.6595742422484632
+  ],
+  "pcmag1c-017": [
+   0.25253497224988597,
+   0.6593158843301669
+  ],
+  "pcmag1c-004": [
+   0.35351685899582663,
+   0.6551353906853253
+  ],
+  "pcmag1c-029": [
+   0.4706825076047928,
+   0.6591285193968086
+  ],
+  "pcmag1c-012": [
+   0.5722233479754645,
+   0.653265628089451
+  ],
+  "coexistence": [
+   0.6828703703703703,
+   0.7359205915983685
+  ],
+  "digital-proximity": [
+   0.7754629629629629,
+   0.9499063320087223
+  ]
+ },
+ "labels": [
+  {
+   "id": "kibakorp",
+   "text": "KIBAKORP",
+   "x": 0.5021031286210893,
+   "y": 0.05388042791896899
+  },
+  {
+   "id": "tmxcqumc4",
+   "text": "sanlevigo",
+   "x": 0.5943916570104287,
+   "y": 0.27348821699992
+  },
+  {
+   "id": "tmxcqvv8g",
+   "text": "NFT",
+   "x": 0.024287369640787922,
+   "y": 0.7884324297358787
+  },
+  {
+   "id": "personal-work",
+   "text": "personal work",
+   "x": 0.004629629629629629,
+   "y": 0.17591465776065893
+  }
+ ],
+ "edges": [
+  [
+   "t:kibakorp",
+   "r",
+   "n:kiba-23-maggio",
+   "l"
+  ],
+  [
+   "t:kibakorp",
+   "r",
+   "n:kiba-winter-season-opening",
+   "l"
+  ],
+  [
+   "t:kibakorp",
+   "r",
+   "n:kiba-25-07-2026",
+   "l"
+  ],
+  [
+   "t:kibakorp",
+   "r",
+   "n:kibakorp-mk26",
+   "l"
+  ],
+  [
+   "t:kibakorp",
+   "r",
+   "n:kiba-n0-light",
+   "l"
+  ],
+  [
+   "t:kibakorp",
+   "r",
+   "n:kiba-black-noise",
+   "l"
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-album-artwork",
+   "l"
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-music-video",
+   "l"
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-alien-particles",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:betrayal-of-the-soulless",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:almost-human",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:paralyzed-happiness",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:trauma-reasoned-art",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:necessary-disruption",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:stella-4",
+   "l"
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:grown-up-between-two-worlds",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:everything-forever",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:mano-displacement",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:coming-to-you-irl",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:keep-going",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:morte",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:everything-not-saved",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:one-year-old-scene",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:broken-mirror",
+   "l",
+   0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:montaggino",
+   "l",
+   31.6
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:metalloneve",
+   "l",
+   19.7
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:manipoly",
+   "l",
+   21.0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:trauma",
+   "l",
+   41.1
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:healing",
+   "l",
+   40.2
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:disconnected",
+   "l",
+   24.1
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:suk",
+   "l",
+   38.0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:quick-motion-experiment",
+   "l",
+   42.8
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:superstar",
+   "l",
+   33.8
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:chrysalis",
+   "l",
+   30.6
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:yung-lean-starz",
+   "l",
+   29.5
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:stardust",
+   "l",
+   44.6
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:spring-attitude-festival",
+   "l",
+   31.9
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:ilaria-gallese",
+   "l",
+   29.2
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:secrets-from-another-world",
+   "l",
+   18.5
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:solitude-collab",
+   "l",
+   14.2
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:welcome-to-the-real-world",
+   "l",
+   43.4
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:gradients",
+   "l",
+   32.1
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:visualizing-music",
+   "l",
+   15.3
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-002",
+   "l",
+   37.0
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-027",
+   "l",
+   37.7
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-019",
+   "l",
+   21.8
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-005",
+   "l",
+   30.6
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-006",
+   "l",
+   33.3
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-017",
+   "l",
+   26.6
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-004",
+   "l",
+   17.3
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-029",
+   "l",
+   36.1
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:pcmag1c-012",
+   "l",
+   27.8
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:coexistence",
+   "l"
+  ],
+  [
+   "t:tmxcqvv8g",
+   "r",
+   "n:digital-proximity",
+   "l"
+  ]
+ ],
+ "vh": 1.498
+}
