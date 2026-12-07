@@ -19,7 +19,29 @@
   };
   addEventListener('resize', size);
   const touch = matchMedia('(hover: none)').matches;
-  let yaw = 0, pitch = -.18, mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, moved = false;
+  let mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, rvel = 0, moved = false;
+  // orientamento della sfera: rotazione accumulata (3x3). Ogni gesto la gira rispetto allo schermo:
+  // trascinare in orizzontale = asse verticale, in verticale = asse orizzontale, rotellina e giro lento = senso orario
+  let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const mul = (A, B) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const r = (k / 3) | 0, c = k % 3; return A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; });
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };   // a > 0: orario sullo schermo
+  const turn = R => {                                                   // gira e rimette in squadra (niente deriva)
+    M = mul(R, M);
+    const n = (v) => { const l = Math.hypot(...v); return v.map(x => x / l); };
+    const a = n([M[0], M[3], M[6]]); let b = [M[1], M[4], M[7]]; const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    b = n([b[0] - d * a[0], b[1] - d * a[1], b[2] - d * a[2]]);
+    const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    M = [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
+  };
+  turn(Rx(-.18));
+  // rotellina (su o giù): la sfera gira in senso orario, con un po' di inerzia
+  root.addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    rvel = Math.max(-4, Math.min(4, rvel + Math.abs(d) * .0035));
+  }, { passive: false });
   let intro = 1;                                                        // 0 -> 1: la sfera nuova si apre dal centro
 
   // ---------- scelta della sfera ----------
@@ -54,7 +76,7 @@
     const dx = e.clientX - drag.lx, now = performance.now();
     if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; show(null); }
     if (!moved) return;
-    yaw += dx * .006; pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.movementY || 0) * .004));   // trascini giù: la faccia davanti scende (come in orizzontale)
+    turn(mul(Rx(-(e.movementY || 0) * .004), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
   const up = () => { if (!drag) return; if (performance.now() - drag.t > 120) vel = 0; drag = null; root.classList.remove('grab'); };   // fermo prima di lasciare: niente inerzia
@@ -102,16 +124,15 @@
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     intro = Math.min(1, intro + dt * 1.6); const ie = 1 - Math.pow(1 - intro, 3);
     spin += ((hov ? 0 : 1) - spin) * Math.min(1, dt * 4);              // passando su un lavoro la sfera si ferma piano
-    if (!drag) { yaw += vel * dt; vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
-    if (!drag && !reduce) yaw += dt * .07 * spin;
+    if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
+    if (rvel) { turn(Rz(rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
+    if (!drag && !reduce) turn(Rz(dt * .06 * spin));                     // da ferma: giro lento e costante in senso orario
     oy += ((mx - .5) * .9 - oy) * Math.min(1, dt * 2.5);                // il mouse inclina e gira la sfera
     op += ((my - .5) * .7 - op) * Math.min(1, dt * 2.5);
-    const ya = yaw + (touch ? 0 : oy) + (1 - ie) * 1.2, pa = pitch + (touch ? 0 : op);
-    const cyw = Math.cos(ya), syw = Math.sin(ya), cp = Math.cos(pa), sp = Math.sin(pa), Ri = R * (.35 + .65 * ie);
+    const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2)), M), Ri = R * (.35 + .65 * ie);
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
-      const x1 = x0 * cyw + z0 * syw, z1 = -x0 * syw + z0 * cyw;         // giro intorno all'asse verticale
-      const y2 = y0 * cp - z1 * sp, z2 = y0 * sp + z1 * cp;              // inclinazione
+      const x1 = V[0] * x0 + V[1] * y0 + V[2] * z0, y2 = V[3] * x0 + V[4] * y0 + V[5] * z0, z2 = V[6] * x0 + V[7] * y0 + V[8] * z0;
       const z = z2 * Ri, s = D / (D - z), t = (z2 + 1) / 2;             // t: 0 dietro, 1 davanti
       const c = cards[i], on = c === hov;
       const k = s * (on ? 1.12 : 1);
