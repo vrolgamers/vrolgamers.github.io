@@ -21,7 +21,7 @@
   const touch = matchMedia('(hover: none)').matches;
   let amp = 0, ax = [0, 1, 0], tax = [0, 1, 0], tnext = 0, mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, rvel = 0, moved = false;
   // orientamento della sfera: rotazione accumulata (3x3). Ogni gesto la gira rispetto allo schermo:
-  // trascinare in orizzontale = asse verticale, in verticale = asse orizzontale, rotellina = senso orario; da sola gira su un asse casuale
+  // trascinare in orizzontale = asse verticale, in verticale = asse orizzontale, rotellina = asse verticale, orario visto dall'alto; da sola gira su un asse casuale
   let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const mul = (A, B) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const r = (k / 3) | 0, c = k % 3; return A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; });
   const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
@@ -38,7 +38,8 @@
   const Raxis = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c;   // giro di a intorno all'asse (x,y,z)
     return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
   turn(Rx(-.18));
-  // rotellina (su o giù): la sfera gira in senso orario, con un po' di inerzia
+  // rotellina (su o giù): la sfera gira sull'asse verticale come perno, in senso orario visto dall'alto
+  // (la faccia davanti scorre verso sinistra), con un po' di inerzia
   root.addEventListener('wheel', e => {
     e.preventDefault();
     const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
@@ -129,7 +130,7 @@
     intro = Math.min(1, intro + dt * 1.6); const ie = 1 - Math.pow(1 - intro, 3);
     spin += ((hov ? 0 : 1) - spin) * Math.min(1, dt * 4);              // passando su un lavoro la sfera si ferma piano
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
-    if (rvel) { turn(Rz(rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
+    if (rvel) { turn(Ry(-rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
     // giro automatico casuale: l'asse cambia piano verso una direzione a caso ogni 4-8 s; parte da velocità zero
     if (now > tnext) { const u = Math.random() * 2 - 1, f = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
       tax = [r * Math.cos(f), r * Math.sin(f), u]; tnext = now + 4000 + Math.random() * 4000; }

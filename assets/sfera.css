@@ -4,15 +4,13 @@
 .sf-head { position: absolute; z-index: 3000; top: 58px; left: var(--pad); right: var(--pad); display: flex; justify-content: space-between; margin: 0;
   font: 400 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); pointer-events: none; }
 .sf-head b { font-weight: 400; }
-.sf-c { position: absolute; left: 0; top: 0; width: calc(var(--b) * var(--fw, 1)); height: calc(var(--b) * var(--fh, 1));   /* proporzione del lavoro, lato lungo = --b */ display: block; will-change: transform, filter; transform-origin: 50% 50%;
+.sf-c { position: absolute; left: 0; top: 0; width: calc(var(--b) * var(--fw, 1)); height: calc(var(--b) * var(--fh, 1));   /* proporzione del lavoro: orizzontali alte come i quadrati, verticali larghe come i quadrati */ display: block; will-change: transform, filter; transform-origin: 50% 50%;
   background: var(--bg2); }
-/* hover: il riquadro diventa blu (immagine in bianco e nero tinta di blu) */
-.sf-c::after { content: ""; position: absolute; inset: 0; background: var(--acc); mix-blend-mode: multiply; opacity: 0; transition: opacity .2s; pointer-events: none; }
-.sf-c img, .sf-c video { transition: filter .2s; }
+/* hover: il riquadro diventa tutto blu, lo stesso blu dei tasti (--acc) */
+.sf-c::after { content: ""; position: absolute; inset: 0; background: var(--acc); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .sf-c img, .sf-c video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
 .sf-c.far { pointer-events: none; }
 .sf-c.on::after { opacity: 1; }
-.sf-c.on img, .sf-c.on video { filter: grayscale(1) contrast(1.15) brightness(1.25); }
 /* anteprima grande al centro dello schermo */
 .sf-big { position: absolute; z-index: 2500; left: 50%; top: calc(50% + 12px); translate: -50% -50%; pointer-events: none; background: var(--bg2);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .28); opacity: 0; scale: .92; transition: opacity .18s, scale .28s cubic-bezier(.2, .8, .2, 1); }
