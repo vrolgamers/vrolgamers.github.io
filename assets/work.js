@@ -69,6 +69,46 @@
   fromHash();
 })();
 
+/* Montaggio a schermo intero: cliccando sul riquadro in alto il montaggio si apre su tutto lo schermo
+   (Fullscreen API dove c'è, altrimenti un pannello fisso che copre la finestra). Si chiude con clic, × o Esc. */
+(() => {
+  const box = document.querySelector('.wbox'), mont = box && box.querySelector('.wmont');
+  if (!box || !mont) return;
+  let lb = null;
+  const close = () => {
+    if (!lb) return;
+    const el = lb; lb = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    el.classList.remove('on');
+    document.documentElement.classList.remove('wfs-open');
+    setTimeout(() => el.remove(), 450);
+    box.focus({ preventScroll: true });
+  };
+  const open = () => {
+    if (lb) return;
+    lb = document.createElement('div');
+    lb.className = 'wfs';
+    lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Montage');
+    const v = document.createElement('video');
+    Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, poster: mont.poster, src: mont.currentSrc || mont.src });
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'wfs-x'; x.setAttribute('aria-label', 'Close'); x.textContent = '×';
+    lb.append(v, x);
+    document.body.append(lb);
+    document.documentElement.classList.add('wfs-open');
+    v.addEventListener('loadedmetadata', () => { try { v.currentTime = mont.currentTime; } catch (e) {} }, { once: true });   // riprende da dove era l'anteprima
+    v.play().catch(() => {});
+    requestAnimationFrame(() => lb && lb.classList.add('on'));
+    lb.addEventListener('click', close);
+    x.focus({ preventScroll: true });
+    if (lb.requestFullscreen) lb.requestFullscreen().catch(() => {});
+  };
+  box.addEventListener('click', open);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && lb) { e.stopImmediatePropagation(); close(); } }, true);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && lb) close(); });   // Esc del browser esce dallo schermo intero: si chiude anche il pannello
+})();
+
 (() => {
   const stage = document.querySelector('.wstage'), wv = stage && stage.querySelector('.wv');
   if (!stage || !wv || !matchMedia('(hover: hover)').matches) return;

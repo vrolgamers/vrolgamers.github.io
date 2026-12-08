@@ -29,20 +29,68 @@
 @media (hover: none) { .sf-head { top: 52px; } }
 .sf-c[hidden] { display: none; }
 /* menu delle sfere a carosello: la scelta al centro, una prima e una dopo sfocate, le altre nascoste */
-.sf-menu { position: absolute; z-index: 3000; top: 92px; left: 0; right: 0; height: 40px; touch-action: none; cursor: default; transition: top .5s cubic-bezier(.2, .8, .2, 1);
+.sf-menu { position: absolute; z-index: 500; top: 50%; left: 0; right: 0; height: 20px; touch-action: none; cursor: default;
   -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.sf-menu button { all: unset; position: absolute; left: 50%; top: 0; cursor: pointer; padding: 8px 16px 7px; font: 400 14px/1.2 var(--mono);
-  text-transform: uppercase; letter-spacing: .06em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none;
+.sf-menu button { all: unset; position: absolute; left: 50%; top: 0; cursor: pointer; padding: 2px 7px; font: 400 11px/1.4 var(--sans);   /* come il menu principale */
+  text-transform: uppercase; letter-spacing: .03em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none;
   transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s, filter .35s, background .15s, color .15s; }
 .sf-menu.still button { transition: none; }
-.sf-menu button sup { font-size: 10px; margin-left: 4px; opacity: .55; vertical-align: 5px; }
+.sf-menu button sup { font-size: 8px; margin-left: 3px; opacity: .55; vertical-align: 3px; }
 .sf-menu button.on { background: var(--acc); color: #fff; opacity: 1; filter: none; pointer-events: auto; }
 .sf-menu button.on sup { opacity: .8; }
 .sf-menu button.nb { opacity: .5; filter: none; pointer-events: auto; }          /* vicine: al 50% di opacità, nitide */
 .sf-menu button.nb:hover { opacity: .75; }
 .sf-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; filter: none; }
 @media (max-width: 720px) {
-  .sf-menu { top: 88px; }
-  .sf-menu button { padding: 9px 12px 8px; font-size: 13px; }
-  .sf-menu button sup { font-size: 9px; }
+
 }
+/* l'anteprima grande si apre col click: in hover il riquadro diventa solo blu; cliccando sull'anteprima aperta si chiude */
+.sf-c { cursor: pointer; }
+@media (hover: hover) { .sf:not(.grab) .sf-c:hover::after { opacity: 1; } }
+.sf.hov .sf-big { pointer-events: auto; cursor: zoom-out; }
+
+/* menu al centro della sfera, sopra i riquadri (sotto l'anteprima grande): la categoria scelta nel riquadro blu, le vicine solo testo */
+.sf-menu { pointer-events: none; z-index: 2200; }                    /* fuori dai tasti si trascina la sfera */
+/* nella zona del menu le immagini non si possono cliccare (né diventano blu): vale il menu */
+.sf.mz .sf-c { cursor: grab; }
+.sf.mz .sf-c:hover::after { opacity: 0; }
+.sf.mz.mzb .sf-c { cursor: pointer; }
+.sf.grab.mz .sf-c { cursor: grabbing; }
+
+/* entrata nella pagina: il menu centrale si accende con un lampeggio, prima la categoria scelta e poco dopo le vicine (--fd da sfera.js) */
+.sf-menu button.on { --o: 1; } .sf-menu button.nb { --o: .5; }
+.sf.enter .sf-menu button:is(.on, .nb) { animation: sf-flash .75s linear calc(.5s + var(--fd, 0ms)) both; }
+@keyframes sf-flash { 0% { opacity: 0; } 7% { opacity: var(--o); } 14% { opacity: 0; } 27% { opacity: calc(var(--o) * .85); } 35% { opacity: calc(var(--o) * .12); } 52%, 100% { opacity: var(--o); } }
+.sf.enter .sf-head { animation: sf-fade 1s ease .35s both; }
+@keyframes sf-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sf.enter .sf-menu button, .sf.enter .sf-head { animation: none; } }
+
+/* il rettangolo blu della scelta è un ::before a parte: durante il gesto scorre da solo (--mo da sfera.js), la scritta resta ferma;
+   la scritta è bianca solo dove il rettangolo le sta sotto (sfumatura netta ritagliata sul testo), scura fuori */
+@property --mo { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --wf { syntax: "<number>"; inherits: true; initial-value: 0; }
+.sf-menu button { isolation: isolate; transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s, filter .35s, color .15s, --mo .4s cubic-bezier(.2, .8, .2, 1), --wf .4s cubic-bezier(.2, .8, .2, 1); }
+.sf-menu.still button { transition: none; }
+.sf-menu button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--acc); opacity: 0; transform: translateX(var(--mo)); transition: opacity .2s; }
+.sf-menu button.on::before { opacity: 1; }
+.sf-menu button.on { background: transparent; }   /* il blu è solo nel ::before, che scorre */
+.sf-menu button .t { display: inline-block; }
+.sf-menu button.on .t { color: transparent; -webkit-background-clip: text; background-clip: text;   /* il tasto ha 7px di padding ai lati */
+  background-image: linear-gradient(90deg, var(--ink) calc(var(--mo) - 7px), #fff calc(var(--mo) - 7px), #fff calc(100% + 7px + var(--mo)), var(--ink) calc(100% + 7px + var(--mo))); }
+/* vicine: mentre il rettangolo blu ci scorre sopra, la scritta va piano verso il bianco e si accende (--wf da sfera.js, 0..1) */
+.sf-menu button.nb { color: color-mix(in srgb, #fff calc(var(--wf) * 100%), var(--ink)); opacity: calc(.5 + .5 * var(--wf)); }
+.sf-menu button.nb:hover { opacity: max(.75, calc(.5 + .5 * var(--wf))); }
+/* il rettangolo blu scorre SOTTO le scritte delle vicine: i tasti laterali stanno sopra quello scelto */
+.sf-menu button { z-index: 2; }
+.sf-menu button.on { z-index: 1; }
+
+/* icona della vista sopra il menu: quadrato (porta alla vista piatta) <-> cerchio (torna alla sfera), con passaggio animato */
+.sf-mode { all: unset; position: absolute; z-index: 2300; left: 50%; translate: -50% 0; width: 22px; height: 22px; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+.sf-mode svg { width: 16px; height: 16px; overflow: visible; }
+.sf-mode rect { fill: none; stroke: currentColor; stroke-width: 1.4; rx: 0; transform-origin: 50% 50%; transform-box: fill-box;
+  transition: rx .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.2, .8, .2, 1), fill .15s; }
+.sf.flat .sf-mode rect { rx: 7px; transform: rotate(90deg); }
+.sf-mode:hover { color: var(--acc); }
+.sf-mode:hover rect { fill: var(--acc); }
+.sf-mode:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.sf.flat { cursor: default; }

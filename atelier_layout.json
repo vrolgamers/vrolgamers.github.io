@@ -492,6 +492,22 @@
   "pcmag1c-077": [
    0.7745242751791018,
    0.9624098663288765
+  ],
+  "sanlevigo-reel": [
+   0.8473,
+   0.2242
+  ],
+  "sanlevigo-spettri": [
+   0.9373,
+   0.1713
+  ],
+  "sanlevigo-tour-posters": [
+   0.9373,
+   0.2242
+  ],
+  "hues-of-you": [
+   0.9,
+   0.299
   ]
  },
  "labels": [
@@ -1370,6 +1386,30 @@
    "n:pcmag1c-077",
    "l",
    35.0
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-reel",
+   "l"
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-spettri",
+   "l"
+  ],
+  [
+   "t:tmxcqumc4",
+   "r",
+   "n:sanlevigo-tour-posters",
+   "l"
+  ],
+  [
+   "t:personal-work",
+   "r",
+   "n:hues-of-you",
+   "l"
   ]
  ],
  "vh": 2.452

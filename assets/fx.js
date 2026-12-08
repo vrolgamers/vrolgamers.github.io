@@ -316,6 +316,45 @@
     });
   });
 
+  /* ---- transizione col menu: dalla home a una pagina il menu sale in cima (dove sta, con le stesse posizioni, nelle pagine interne),
+     da una pagina alla home scende al centro; tutto il resto sfuma. Poi la pagina nuova entra piano (lang.js + html.arrive).
+     Tra due pagine interne resta la tendina qui sotto. ---- */
+  if (!reduce) {
+    const hd = document.querySelector('.hd'), home = document.body.classList.contains('is-home'), de = document.documentElement;
+    addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); hd.style.transition = hd.style.transform = ''; } });
+    if (hd) document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.target === '_blank' || a.hasAttribute('data-open') || a.hasAttribute('download')) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || !/\.html$|\/$/.test(u.pathname)) return;
+      const toHome = /\/(index\.html)?$/.test(u.pathname);
+      // tra due pagine della barra (Work · Atelier · Contact): la barra resta ferma, i contenuti scorrono verso il lato opposto
+      // a quello in cui si va (nell'ordine della barra), e la pagina nuova entra dall'altro lato (lang.js + html.arrive-x)
+      const at = p => /\/work\.html$/.test(p) ? 0 : /\/personal(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
+      if (!home && !toHome) {
+        const i0 = at(location.pathname), i1 = at(u.pathname);
+        if (i0 < 0 || i1 < 0 || i0 === i1) return;                       // altre pagine: resta la tendina
+        e.preventDefault(); e.stopImmediatePropagation();
+        const d = i1 > i0 ? 1 : -1;
+        de.style.setProperty('--sd', d); de.classList.add('slide-out');
+        try { sessionStorage.setItem('slidein', String(d)); } catch (err) {}
+        setTimeout(() => { location.href = a.href; }, 460);
+        return;
+      }
+      if (home === toHome) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const r = hd.getBoundingClientRect(), base = getComputedStyle(hd).transform, b0 = base === 'none' ? '' : base + ' ';
+      const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : -r.top;   // nella home il menu sta a metà altezza
+      hd.style.transition = 'none'; hd.style.transform = base; hd.offsetWidth;
+      de.classList.add('hd-slide');
+      hd.style.transition = 'transform .85s cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s';
+      hd.style.transform = `${b0}translateY(${dy.toFixed(1)}px)`;
+      try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
+      setTimeout(() => { location.href = a.href; }, 900);
+    }, true);
+  }
+
   /* ---- transizione fra pagine (solo link interni): i contenuti si richiudono a tendina verso l'alto, senza colore ---- */
   if (!reduce) {
     const root = document.documentElement;

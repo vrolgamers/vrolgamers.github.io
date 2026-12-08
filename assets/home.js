@@ -43,6 +43,7 @@
     wire.style.display = 'block';
     return { path, endPad, xe: pts[pts.length - 1][0] };
   };  document.querySelectorAll('.ddl a[data-pv]').forEach(a => {
+    if (a.dataset.wpv) return;                                         // lista Work: niente cavo né riquadro, vedi lo sfondo di Work più sotto
     a.addEventListener('mouseenter', () => {
       const src = a.dataset.pv; if (src === cur) return; cur = src;
       clearTimeout(tShow); pv.classList.remove('show');
@@ -108,7 +109,8 @@
   });
   // appena si apre un elenco, scarica in anticipo copertine e clip leggere delle sue voci (pochi KB ciascuna)
   const warm = d => { if (d._warm) return; d._warm = true;
-    d.querySelectorAll('.ddl a[data-pv]').forEach(a => { if (a.dataset.poster) new Image().src = a.dataset.poster;
+    d.querySelectorAll('.ddl a[data-wpv]').forEach(a => { new Image().src = a.dataset.wpv; });
+    d.querySelectorAll('.ddl a[data-pv]:not([data-wpv])').forEach(a => { if (a.dataset.poster) new Image().src = a.dataset.poster;
       if (a.dataset.video === '1') { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.dataset.pv; document.head.appendChild(l); } else new Image().src = a.dataset.pv; }); };
   const setLw = () => document.querySelectorAll('.dd').forEach(d => { const u = d.querySelector('.ddl'), l = d.querySelector(':scope > a'); if (u && l) u.style.setProperty('--lw', l.offsetWidth + 'px'); });
   setLw(); addEventListener('load', setLw); addEventListener('resize', setLw);
@@ -145,7 +147,21 @@
       html.classList.remove('wbg-on');
       clearTimeout(bg._t); bg._t = setTimeout(() => { if (!html.classList.contains('wbg-on')) { bg.pause(); bg.style.visibility = 'hidden'; } }, 400);
     };
-    wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', off);
+    // passando su un titolo della lista Work, nel riquadro al posto del montaggio compare l'immagine statica di quel lavoro
+    const st = document.createElement('div'); st.id = 'wst'; st.setAttribute('aria-hidden', 'true'); bg.after(st);   // sotto la grana
+    let stCur = null;
+    const stShow = a => {
+      if (stCur === a) return; stCur = a;
+      const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = a.dataset.wpv;
+      const put = () => { if (stCur !== a) return; st.replaceChildren(im); html.classList.add('wst-on'); };
+      if (im.complete) put(); else { im.onload = put; im.onerror = put; }
+    };
+    const stHide = () => { stCur = null; html.classList.remove('wst-on'); };
+    wd.querySelectorAll('.ddl a[data-wpv]').forEach(a => {
+      a.addEventListener('mouseenter', () => stShow(a)); a.addEventListener('focus', () => stShow(a));
+      a.addEventListener('mouseleave', stHide); a.addEventListener('blur', stHide);
+    });
+    wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', () => { stHide(); off(); });
     wd.addEventListener('focusin', on); wd.addEventListener('focusout', e => { if (!wd.contains(e.relatedTarget)) off(); });
     const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
     addEventListener('mousemove', nearBg, { passive: true });
@@ -228,3 +244,4 @@
   addEventListener('touchend', end); addEventListener('touchcancel', end);
   b.addEventListener('contextmenu', e => e.preventDefault());
 })();
+

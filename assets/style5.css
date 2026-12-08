@@ -481,9 +481,65 @@ body.is-work .work-head { padding-top: 18px; }
 /* riquadro a tutta larghezza della griglia; i dati del progetto entrano da sinistra come un pannello sopra l'immagine */
 @media (min-width: 801px) {
   body.is-work .wstage { display: block; position: relative; }
-  body.is-work .wbox { width: 100%; aspect-ratio: auto; height: clamp(260px, 50vh, 620px); }
+  body.is-work .wbox { width: 100%; aspect-ratio: auto; height: min(42vh, calc((100vw - 2 * var(--pad)) * .62 * 9 / 16)); }   /* stessa altezza del vecchio riquadro 16:9 */
   body.is-work .wmeta { position: absolute; z-index: 4; left: 0; top: 0; bottom: 0; width: min(34%, 440px); padding: 18px 22px; background: var(--bg);
     clip-path: inset(0 100% 0 0); transition: clip-path .45s var(--ease); pointer-events: none; }
   body.is-work .wstage.live .wmeta { clip-path: inset(0 0 0 0); }
   body.is-work .wm { left: 22px; right: 22px; top: 18px; bottom: 18px; }
 }
+
+/* Work: cliccando sul riquadro il montaggio si apre a schermo intero (work.js) */
+body.is-work .wbox { cursor: zoom-in; }
+body.is-work .wbox:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+.wbox::after { content: "⤢ full screen"; position: absolute; z-index: 3; left: 12px; bottom: 12px; padding: 2px 6px; font: 400 10px/1.4 var(--mono); text-transform: uppercase;
+  background: var(--acc); color: #fff; pointer-events: none; clip-path: inset(100% 0 0 0); transition: clip-path .22s var(--ease); }
+html[data-lang="it"] .wbox::after { content: "⤢ schermo intero"; }
+.wstage:not(.live) .wbox:is(:hover, :focus-visible)::after { clip-path: inset(0 0 0 0); }
+.wfs { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #000; cursor: zoom-out;
+  clip-path: inset(50% 0 50% 0); transition: clip-path .4s cubic-bezier(.7, 0, .84, 0); }
+.wfs.on { clip-path: inset(0 0 0 0); transition: clip-path .6s cubic-bezier(.16, 1, .3, 1); }
+.wfs video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000 !important; }
+.wfs-x { position: absolute; top: 18px; right: var(--pad); padding: 6px; font: 400 18px/1 var(--mono); color: #fff; background: none; border: 0; cursor: pointer; mix-blend-mode: difference; }
+html.wfs-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .wfs, .wfs.on, .wbox::after { transition: none !important; } }
+
+/* Work: l'anno del progetto in fondo al pannello, sotto titolo e descrizione */
+.wm > .wm-y { grid-row: 3; align-self: end; justify-self: start; }
+
+/* home: passando su un titolo della lista Work, nel riquadro del montaggio compare l'immagine statica del lavoro (home.js) */
+#wst { position: fixed; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh); z-index: 1; pointer-events: none; background: #000;
+  opacity: 0; clip-path: inset(50% 0 50% 0); transition: opacity .18s ease, clip-path .24s cubic-bezier(.5, 0, .75, 0); }
+#wst img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.wbg-on #wst { clip-path: inset(0 0 0 0); transition: opacity .18s ease, clip-path .45s cubic-bezier(.16, 1, .3, 1); }
+html.wbg-on.wst-on #wst { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #wst, html.wbg-on #wst { transition: none !important; } }
+
+/* pagine interne: il menu principale è quello della home salito in cima (fx.js lo fa scorrere): stesse posizioni, distribuito su tutta la larghezza */
+body:not(.is-home) .hd { position: fixed; inset: 0 0 auto 0; transform: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 13px var(--pad); text-align: left; flex-wrap: nowrap; right: auto; width: 100vw; }   /* 100vw: stesse posizioni della home anche con la barra di scorrimento */
+body:not(.is-home) .hd > .dd { position: relative; display: block; }
+body:not(.is-home) .hd > .dd > a { background: transparent; color: var(--ink); padding: 3px 11px; }
+body:not(.is-home) .hd .sp { display: none; }
+body:not(.is-home) .hd .brand { margin: 0; }
+@media (max-width: 800px) { body:not(.is-home) .hd { padding: 12px 12px; font-size: 10px; gap: 4px; } }
+/* Atelier: senza barra (la pagina non scorre) */
+body.is-atelier .hd { background: none !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+body.is-atelier .hd > .dd > a { pointer-events: auto; }
+
+/* transizione col menu (fx.js): il menu scorre, il resto sfuma, le tendine si chiudono; la barra delle pagine interne si scioglie */
+html.hd-slide body > :not(.hd) { opacity: 0 !important; transition: opacity .45s ease; pointer-events: none; }
+html.hd-slide .hd .ddl, html.hd-slide .hd .pop, html.hd-slide .hd .goo { opacity: 0 !important; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+html.hd-slide .hd a { background: transparent !important; color: var(--ink) !important; transition: background .3s, color .3s; }
+html.hd-slide .hd { pointer-events: none; background-color: transparent !important; border-bottom-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* arrivo: i contenuti entrano piano (l'Atelier ha già la sua entrata in sfera.js) */
+html.arrive body:not(.is-atelier) > :not(.hd) { animation: arrive .8s cubic-bezier(.2, .8, .2, 1) .05s both; }
+@keyframes arrive { from { opacity: 0; translate: 0 10px; } }
+@media (prefers-reduced-motion: reduce) { html.arrive body > * { animation: none !important; } }
+
+/* transizione laterale tra Work · Atelier · Contact (fx.js / lang.js): la barra in alto resta ferma;
+   i contenuti escono verso il lato opposto a quello in cui si va (--sd: 1 = verso destra nella barra) ed entrano dall'altro */
+html.slide-out :is(body > :not(.hd, main, script), main > *) { transform: translateX(calc(var(--sd, 1) * -90px)); opacity: 0; pointer-events: none;
+  transition: transform .45s cubic-bezier(.6, 0, .4, 1), opacity .4s ease; }
+html.arrive-x :is(body > :not(.hd, main, script), main > *) { animation: arrive-x .65s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes arrive-x { from { transform: translateX(calc(var(--sd, 1) * 90px)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.arrive-x :is(body > *, main > *) { animation: none !important; } }
