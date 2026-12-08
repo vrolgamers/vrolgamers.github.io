@@ -212,6 +212,49 @@
   root.addEventListener('click', e => { if (!moved && !e.target.closest('.sf-c, .sf-menu')) show(null, true); });   // click fuori: chiude
   addEventListener('keydown', e => { if (e.key === 'Escape' && hov) show(null, true); });
 
+  // ---------- vista piatta: riquadri impaccati intorno al menu, tutti a GAP px dal menu e tra loro ----------
+  // ogni riquadro va nel punto libero più vicino al centro, accostato a un riquadro già messo (o al menu);
+  // la grandezza si riduce finché il gruppo, più o meno rotondo, sta nello schermo. Ricalcolato solo se cambia qualcosa.
+  const GAP = 10;
+  // grandezza di ogni lavoro nella vista piatta (S, M, L, XL), da atelier_dimensioni.json (si sceglie in curatore/dimensioni.html)
+  const SZ = { S: .7, M: 1, L: 1.5, XL: 2.1 }; let dims = {};
+  fetch('atelier_dimensioni.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { dims = j || {}; flKey = ''; }).catch(() => {});
+  let flKey = '', flRes = { k: 1, p: [], s: [] };
+  function flatLayout() {
+    const key = [N, W, H, B, bandL.toFixed(0), bandR.toFixed(0), cards[0] && cards[0].dataset.g].join();
+    if (key === flKey) return flRes;
+    flKey = key;
+    const mul = cards.map(c => SZ[dims[c.dataset.full]] || 1);
+    const sz = cards.map((c, i) => [(c.offsetWidth || B) * mul[i], (c.offsetHeight || B) * mul[i]]);
+    const ord = cards.map((_, i) => i).sort((a, b) => mul[b] - mul[a] || a - b);   // prima i grandi, vicino al menu; poi gli altri
+    const fixed = [[bandL - 4, -mh / 2 - 4, bandR + 4, mh / 2 + 4], [-13, mt - 34 - cy - 2, 13, mt - 34 - cy + 24]];   // menu e icona della vista
+    const maxW = W - 40, maxH = H - 150;                                 // spazio libero (sotto l'intestazione)
+    const area = sz.reduce((a, [w, h]) => a + w * h, 0) || 1;
+    let k = Math.min(1.6, Math.sqrt(maxW * maxH * Math.PI / 4 * .8 / area)), out;
+    for (let tries = 0; tries < 12; tries++, k *= .92) {
+      const R = fixed.map(r => r.slice()); out = []; let bx = 0, by = 0;
+      const ax = 1 / (maxW * maxW), ay = 1 / (maxH * maxH);              // il gruppo prende la forma dello schermo (ellisse), così riempie
+      const free = (l, t, r, b) => R.every(q => l >= q[2] + GAP - .5 || r <= q[0] - GAP + .5 || t >= q[3] + GAP - .5 || b <= q[1] - GAP + .5);
+      for (const i of ord) {
+        const w = sz[i][0] * k, h = sz[i][1] * k; let best = null, bd = Infinity;
+        const tryAt = (x, y) => { const d = x * x * ax + y * y * ay; if (d >= bd) return;
+          if (free(x - w / 2, y - h / 2, x + w / 2, y + h / 2)) { bd = d; best = [x, y]; } };
+        for (const q of R) {                                             // accostato a ogni lato di ogni riquadro già messo
+          const ys = [0, q[1] + h / 2, q[3] - h / 2, (q[1] + q[3]) / 2].map(y => Math.max(q[1] - h / 2 + 1, Math.min(q[3] + h / 2 - 1, y)));
+          const xs = [0, q[0] + w / 2, q[2] - w / 2, (q[0] + q[2]) / 2].map(x => Math.max(q[0] - w / 2 + 1, Math.min(q[2] + w / 2 - 1, x)));
+          for (const y of ys) { tryAt(q[2] + GAP + w / 2, y); tryAt(q[0] - GAP - w / 2, y); }
+          for (const x of xs) { tryAt(x, q[3] + GAP + h / 2); tryAt(x, q[1] - GAP - h / 2); }
+        }
+        if (!best) best = [0, 0];
+        R.push([best[0] - w / 2, best[1] - h / 2, best[0] + w / 2, best[1] + h / 2]); out[i] = best;
+        bx = Math.max(bx, Math.abs(best[0]) + w / 2); by = Math.max(by, Math.abs(best[1]) + h / 2);
+      }
+      if (bx * 2 <= maxW && by * 2 <= maxH) break;
+    }
+    // le posizioni sono per riquadri in scala k: il riquadro in pagina ha già la sua misura (B), la scala la porta a k
+    return flRes = { k, p: out, s: mul.map(m => m * k) };
+  }
+
   // ---------- animazione ----------
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
@@ -228,8 +271,7 @@
     pv += (pClose - pv) * Math.min(1, dt * 14); const pa = Math.abs(pv);
     fmT = Math.max(0, Math.min(1, fmT + (flat ? dt : -dt) / (reduce ? .01 : 1.1)));   // transizione ~1,1 s
     // disposizione piatta: girasole in una corona tra il menu e un cerchio esterno; riquadri ridotti perché non si sovrappongano
-    const r0 = Math.max(bandR, -bandL, 60) + B * .45, Rf = Math.max(r0 + B, Math.min(W * .46, (H - 130) / 2));
-    const kf = Math.min(1, Math.sqrt(Math.PI * (Rf * Rf - r0 * r0) / Math.max(N, 1)) * .78 / B);   // cambio di categoria: la sfera si chiude girando (-1..1)
+    const FL = fmT > 0 || flat ? flatLayout() : null, kf = FL ? FL.k : 1;          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2 - pv * .9)), M), Ri = R * (.35 + .65 * ie) * (1 - .35 * pa);
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
@@ -240,9 +282,8 @@
       const ci = Math.min(1, Math.max(0, (intro - seed[i] * .55) / .45)), ce = 1 - Math.pow(1 - ci, 3);
       // ogni riquadro parte con un piccolo ritardo suo (organico); e: 0 sfera, 1 piatta
       const ei = Math.max(0, Math.min(1, (fmT - seed[i] * .3) / .7)), e = ei < .5 ? 4 * ei * ei * ei : 1 - Math.pow(-2 * ei + 2, 3) / 2;
-      const fr = Math.sqrt(r0 * r0 + (Rf * Rf - r0 * r0) * (i + .5) / N), fa = i * GOLD;
-      const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = cx + Math.cos(fa) * fr, fy = cy + Math.sin(fa) * fr;
-      const k = ((1 - e) * s + e * kf * ie) * (on ? 1.12 : 1) * (.55 + .45 * ce);
+      const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.p[i][1] : sy;
+      const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1) * ie) * (on ? 1.12 : 1) * (.55 + .45 * ce);
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       c.style.zIndex = on ? 2000 : e > .5 ? 1000 + i : Math.round(t * 1000);
