@@ -29,17 +29,17 @@
 @media (hover: none) { .sf-head { top: 52px; } }
 .sf-c[hidden] { display: none; }
 /* menu delle sfere a carosello: la scelta al centro, una prima e una dopo sfocate, le altre nascoste */
-.sf-menu { position: absolute; z-index: 3000; top: 92px; left: 0; right: 0; height: 40px; touch-action: none; cursor: default;
+.sf-menu { position: absolute; z-index: 3000; top: 92px; left: 0; right: 0; height: 40px; touch-action: none; cursor: default; transition: top .5s cubic-bezier(.2, .8, .2, 1);
   -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .sf-menu button { all: unset; position: absolute; left: 50%; top: 0; cursor: pointer; padding: 8px 16px 7px; font: 400 14px/1.2 var(--mono);
-  text-transform: uppercase; letter-spacing: .06em; color: var(--ink); white-space: nowrap; opacity: 0; filter: blur(4px); pointer-events: none;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--ink); white-space: nowrap; opacity: 0; pointer-events: none;
   transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s, filter .35s, background .15s, color .15s; }
 .sf-menu.still button { transition: none; }
 .sf-menu button sup { font-size: 10px; margin-left: 4px; opacity: .55; vertical-align: 5px; }
 .sf-menu button.on { background: var(--acc); color: #fff; opacity: 1; filter: none; pointer-events: auto; }
 .sf-menu button.on sup { opacity: .8; }
-.sf-menu button.nb { opacity: .5; filter: blur(1.8px); pointer-events: auto; }          /* vicine: leggermente sfocate */
-.sf-menu button.nb:hover { opacity: .75; filter: blur(.8px); }
+.sf-menu button.nb { opacity: .5; filter: none; pointer-events: auto; }          /* vicine: al 50% di opacità, nitide */
+.sf-menu button.nb:hover { opacity: .75; }
 .sf-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; filter: none; }
 @media (max-width: 720px) {
   .sf-menu { top: 88px; }

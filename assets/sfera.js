@@ -16,6 +16,8 @@
     R = Math.min(W * .38, H * .32) * f; D = Math.min(W * .38, H * .32) * 2.8;
     B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55));   // riquadri più piccoli (~70% di prima)
     root.style.setProperty('--b', B + 'px');
+    const mn = root.querySelector('.sf-menu');                         // la barra delle categorie poggia subito sopra la sfera
+    if (mn) mn.style.top = Math.max(84, cy - R - B * .6 - 8 - mn.offsetHeight) + 'px';
   };
   addEventListener('resize', size);
   const touch = matchMedia('(hover: none)').matches;
