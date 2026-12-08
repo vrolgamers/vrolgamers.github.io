@@ -14,7 +14,7 @@
     W = root.clientWidth; H = root.clientHeight; cx = W / 2; cy = H / 2 + 58;
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     R = Math.min(W * .38, H * .32) * f; D = Math.min(W * .38, H * .32) * 2.8;
-    B = Math.max(44, Math.min(130, Math.min(W, H) * .1, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .78));
+    B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55));   // riquadri più piccoli (~70% di prima)
     root.style.setProperty('--b', B + 'px');
   };
   addEventListener('resize', size);
@@ -52,8 +52,7 @@
     if (!btns.some(b => b.dataset.g === g)) g = btns[0].dataset.g;
     show(null, true);
     btns.forEach(b => b.classList.toggle('on', b.dataset.g === g));
-    const ob = btns.find(b => b.dataset.g === g), mn = ob.parentElement;   // telefono: il tasto scelto scorre al centro della striscia
-    if (mn.scrollWidth > mn.clientWidth) mn.scrollTo({ left: ob.offsetLeft - (mn.clientWidth - ob.offsetWidth) / 2, behavior: first ? 'auto' : 'smooth' });
+    cur = btns.findIndex(b => b.dataset.g === g); menuLayout(first);
     cards = all.filter(c => c.dataset.g === g); N = cards.length;
     all.forEach(c => {
       const on = c.dataset.g === g; c.hidden = !on;
@@ -66,8 +65,35 @@
     size(); intro = first ? 1 : 0; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
     if (!first) history.replaceState(null, '', '#' + g);
   };
-  btns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); pick(b.dataset.g); }));
-  root.querySelector('.sf-menu').addEventListener('pointerdown', e => e.stopPropagation());
+  // ---------- menu a carosello: la categoria scelta al centro, una prima e una dopo (sfocate), le altre nascoste ----------
+  const menu = root.querySelector('.sf-menu');
+  let cur = 0, swiped = false, sx = null;
+  function menuLayout(instant) {
+    const n = btns.length, gap = W < 720 ? 18 : 30, wa = btns[cur].offsetWidth;
+    if (instant) menu.classList.add('still');
+    btns.forEach((b, i) => {
+      let r = (i - cur + n) % n; if (r > n / 2) r -= n;                 // posizione rispetto alla scelta: -2 -1 0 1 2 (in giro)
+      const w = b.offsetWidth;
+      let x = -wa / 2;
+      if (r === 1) x = wa / 2 + gap;
+      else if (r === -1) x = -wa / 2 - gap - w;
+      else if (r > 1) x = wa / 2 + gap + btns[(cur + 1) % n].offsetWidth + gap;
+      else if (r < -1) x = -wa / 2 - gap - btns[(cur - 1 + n) % n].offsetWidth - gap - w;
+      b.style.transform = `translateX(${x.toFixed(1)}px)`;
+      b.classList.toggle('nb', Math.abs(r) === 1);
+      b.tabIndex = Math.abs(r) <= 1 ? 0 : -1;
+    });
+    if (instant) { menu.offsetWidth; menu.classList.remove('still'); }
+  }
+  const step = d => pick(btns[(cur + d + btns.length) % btns.length].dataset.g);
+  btns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (!swiped) pick(b.dataset.g); swiped = false; }));
+  // trascinando il dito (o il mouse) sul menu si passa alla categoria prima / dopo
+  menu.addEventListener('pointerdown', e => { e.stopPropagation(); sx = e.clientX; swiped = false; });
+  menu.addEventListener('pointermove', e => { if (sx === null || swiped) return; const dx = e.clientX - sx;
+    if (Math.abs(dx) > 34) { swiped = true; step(dx < 0 ? 1 : -1); } });
+  addEventListener('pointerup', () => { sx = null; });
+  addEventListener('resize', () => menuLayout(true));
+  document.fonts && document.fonts.ready.then(() => menuLayout(true));
 
   // ---------- trascinamento ----------
   root.addEventListener('pointerdown', e => {
@@ -90,9 +116,12 @@
   // ---------- anteprima grande al centro, nel formato vero del lavoro ----------
   const fill = c => {
     const ar = (+c.dataset.w || 1) / (+c.dataset.h || 1);
-    let h = Math.min(H * .56, 640), w = h * ar;
-    if (w > W * .5) { w = W * .5; h = w / ar; }
+    // grande: tutto lo spazio tra il menu in alto e i dettagli in basso
+    let h = Math.min(H - 250, 1000), w = h * ar;
+    const mw = W * (W < 720 ? .92 : .74);
+    if (w > mw) { w = mw; h = w / ar; }
     big.style.width = w + 'px'; big.style.height = h + 'px';
+    root.style.setProperty('--bw', w + 'px'); root.style.setProperty('--bh', h + 'px');   // titolo e dettagli sotto il bordo dell'anteprima
     let m;
     if (c.dataset.video === '1') { m = document.createElement('video'); m.muted = true; m.loop = true; m.playsInline = true; m.autoplay = true;
       m.poster = c.querySelector('img').src; m.src = c.dataset.full; }
@@ -131,14 +160,11 @@
     spin += ((hov ? 0 : 1) - spin) * Math.min(1, dt * 4);              // passando su un lavoro la sfera si ferma piano
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
     if (rvel) { turn(Ry(-rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
-    // giro automatico casuale: l'asse cambia piano verso una direzione a caso ogni 4-8 s; parte da velocità zero
-    if (now > tnext) { const u = Math.random() * 2 - 1, f = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-      tax = [r * Math.cos(f), r * Math.sin(f), u]; tnext = now + 4000 + Math.random() * 4000; }
-    ax = ax.map((v, i) => v + (tax[i] - v) * Math.min(1, dt * .5)); const al = Math.hypot(...ax) || 1;
+    // giro automatico: lento, in senso orario sull'asse Y; parte da velocità zero
     if (!drag) amp = Math.min(1, amp + dt / 3.5);                       // da 0 a piena velocità in ~3,5 s
-    if (!drag && !reduce) turn(Raxis(ax.map(v => v / al), dt * .09 * spin * amp * amp));
-    oy += ((mx - .5) * .9 - oy) * Math.min(1, dt * 2.5);                // il mouse inclina e gira la sfera
-    op += ((my - .5) * .7 - op) * Math.min(1, dt * 2.5);
+    if (!drag && !reduce) turn(Ry(-dt * .1 * spin * amp * amp));   // giro lento in senso orario sull'asse Y (visto dall'alto)
+    oy += (0 - oy) * Math.min(1, dt * 2.5);                             // il solo passaggio del mouse non muove più la sfera (solo il trascinamento)
+    op += (0 - op) * Math.min(1, dt * 2.5);
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2)), M), Ri = R * (.35 + .65 * ie);
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
@@ -148,9 +174,10 @@
       const k = s * (on ? 1.12 : 1);
       c.style.transform = `translate3d(${(cx + x1 * Ri * s).toFixed(1)}px, ${(cy + y2 * Ri * s).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       c.style.zIndex = on ? 2000 : Math.round(t * 1000);
-      const bl = on ? 0 : Math.round(Math.pow(1 - t, 1.6) * 14) / 2;      // sfocatura a passi di mezzo pixel
+      const bl = on ? 0 : Math.round(Math.pow(1 - t, 2) * 3.2) / 2;   // sfocatura leggera dietro (al massimo 1,5 px)
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
-      c.style.opacity = on ? 1 : (.8 * ie).toFixed(3);                  // tutte all'80%
+      const op = .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
+      c.style.opacity = on ? 1 : (op * ie).toFixed(3);
       c.classList.toggle('far', t < .32);                               // quelli in fondo non si possono prendere
     }
     requestAnimationFrame(frame);

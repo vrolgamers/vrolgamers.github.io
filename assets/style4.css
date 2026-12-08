@@ -50,7 +50,7 @@ main { padding-top: 44px; }
 .work-head { padding-top: 26px; padding-bottom: 24px; }
 .work-head h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 600; text-transform: uppercase; }
 .work-head p { grid-column: 7 / span 5; color: var(--muted); }
-.table a { padding-block: 7px; }
+.table > li > a { padding-block: 7px; }
 .table .c3 { font-size: 1em; padding-top: 0; color: var(--muted); }
 .float { aspect-ratio: 4 / 5; }
 

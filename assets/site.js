@@ -161,7 +161,7 @@ document.querySelectorAll('[data-open]').forEach(el => el.addEventListener('clic
   title = media.projects[slug].title;
   if (!viewer) buildViewer();
   stopPreview(el);
-  clips.forEach(v => v.pause());
+  document.querySelectorAll('video').forEach(v => v.pause());
   hero?.pause();
   show(Number(n));
   viewer.showModal();

@@ -2,6 +2,73 @@
    Fra la lista e l'anteprima c'è una riga di simboli, cugina della stella della home: segue il mouse in orizzontale,
    ha raggi a sinistra e a destra di lunghezza organica (nuovo "seed" ogni secondo), una piccola esplosione quando
    si passa a un nuovo progetto, i caratteri che cambiano a ritmo fisso (~9,5 al secondo) e sfuma quando si esce. */
+/* Tendine: cliccando su un progetto si apre sotto la riga tutto il suo contenuto (testo, scheda, video, still).
+   Una aperta alla volta; l'indirizzo prende #slug, così i link della home (work.html#slug) aprono quella giusta. */
+(() => {
+  const items = [...document.querySelectorAll('.table li.wp')];
+  if (!items.length) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = 'cubic-bezier(.7, 0, .2, 1)';                       // parte piano, scorre, si posa piano
+  // apre / chiude una tendina animando l'altezza vera del contenuto (niente scatti con le tendine molto lunghe)
+  const slide = (li, on, instant) => {
+    const d = li.querySelector('.wd'), inn = d.firstElementChild;
+    d._a?.cancel(); inn._a?.cancel();
+    const from = d.getBoundingClientRect().height, to = on ? inn.scrollHeight : 0;
+    const end = () => { d.style.height = on ? 'auto' : '0px'; };
+    if (instant || reduce || Math.abs(to - from) < 2) { end(); return; }
+    const ms = on ? Math.min(1100, 520 + to * .12) : Math.min(750, 380 + from * .08);
+    d.style.height = to + 'px';
+    d._a = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: ms, easing: EASE });
+    d._a.onfinish = () => { d._a = null; end(); };
+    inn._a = inn.animate(on ? [{ opacity: 0, transform: 'translateY(-28px)' }, { opacity: 1, transform: 'none' }]
+                            : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }],
+                         { duration: on ? ms * 1.1 : ms * .7, delay: on ? ms * .12 : 0, easing: on ? 'cubic-bezier(.2, .8, .2, 1)' : EASE, fill: 'backwards' });
+  };
+  const set = (o, on, instant) => {
+    if (o.classList.contains('open') === on) return;
+    const d = o.querySelector('.wd');
+    o.classList.toggle('open', on);
+    o.querySelector(':scope > a').setAttribute('aria-expanded', String(on));
+    d.inert = !on;
+    if (on) d.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
+    else d.querySelectorAll('video').forEach(v => v.pause());
+    slide(o, on, instant);
+  };
+  const toggle = (li, open, jump) => {
+    const before = li.getBoundingClientRect().top;
+    const k = items.indexOf(li);
+    // una tendina aperta più in alto si chiude di colpo (e la riga cliccata resta dov'era); una più in basso si chiude scorrendo
+    items.forEach((o, n) => { if (o !== li) set(o, false, n < k); });
+    set(li, open, jump);
+    if (jump) { li.scrollIntoView(); scrollBy({ top: -70, behavior: 'instant' }); }
+    else {
+      scrollBy({ top: li.getBoundingClientRect().top - before, behavior: 'instant' });
+      const r = li.getBoundingClientRect().top;                    // riga troppo in basso: la pagina sale insieme alla tendina
+      if (open && r > innerHeight * .45) scrollBy({ top: r - 90, behavior: 'smooth' });
+    }
+    history.replaceState(null, '', open ? '#' + li.id : location.pathname);
+  };
+  items.forEach(li => {
+    li.querySelector('.wd').style.height = '0px';
+    li.querySelector(':scope > a').addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      toggle(li, !li.classList.contains('open'));
+    });
+    li.querySelector('[data-close]')?.addEventListener('click', () => {
+      const r = li.getBoundingClientRect().top;
+      if (r < 0) scrollBy({ top: r - 70, behavior: 'smooth' });   // torna alla riga mentre la tendina si richiude
+      toggle(li, false);
+    });
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { const li = items.find(o => o.classList.contains('open')); if (li) toggle(li, false); }
+  });
+  const fromHash = () => { const li = items.find(o => '#' + o.id === location.hash); if (li && !li.classList.contains('open')) toggle(li, true, true); };
+  addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+
 (() => {
   const stage = document.querySelector('.wstage'), wv = stage && stage.querySelector('.wv');
   if (!stage || !wv || !matchMedia('(hover: hover)').matches) return;
@@ -101,6 +168,7 @@
     });
   });
   table.addEventListener('mouseleave', clear);
+  document.querySelectorAll('.table .wd').forEach(d => d.addEventListener('mouseenter', clear));   // dentro una tendina aperta niente anteprima
   // immagini di anteprima scaricate in anticipo, a pagina caricata
   const warm = () => document.querySelectorAll('.table a[data-wpv]').forEach(a => { if (a.dataset.wpv) new Image().src = a.dataset.wpv; });
   if (document.readyState === 'complete') setTimeout(warm, 300); else addEventListener('load', () => setTimeout(warm, 300));
