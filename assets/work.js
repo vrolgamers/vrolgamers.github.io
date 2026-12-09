@@ -214,3 +214,17 @@
   if (document.readyState === 'complete') setTimeout(warm, 300); else addEventListener('load', () => setTimeout(warm, 300));
   addEventListener('scroll', () => { if (cur) { const a = cur; cur = null; a.dispatchEvent(new MouseEvent('mouseenter')); } }, { passive: true });
 })();
+
+/* Work: misure del riquadro salvate per questa finestra (la home le usa per far arrivare l'anteprima nel posto esatto);
+   arrivando dalla home con l'anteprima, il montaggio riprende dal punto in cui era */
+(() => {
+  if (!document.body.classList.contains('is-work')) return;
+  const box = document.querySelector('.wbox'), v = document.querySelector('.wmont');
+  if (!box) return;
+  const save = () => { if (scrollY > 2) return; const r = box.getBoundingClientRect();
+    try { localStorage.setItem('wbox:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
+  save(); addEventListener('load', save); addEventListener('resize', save);
+  let t = null; try { t = sessionStorage.getItem('wpre-t'); sessionStorage.removeItem('wpre-t'); } catch (e) {}
+  if (t !== null && v) { const go = () => { try { v.currentTime = Math.min((v.duration || 1e9) - .1, +t + .95); } catch (e) {} v.play().catch(() => {}); };
+    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
+})();

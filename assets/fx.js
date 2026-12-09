@@ -124,7 +124,7 @@
     };
     const make = it => {
       const r = it.getBoundingClientRect(), cx = r.left + r.width / 2;
-      const isA = /personal\.html|work\.html/.test(it.getAttribute('href') || '');   // Atelier: i simboli si contaminano del blu della sfera (home.js)
+      const isA = /personal\.html/.test(it.getAttribute('href') || '');   // Atelier: i simboli si contaminano del blu della sfera (home.js)
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
@@ -377,6 +377,7 @@
       hd.style.transition = 'transform .85s cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s';
       hd.style.transform = `${b0}translateY(${dy.toFixed(1)}px)`;
       try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
+      document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms: 850 } }));   // home.js: l'anteprima di Work sale insieme al menu
       setTimeout(() => { location.href = a.href; }, 900);
     }, true);
   }

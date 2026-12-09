@@ -227,6 +227,7 @@
   const SZ = { S: .7, M: 1, L: 1.5, XL: 2.1 }; let dims = {};
   fetch('atelier_dimensioni.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { dims = j || {}; flKey = ''; }).catch(() => {});
   let flKey = '', flRes = { k: 1, p: [], s: [] };
+  const ctrlBottom = () => { const h = mode.offsetHeight || 40; return Math.max(70, cy - R * 1.18 - B / 2 - h - 14) + h; };   // fondo del tasto "switch view"
   function flatLayout() {
     const key = [N, W, H, B, bandL.toFixed(0), bandR.toFixed(0), cards[0] && cards[0].dataset.g].join();
     if (key === flKey) return flRes;
@@ -235,7 +236,7 @@
     const sz = cards.map((c, i) => [(c.offsetWidth || B) * mul[i], (c.offsetHeight || B) * mul[i]]);
     const ord = cards.map((_, i) => i).sort((a, b) => mul[b] - mul[a] || a - b);   // prima i grandi, vicino al menu; poi gli altri
     const fixed = [[bandL - 4, -mh / 2 - 4, bandR + 4, mh / 2 + 4]];   // il menu (il tasto della vista sta fuori dalla composizione)
-    const maxW = W - 40, maxH = H - 150 - 2 * Math.max(0, (mode.offsetHeight || 40) + 16 - 75);   // spazio libero (sotto l'intestazione, sopra il tasto della vista)
+    const maxW = W - 40, maxH = Math.min(H - 150, H - 16 - (ctrlBottom() + 14));   // spazio libero: sotto il tasto della vista fino al fondo dello schermo
     const area = sz.reduce((a, [w, h]) => a + w * h, 0) || 1;
     let k = Math.min(1.6, Math.sqrt(maxW * maxH * Math.PI / 4 * .8 / area)), out, BY = 0;
     for (let tries = 0; tries < 12; tries++, k *= .92) {
@@ -259,7 +260,8 @@
       BY = by; if (bx * 2 <= maxW && by * 2 <= maxH) break;
     }
     // le posizioni sono per riquadri in scala k: il riquadro in pagina ha già la sua misura (B), la scala la porta a k
-    return flRes = { k, p: out, s: mul.map(m => m * k), by: BY };
+    // se la composizione arriverebbe sotto il tasto della vista, scende tutta (menu compreso) quanto basta
+    return flRes = { k, p: out, s: mul.map(m => m * k), by: BY, sh: Math.max(0, ctrlBottom() + 14 + BY - cy) };
   }
 
   // ---------- animazione ----------
@@ -279,9 +281,9 @@
     fmT = Math.max(0, Math.min(1, fmT + (flat ? dt : -dt) / (reduce ? .01 : 1.1)));   // transizione ~1,1 s
     // disposizione piatta: girasole in una corona tra il menu e un cerchio esterno; riquadri ridotti perché non si sovrappongano
     const FL = fmT > 0 || flat ? flatLayout() : null, kf = FL ? FL.k : 1;
-    { const mhh = mode.offsetHeight || 40, top0 = Math.max(70, cy - R * 1.18 - B / 2 - mhh - 14);
-      const top1 = FL ? Math.min(H - mhh - 10, cy + FL.by + 14) : top0, me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
-      const tp = (top0 + (top1 - top0) * me).toFixed(1) + 'px'; if (mode.style.top !== tp) mode.style.top = tp; }          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
+    const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2, sh = FL ? FL.sh : 0;
+    { const tp = (ctrlBottom() - (mode.offsetHeight || 40)).toFixed(1) + 'px'; if (mode.style.top !== tp) mode.style.top = tp; }   // tasto della vista: sempre sopra
+    { const mn = root.querySelector('.sf-menu'); if (mn) { mt = cy - mh / 2 + sh * me; const t = mt.toFixed(1) + 'px'; if (mn.style.top !== t) mn.style.top = t; } }   // in 2D il menu scende con le immagini          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2 - pv * .9)), M), Ri = R * (.35 + .65 * ie) * (1 - .35 * pa);
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
@@ -292,7 +294,7 @@
       const ci = Math.min(1, Math.max(0, (intro - seed[i] * .55) / .45)), ce = 1 - Math.pow(1 - ci, 3);
       // ogni riquadro parte con un piccolo ritardo suo (organico); e: 0 sfera, 1 piatta
       const ei = Math.max(0, Math.min(1, (fmT - seed[i] * .3) / .7)), e = ei < .5 ? 4 * ei * ei * ei : 1 - Math.pow(-2 * ei + 2, 3) / 2;
-      const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.p[i][1] : sy;
+      const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.sh + FL.p[i][1] : sy;
       const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1) * ie) * (on ? 1.12 : 1) * (.55 + .45 * ce);
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;

@@ -267,90 +267,45 @@
   }, { passive: true });
 })();
 
-/* HOME, hover su Work: uno "schermo" 16:9 di quadrati coi colori del montaggio intorno alla voce, sulla stessa griglia dei simboli (11 x 12 px).
-   È il montaggio dei lavori in mezzatinta: ogni quadrato è grande quanto è chiaro il video in quel punto, quindi il montaggio
-   si intravede (spoiler) senza mostrarsi. Lo schermo si accende a onda dal centro; una turbolenza lenta
-   ingrandisce da sola gruppi di quadrati, come raffiche che scorrono (il mouse non cambia nulla).
-   Portando il mouse sullo schermo, una lente intorno al puntatore mostra il montaggio nei suoi colori veri. */
+/* HOME, hover su Work: in basso compare l'anteprima del montaggio, larga quanto lo schermo e alta come il riquadro nella pagina Work.
+   Cliccando su Work il menu sale in cima (fx.js) e l'anteprima sale con lui fino al posto esatto che ha nella pagina Work;
+   lì la pagina completa la transizione facendo entrare il resto (lang.js + work.js, html.w-from-home). */
 (() => {
   if (!document.body.classList.contains('is-home')) return;
-  const dd = document.querySelector('.hd .dd .wsc')?.parentElement, a = dd && dd.querySelector(':scope > a');
-  const vid = document.getElementById('wbg');
-  if (!a || !vid) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const CW = 11, CH = 12;
-  const cv = document.createElement('canvas'); cv.id = 'wsc'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
-  const ctx = cv.getContext('2d');
-  const sm = document.createElement('canvas'), sx = sm.getContext('2d', { willReadFrequently: true });
-  let W = 0, H = 0, dpr = 1;
-  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
-  size(); addEventListener('resize', size);
-  // il video leggero (720p) basta: si vede solo attraverso i quadrati
-  const load = () => { if (vid.dataset.ok) return; vid.dataset.ok = 1; vid.src = vid.dataset.msrc || vid.src; vid.preload = 'auto'; vid.muted = true; vid.load(); };
-  addEventListener('mousemove', function nearV(e) { if (Math.abs(e.clientY - innerHeight / 2) < 220) { load(); removeEventListener('mousemove', nearV); } }, { passive: true });
-  let open = 0, onDD = false, raf = 0, last = 0, t = 0, col = [49, 106, 197], box = null;
-  const geo = () => {                                     // riquadro QUADRATO: largo da metà strada tra clauxdio e Work a metà strada tra Work e Atelier
-    const R = e => e && e.getBoundingClientRect();
-    const b = R(document.querySelector('.hd a[href="index.html"]')), w = R(a), at = R(document.querySelector('.hd a[href$="personal.html"]'));
-    let x0 = (b.right + w.left) / 2, x1 = (w.right + at.left) / 2;
-    if (x1 - x0 < 160) { x0 = 12; x1 = innerWidth - 12; }   // voci impilate (telefono): largo quanto lo schermo
-    const cx = w.left + w.width / 2, cy = w.top + w.height / 2;
-    const half = Math.min(Math.max(74, at.width / 2 + 52) * 1.1, cx - x0, x1 - cx, innerHeight / 2 - 30);   // grande quanto la sfera dell'Atelier
-    const nx = Math.floor(half / CW - .5), ny = Math.round(((2 * nx + 1) * CW / CH - 1) / 2);   // stesso lato in orizzontale e in verticale
-    const bw = (2 * nx + 1) * CW, bh = (2 * ny + 1) * CH;
-    return { cx, cy, nx, ny, w, L: cx - bw / 2, T: cy - bh / 2, bw, bh };
+  const box = document.getElementById('wpre'), v = box && box.querySelector('video');
+  const dd = document.querySelector('.hd .dd .wsc')?.parentElement;
+  if (!box || !v || !dd) return;
+  document.body.appendChild(box);                                       // fuori da <main>: non sfuma col resto durante la salita del menu
+  const small = matchMedia('(hover: none), (max-width: 900px)').matches;
+  const load = () => { if (v.getAttribute('src')) return; v.src = (small && v.dataset.msrc) || v.dataset.src; v.preload = 'auto'; v.load(); };
+  const sbw = () => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;top:-99px;width:60px;height:60px;overflow:scroll'; document.body.appendChild(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; };
+  let SB = null;
+  // misure: quelle salvate dalla pagina Work per questa finestra (work.js); se mancano, le stesse regole del CSS di Work
+  const geo = () => {
+    const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
+    let t = null; try { t = JSON.parse(localStorage.getItem('wbox:' + W + 'x' + H)); } catch (e) {}
+    if (SB === null) SB = sbw();
+    const h = t ? t.h : W > 800 ? Math.min(H * .42, (W - 2 * pad) * .62 * 9 / 16) : (W - 2 * pad - SB) * 9 / 16;
+    return { pad, h, W, H, to: t || { x: pad, y: 114, w: W - 2 * pad - SB, h } };
   };
-  const frame = now => {
-    const dt = Math.min(50, now - (last || now)); last = now; const f = dt / 16.7; t += dt;
-    const target = onDD ? 1 : 0;
-    open = reduce ? target : open + (target - open) * (target > open ? .06 : .14) * f;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (open < .004 && !target) { raf = 0; last = 0; vid.pause(); return; }
-    const g = box = geo(), cols = 2 * g.nx + 1, rows = 2 * g.ny + 1;
-    let px = null, crop = null;
-    if (vid.readyState >= 2) {                            // un fotogramma del montaggio rimpicciolito a una cella per quadrato
-      if (sm.width !== cols || sm.height !== rows) { sm.width = cols; sm.height = rows; }
-      const vw = vid.videoWidth, vh = vid.videoHeight, sc = Math.max(g.bw / vw, g.bh / vh);
-      crop = [(vw - g.bw / sc) / 2, (vh - g.bh / sc) / 2, g.bw / sc, g.bh / sc];
-      sx.drawImage(vid, ...crop, 0, 0, cols, rows); px = sx.getImageData(0, 0, cols, rows).data;
-    }
-    const maxD = Math.hypot(g.nx, g.ny * CH / CW) || 1;
-    ctx.beginPath(); let any = false;
-    const [cr, cg, cb] = col, hw = g.w.width / 2 + CW * 1.2, hh = g.w.height / 2 + CH * 1.2;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const gx = i - g.nx, gy = j - g.ny, X = g.cx + gx * CW, Y = g.cy + gy * CH;
-      if (Math.abs(X - g.cx) < hw && Math.abs(Y - g.cy) < hh) continue;          // la voce resta leggibile
-      const d = Math.hypot(gx, gy * CH / CW) / maxD;
-      let k = Math.max(0, Math.min(1, (open - d * .55) / .45)); if (!k) continue;  // si accende a onda dal centro
-      k = k * k * (3 - 2 * k);
-      let r = 0, gg = 0, b = 0, L;   // i simboli del menu si sommano ai quadrati (stanno sopra, sulla stessa griglia)
-      if (px) { const o = (j * cols + i) * 4; r = px[o]; gg = px[o + 1]; b = px[o + 2]; L = (.3 * r + .59 * gg + .11 * b) / 255; }
-      else L = .25 + .25 * Math.sin(gx * .5 + t / 300) * Math.cos(gy * .7 - t / 400);   // in attesa del video: un'onda
-      L = Math.min(1, L * 1.15);
-      // turbolenza: un campo che scorre e si deforma piano; dove è alto i quadrati si gonfiano (raffiche rade, non tutto insieme)
-      const n = Math.sin(gx * .33 + t * .0011 + Math.sin(gy * .29 - t * .0007) * 1.7) * Math.cos(gy * .41 - t * .0009 + Math.sin(gx * .17 + t * .0005) * 1.5);
-      const tb = Math.pow(Math.max(0, n), 3);
-      // quadrati pieni: la grandezza segue un po' la luce e si gonfia con la turbolenza fino a toccare i vicini
-      const s = Math.round(Math.min(CH, (6.5 + 3.5 * L) * (1 + .35 * tb)) * (.35 + .65 * k));
-      if (s < 1) continue;
-      ctx.rect(Math.round(X - s / 2), Math.round(Y - s / 2), s, s); any = true;
-    }
-    // i quadrati sono una maschera: attraverso di loro si vede il montaggio nei suoi colori originali
-    if (any) {
-      ctx.save(); ctx.clip();
-      if (crop) ctx.drawImage(vid, ...crop, g.L, g.T, g.bw, g.bh);
-      else { ctx.fillStyle = `rgb(${cr},${cg},${cb})`; ctx.fillRect(g.L, g.T, g.bw, g.bh); }   // video non ancora pronto: blu
-      ctx.restore();
-    }
-    raf = requestAnimationFrame(frame);
-  };
-  const go = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const on = () => {
-    const c = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
-    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c); if (m) col = [1, 2, 3].map(k => parseInt(m[k], 16));
-    load(); onDD = true; vid.play().catch(() => {}); go();
-  };
-  const off = () => { onDD = false; go(); };
+  const place = () => { if (box.classList.contains('go')) return; const g = geo();
+    Object.assign(box.style, { left: g.pad + 'px', width: (g.W - 2 * g.pad) + 'px', height: g.h + 'px', top: (g.H - g.pad - g.h) + 'px' }); };
+  place(); addEventListener('resize', place);
+  let tOff = 0;
+  const on = () => { clearTimeout(tOff); load(); place(); box.classList.add('on'); v.play().catch(() => {}); };
+  const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); clearTimeout(tOff); tOff = setTimeout(() => { if (!box.classList.contains('on')) v.pause(); }, 450); };
   dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
   dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
+  addEventListener('mousemove', function nearV(e) { if (Math.abs(e.clientY - innerHeight / 2) < 220) { load(); removeEventListener('mousemove', nearV); } }, { passive: true });
+  // clic su Work: l'anteprima sale col menu fino al suo posto nella pagina Work
+  document.addEventListener('hd-slide', e => {
+    if (!/\/work\.html$/.test(e.detail.to)) return;
+    on(); const g = geo(), r = box.getBoundingClientRect();
+    box.classList.add('go');
+    try { sessionStorage.setItem('wpre-t', String(v.currentTime || 0)); } catch (err) {}
+    box.animate([{ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' },
+                 { left: g.to.x + 'px', top: g.to.y + 'px', width: g.to.w + 'px', height: g.to.h + 'px' }],
+                { duration: e.detail.ms || 850, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'forwards' });
+  });
+  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); place(); } });
 })();
