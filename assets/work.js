@@ -31,7 +31,7 @@
     o.querySelector(':scope > a').setAttribute('aria-expanded', String(on));
     d.inert = !on;
     if (on) d.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
-    else d.querySelectorAll('video').forEach(v => v.pause());
+    else d.querySelectorAll('video').forEach(v => { if (!v.paused) { v._autoPause = true; v.pause(); } });   // pausa del sito, non di chi guarda
     slide(o, on, instant);
   };
   const toggle = (li, open, jump) => {

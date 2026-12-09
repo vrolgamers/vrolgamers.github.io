@@ -6,17 +6,44 @@
   // Video-loop su qualsiasi pagina (anche nelle pagine progetto): partono quando sono in vista
   const io = new IntersectionObserver(es => es.forEach(e => {
     const v = e.target;
-    if (e.isIntersecting) { if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+    // un video messo in pausa da chi guarda resta in pausa: non riparte quando torna in vista o cambia la pagina
+    if (e.isIntersecting) { if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src; if (!v._userPaused) v.play().catch(() => {}); }
+    else if (!v.paused) { v._autoPause = true; v.pause(); }
   }), { rootMargin: '200px' });
+  // pausa e play di chi guarda (controlli del video o clic): si ricordano; le pause automatiche del sito no
+  document.addEventListener('pause', e => { const v = e.target; if (!(v instanceof HTMLVideoElement)) return;
+    if (v._autoPause) v._autoPause = false; else if (!document.hidden) v._userPaused = true; }, true);
+  document.addEventListener('play', e => { const v = e.target; if (v instanceof HTMLVideoElement) v._userPaused = false; }, true);
   
+  // timeline sottile in fondo al video: si vede passando col mouse; clic o trascinamento per spostarsi (senza mettere in pausa)
+  function timeline(v) {
+    const host = v.parentElement; if (!host) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const tl = document.createElement('div'); tl.className = 'vtl'; tl.setAttribute('aria-hidden', 'true'); tl.innerHTML = '<i></i>';
+    host.appendChild(tl);
+    const bar = tl.firstChild;
+    const place = () => { tl.style.left = v.offsetLeft + 'px'; tl.style.width = v.offsetWidth + 'px'; tl.style.top = (v.offsetTop + v.offsetHeight - 16) + 'px'; };
+    let raf = 0, over = false;
+    const draw = () => { raf = 0; const d = v.duration; bar.style.transform = `scaleX(${d ? Math.min(1, v.currentTime / d) : 0})`; if (over) raf = requestAnimationFrame(draw); };
+    host.addEventListener('mouseenter', () => { over = true; place(); if (!raf) draw(); });
+    host.addEventListener('mouseleave', () => { over = false; });
+    v.addEventListener('timeupdate', () => { if (!raf) draw(); });
+    const seek = e => { const r = v.getBoundingClientRect(), d = v.duration; if (!d) return;
+      v.currentTime = Math.max(0, Math.min(d - .05, (e.clientX - r.left) / r.width * d)); draw(); };
+    tl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tl.setPointerCapture(e.pointerId); tl.classList.add('drag'); seek(e); });
+    tl.addEventListener('pointermove', e => { if (tl.classList.contains('drag')) seek(e); });
+    tl.addEventListener('pointerup', e => { tl.classList.remove('drag'); });
+    tl.addEventListener('click', e => e.stopPropagation());
+    if (matchMedia('(hover: none)').matches) { place(); addEventListener('resize', place); }
+  }
+
   // Video nelle categorie (pagine progetto): autoplay in loop senza audio; passando col mouse compare l'interfaccia del player
   document.querySelectorAll('video').forEach(v => {
     if (v.closest('#pv')) return;
     v.muted = true; v.loop = true; v.playsInline = true;
     if (!v.closest('a.tile')) {
-      v.removeAttribute('controls');
-      v.addEventListener('mouseenter', () => { v.controls = true; });
-      v.addEventListener('mouseleave', () => { v.controls = false; });
+      v.removeAttribute('controls'); v.controls = false;                 // niente controlli del browser: play/pausa col clic sullo schermo (fx.js)
+      if (v.matches('.clip video, .stack > div video')) timeline(v);       // passando sopra compare solo la timeline in basso
     }
     io.observe(v);
   });

@@ -18,12 +18,12 @@
   // due tasti distinti sopra la sfera: un quadrato blu piatto (vista piatta) e una sfera blu in 3D (vista a sfera), con la scritta "switch view"
   const mode = document.createElement('div');
   mode.className = 'sf-view';
-  mode.innerHTML = '<button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
-    + '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/></svg></button>'
+  mode.innerHTML = '<span class="sf-vi"><button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
+    + '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="20" height="20"/></svg></button>'
     + '<button type="button" class="sf-vb" data-v="sphere" aria-label="Sphere view" title="Sphere view">'
     + '<svg viewBox="0 0 20 20" aria-hidden="true"><defs><radialGradient id="sfg" cx="36%" cy="32%" r="72%">'
     + '<stop offset="0" stop-color="#b9d0f5"/><stop offset=".38" stop-color="#4f86dc"/><stop offset=".8" stop-color="#2a5bab"/><stop offset="1" stop-color="#173c7a"/></radialGradient></defs>'
-    + '<circle cx="10" cy="10" r="7.6" fill="url(#sfg)"/><ellipse cx="7.4" cy="6.6" rx="2.2" ry="1.4" fill="#fff" opacity=".55"/></svg></button>'
+    + '<circle cx="10" cy="10" r="10" fill="url(#sfg)"/><ellipse cx="6.8" cy="5.8" rx="2.8" ry="1.8" fill="#fff" opacity=".55"/></svg></button></span>'
     + '<span class="sf-vl">switch view</span>';
   const vbs = [...mode.querySelectorAll('.sf-vb')];
   const setMode = f => { flat = f; root.classList.toggle('flat', f);
@@ -49,7 +49,6 @@
     root.style.setProperty('--b', B + 'px');
     const mn = root.querySelector('.sf-menu');                         // la barra delle categorie sta al centro della sfera
     if (mn) { mh = mn.offsetHeight; mt = cy - mh / 2; mn.style.top = mt + 'px'; }
-    mode.style.top = Math.max(76, cy - R * 1.18 - B / 2 - 44) + 'px';   // sopra la sfera di immagini
   };
   addEventListener('resize', size);
   const touch = matchMedia('(hover: none)').matches;
@@ -72,14 +71,11 @@
   const Raxis = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c;   // giro di a intorno all'asse (x,y,z)
     return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
   turn(Rx(-.18));
-  // rotellina (su o giù): la sfera gira sull'asse verticale come perno, in senso orario visto dall'alto
-  // (la faccia davanti scorre verso sinistra), con un po' di inerzia
+  // rotellina: ovunque nella pagina cambia categoria (sfera), come sul menu; la sfera si gira solo trascinando
   root.addEventListener('wheel', e => {
     e.preventDefault();
     const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
-    if (inMenu(e.clientX, e.clientY) || wLock) { menuWheel(d); return; }   // sopra il menu: la rotellina cambia categoria
-    if (flat) return;
-    rvel = Math.max(-4, Math.min(4, rvel + Math.abs(d) * .0035));
+    menuWheel(d);                                                     // ovunque nella pagina la rotellina cambia categoria (non gira più la sfera)
   }, { passive: false });
   let intro = 1, iRate = 1.6, seed = [];                                // 0 -> 1: la sfera nuova si apre dal centro; seed: ritardo di ogni riquadro
   // entrata nella pagina (anche arrivando dalla home): la sfera sboccia piano, il menu centrale lampeggia (prima la scelta, poi le vicine)
@@ -121,7 +117,9 @@
       b.style.transform = `translateX(${x.toFixed(1)}px)`;
       b.style.setProperty('--mo', (r === 0 ? mOff : 0).toFixed(1) + 'px');   // durante il gesto si muove solo il rettangolo blu (::before), non la scritta
       const nc = x + w / 2;                                             // vicina: più il rettangolo le arriva sopra, più la sua scritta va verso il bianco
-      b.style.setProperty('--wf', Math.abs(r) === 1 && nc ? Math.max(0, Math.min(1, 1 - Math.abs(mOff - nc) / Math.abs(nc))).toFixed(3) : '0');
+      const wf = Math.abs(r) === 1 && nc ? Math.max(0, Math.min(1, 1 - Math.abs(mOff - nc) / Math.abs(nc))) : 0;
+      b.style.setProperty('--wf', wf.toFixed(3));
+      b.classList.toggle('inv', wf < .02);                              // vicina ferma: scritta in inversione sulle immagini; sotto il rettangolo blu, bianca normale
       b.classList.toggle('nb', Math.abs(r) === 1);
       b.tabIndex = Math.abs(r) <= 1 ? 0 : -1;
       b.style.setProperty('--fd', r === 0 ? '0ms' : r === -1 ? '110ms' : '200ms');   // lampeggio d'entrata sfalsato
@@ -236,10 +234,10 @@
     const mul = cards.map(c => SZ[dims[c.dataset.full]] || 1);
     const sz = cards.map((c, i) => [(c.offsetWidth || B) * mul[i], (c.offsetHeight || B) * mul[i]]);
     const ord = cards.map((_, i) => i).sort((a, b) => mul[b] - mul[a] || a - b);   // prima i grandi, vicino al menu; poi gli altri
-    const fixed = [[bandL - 4, -mh / 2 - 4, bandR + 4, mh / 2 + 4], [-13, mt - 34 - cy - 2, 13, mt - 34 - cy + 24]];   // menu e icona della vista
-    const maxW = W - 40, maxH = H - 150;                                 // spazio libero (sotto l'intestazione)
+    const fixed = [[bandL - 4, -mh / 2 - 4, bandR + 4, mh / 2 + 4]];   // il menu (il tasto della vista sta fuori dalla composizione)
+    const maxW = W - 40, maxH = H - 150 - 2 * Math.max(0, (mode.offsetHeight || 40) + 16 - 75);   // spazio libero (sotto l'intestazione, sopra il tasto della vista)
     const area = sz.reduce((a, [w, h]) => a + w * h, 0) || 1;
-    let k = Math.min(1.6, Math.sqrt(maxW * maxH * Math.PI / 4 * .8 / area)), out;
+    let k = Math.min(1.6, Math.sqrt(maxW * maxH * Math.PI / 4 * .8 / area)), out, BY = 0;
     for (let tries = 0; tries < 12; tries++, k *= .92) {
       const R = fixed.map(r => r.slice()); out = []; let bx = 0, by = 0;
       const ax = 1 / (maxW * maxW), ay = 1 / (maxH * maxH);              // il gruppo prende la forma dello schermo (ellisse), così riempie
@@ -258,10 +256,10 @@
         R.push([best[0] - w / 2, best[1] - h / 2, best[0] + w / 2, best[1] + h / 2]); out[i] = best;
         bx = Math.max(bx, Math.abs(best[0]) + w / 2); by = Math.max(by, Math.abs(best[1]) + h / 2);
       }
-      if (bx * 2 <= maxW && by * 2 <= maxH) break;
+      BY = by; if (bx * 2 <= maxW && by * 2 <= maxH) break;
     }
     // le posizioni sono per riquadri in scala k: il riquadro in pagina ha già la sua misura (B), la scala la porta a k
-    return flRes = { k, p: out, s: mul.map(m => m * k) };
+    return flRes = { k, p: out, s: mul.map(m => m * k), by: BY };
   }
 
   // ---------- animazione ----------
@@ -280,7 +278,10 @@
     pv += (pClose - pv) * Math.min(1, dt * 14); const pa = Math.abs(pv);
     fmT = Math.max(0, Math.min(1, fmT + (flat ? dt : -dt) / (reduce ? .01 : 1.1)));   // transizione ~1,1 s
     // disposizione piatta: girasole in una corona tra il menu e un cerchio esterno; riquadri ridotti perché non si sovrappongano
-    const FL = fmT > 0 || flat ? flatLayout() : null, kf = FL ? FL.k : 1;          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
+    const FL = fmT > 0 || flat ? flatLayout() : null, kf = FL ? FL.k : 1;
+    { const mhh = mode.offsetHeight || 40, top0 = Math.max(70, cy - R * 1.18 - B / 2 - mhh - 14);
+      const top1 = FL ? Math.min(H - mhh - 10, cy + FL.by + 14) : top0, me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
+      const tp = (top0 + (top1 - top0) * me).toFixed(1) + 'px'; if (mode.style.top !== tp) mode.style.top = tp; }          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2 - pv * .9)), M), Ri = R * (.35 + .65 * ie) * (1 - .35 * pa);
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];

@@ -590,3 +590,12 @@ html.w-out body.is-work .wbox { animation: w-box-out .42s cubic-bezier(.7, 0, .8
 @keyframes w-box-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(50% 0 50% 0); } }
 html.w-out body.is-work { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { html.w-in body.is-work *, html.w-out body.is-work * { animation: none !important; } }
+
+/* video dei lavori: niente controlli del browser; passando sopra compare solo una timeline sottile in basso (feed.js) */
+.vtl { position: absolute; z-index: 3; height: 16px; cursor: pointer; opacity: 0; transition: opacity .2s ease; touch-action: none; }
+.vtl::before { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: rgba(255, 255, 255, .35); transition: height .15s, bottom .15s; }
+.vtl i { position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: #fff; transform-origin: 0 50%; transform: scaleX(0); transition: height .15s, bottom .15s; }
+:is(.clip, .stack > div):hover > .vtl, .vtl.drag { opacity: 1; }
+.vtl:hover::before, .vtl:hover i, .vtl.drag::before, .vtl.drag i { height: 4px; bottom: 5px; }
+.vtl:hover i, .vtl.drag i { background: var(--acc); }
+@media (hover: none) { .vtl { opacity: .8; } }

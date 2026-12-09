@@ -314,6 +314,7 @@
   document.querySelectorAll('.clip video, .stack > div video').forEach(v => {
     v.style.cursor = 'pointer';
     v.addEventListener('click', () => {
+      if (v.controls) { setTimeout(() => { const lab = document.querySelector('.cur span'); if (lab) lab.textContent = v.paused ? 'Play' : 'Pause'; }, 0); return; }   // con i controlli visibili il clic lo gestisce già il browser: un secondo cambio lo farebbe ripartire
       if (v.paused) v.play().catch(() => {}); else v.pause();
       const lab = document.querySelector('.cur span'); if (lab) lab.textContent = v.paused ? 'Play' : 'Pause';
     });

@@ -50,7 +50,7 @@
 .sf.hov .sf-big { pointer-events: auto; cursor: zoom-out; }
 
 /* menu al centro della sfera, sopra i riquadri (sotto l'anteprima grande): la categoria scelta nel riquadro blu, le vicine solo testo */
-.sf-menu { pointer-events: none; z-index: 2200; }                    /* fuori dai tasti si trascina la sfera */
+.sf-menu { pointer-events: none; z-index: auto; }                    /* niente livello proprio: le vicine si fondono con le immagini dietro (inversione) */                    /* fuori dai tasti si trascina la sfera */
 /* nella zona del menu le immagini non si possono cliccare (né diventano blu): vale il menu */
 .sf.mz .sf-c { cursor: grab; }
 .sf.mz .sf-c:hover::after { opacity: 0; }
@@ -81,17 +81,21 @@
 .sf-menu button.nb { color: color-mix(in srgb, #fff calc(var(--wf) * 100%), var(--ink)); opacity: calc(.5 + .5 * var(--wf)); }
 .sf-menu button.nb:hover { opacity: max(.75, calc(.5 + .5 * var(--wf))); }
 /* il rettangolo blu scorre SOTTO le scritte delle vicine: i tasti laterali stanno sopra quello scelto */
-.sf-menu button { z-index: 2; }
-.sf-menu button.on { z-index: 1; }
+.sf-menu button { z-index: 2202; }
+.sf-menu button.on { z-index: 2201; }
+/* vicine (es. Personal e Flyers accanto a SanLevigo): scritta bianca in "differenza", così il colore si inverte quando un'immagine le passa sotto;
+   sullo sfondo grigio della pagina risulta scura come prima */
+.sf-menu button.nb.inv { color: #fff; mix-blend-mode: difference; opacity: .85; }
+.sf-menu button.nb.inv:hover { opacity: 1; }
 
 /* scelta della vista sopra la sfera: quadrato blu piatto (vista piatta) e sfera blu in 3D (vista a sfera); quella attiva è piena,
    l'altra più chiara; accanto la scritta "switch view" */
-.sf-view { position: absolute; z-index: 2300; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 8px; background: var(--bg); }   /* fondo del colore della pagina: leggibile anche sopra le immagini della vista piatta */
-.sf-vb { all: unset; width: 24px; height: 24px; cursor: pointer; display: grid; place-items: center; opacity: .38; transition: opacity .2s, transform .3s cubic-bezier(.2, .8, .2, 1); }
-.sf-vb svg { width: 18px; height: 18px; overflow: visible; }
+.sf-view { position: absolute; z-index: 2300; left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 10px 5px; background: var(--bg); }   /* fondo del colore della pagina */
+.sf-vi { display: flex; gap: 5px; }                              /* quadrato e sfera vicini, con un piccolo stacco */
+.sf-vb { all: unset; width: 18px; height: 18px; cursor: pointer; display: block; opacity: .38; transition: opacity .2s; }
+.sf-vb svg { width: 18px; height: 18px; display: block; }
 .sf-vb rect { fill: var(--acc); }
-.sf-vb.on { opacity: 1; }
-.sf-vb:hover { opacity: 1; transform: scale(1.12); }
+.sf-vb.on, .sf-vb:hover { opacity: 1; }
 .sf-vb:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.sf-vl { margin-left: 4px; font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.sf-vl { font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .sf.flat { cursor: default; }
