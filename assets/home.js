@@ -118,54 +118,6 @@
   // e quando il mouse si avvicina al menu, prima ancora dell'hover
   const near = e => { if (Math.abs(e.clientY - innerHeight / 2) < 160) { document.querySelectorAll('.dd').forEach(warm); removeEventListener('mousemove', near); } };
   addEventListener('mousemove', near, { passive: true });
-  // sfondo: passando su Work compare a tutto schermo il montaggio dei lavori video
-  const bg = document.getElementById('wbg'), wd = document.querySelector('.hd .dd[data-list] > a[href$="work.html"]')?.parentElement;
-  if (bg && wd) {                                                    // anche su telefono, col tasto "tap and hold"
-    // passando su Work: il menu resta al centro dentro una fascia grigia, e il video (un po' più piccolo dello schermo,
-    // con i bordi bianchi) si apre in verticale dalla riga centrale verso l'alto e il basso
-    const small = matchMedia('(hover: none), (max-width: 900px)').matches;   // telefono: video 720p
-    const html = document.documentElement;
-    const grain = document.createElement('div'); grain.id = 'wgr'; grain.setAttribute('aria-hidden', 'true'); bg.after(grain);   // grana sopra il video sfocato
-    // riquadro: da metà strada tra clauxdio e Work a metà strada tra Work e Atelier, 16:9, centrato sulla riga del menu
-    const box = () => {
-      const R = e => e && e.getBoundingClientRect();
-      const b = R(document.querySelector('.hd a[href="index.html"]')), w = R(wd.querySelector('a')), a = R(document.querySelector('.hd a[href$="personal.html"]'));
-      if (!b || !w || !a || !w.width) return;
-      let x0 = (b.right + w.left) / 2, x1 = (w.right + a.left) / 2;
-      if (x1 - x0 < 120) { x0 = 12; x1 = innerWidth - 12; }          // voci impilate (telefono): riquadro largo quanto lo schermo
-      const bw = x1 - x0, bh = bw * 9 / 16, cy = (w.top + w.bottom) / 2;
-      const st = html.style; st.setProperty('--bx', x0 + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--by', (cy - bh / 2) + 'px'); st.setProperty('--bh', bh + 'px');
-    };
-    box(); addEventListener('resize', box);
-    const on = () => {
-      clearTimeout(bg._t); box();
-      if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); }
-      bg.style.visibility = 'visible';
-      html.classList.add('wbg-on'); bg.play().catch(() => {});
-    };
-    const off = () => {
-      html.classList.remove('wbg-on');
-      clearTimeout(bg._t); bg._t = setTimeout(() => { if (!html.classList.contains('wbg-on')) { bg.pause(); bg.style.visibility = 'hidden'; } }, 400);
-    };
-    // passando su un titolo della lista Work, nel riquadro al posto del montaggio compare l'immagine statica di quel lavoro
-    const st = document.createElement('div'); st.id = 'wst'; st.setAttribute('aria-hidden', 'true'); bg.after(st);   // sotto la grana
-    let stCur = null;
-    const stShow = a => {
-      if (stCur === a) return; stCur = a;
-      const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = a.dataset.wpv;
-      const put = () => { if (stCur !== a) return; st.replaceChildren(im); html.classList.add('wst-on'); };
-      if (im.complete) put(); else { im.onload = put; im.onerror = put; }
-    };
-    const stHide = () => { stCur = null; html.classList.remove('wst-on'); };
-    wd.querySelectorAll('.ddl a[data-wpv]').forEach(a => {
-      a.addEventListener('mouseenter', () => stShow(a)); a.addEventListener('focus', () => stShow(a));
-      a.addEventListener('mouseleave', stHide); a.addEventListener('blur', stHide);
-    });
-    wd.addEventListener('mouseenter', on); wd.addEventListener('mouseleave', () => { stHide(); off(); });
-    wd.addEventListener('focusin', on); wd.addEventListener('focusout', e => { if (!wd.contains(e.relatedTarget)) off(); });
-    const nearBg = e => { if (Math.abs(e.clientY - innerHeight / 2) < 200) { if (bg.preload !== 'auto') { if (small && bg.dataset.msrc) bg.src = bg.dataset.msrc; bg.preload = 'auto'; bg.load(); } removeEventListener('mousemove', nearBg); } };
-    addEventListener('mousemove', nearBg, { passive: true });
-  }
   // un tocco fuori dal menu o Esc chiude l'elenco
   const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
@@ -245,3 +197,160 @@
   b.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
+
+/* HOME, hover su Atelier: una sfera di quadrati blu (come quella della pagina Atelier) si apre intorno alla voce e gira piano,
+   orientata dal mouse. I quadrati stanno sulla stessa griglia dei simboli del menu (11 x 12 px), così sfera e colonne di simboli
+   si fondono; i simboli vicini si colorano di blu (fx.js). Davanti: quadrati pieni e grandi; dietro: piccoli, vuoti e chiari. */
+(() => {
+  if (!document.body.classList.contains('is-home')) return;
+  document.querySelectorAll('.wlg > *').forEach((e, i) => e.style.setProperty('--i', i));   // loghi di Work: entrano uno dopo l'altro
+  const dd = document.querySelector('.hd .dd .asf')?.parentElement, a = dd && dd.querySelector(':scope > a');
+  if (!a) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = document.createElement('canvas'); cv.id = 'asf'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  const N = 150, GOLD = Math.PI * (3 - Math.sqrt(5)), CW = 11, CH = 12;
+  const P = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), t = GOLD * i; return [Math.cos(t) * r, y, Math.sin(t) * r, Math.random()]; });
+  let W = 0, H = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  size(); addEventListener('resize', size);
+  let open = 0, target = 0, ang = 0, mx = 0, my = 0, smx = 0, smy = 0, raf = 0, last = 0, col = '#316ac5';
+  const frame = now => {
+    const dt = Math.min(50, now - (last || now)); last = now;
+    const f = dt / 16.7;
+    open = reduce ? target : open + (target - open) * (target > open ? .075 : .16) * f;
+    if (!reduce) ang += dt * .00055 * (.6 + open);
+    smx += (mx - smx) * .06 * f; smy += (my - smy) * .06 * f;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (open < .004 && !target) { raf = 0; last = 0; return; }
+    const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const R = Math.max(74, r.width / 2 + 52);
+    const ry = ang + smx * .7, rx = -.32 + smy * .55;
+    const c1 = Math.cos(ry), s1 = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx);
+    const cells = new Map();
+    for (const [x, y, z, s] of P) {
+      const k = Math.max(0, Math.min(1, (open - s * .4) / .6)); if (!k) continue;          // ogni quadrato sboccia col suo ritardo
+      const e = k * k * (3 - 2 * k);
+      const x1 = x * c1 + z * s1, z1 = -x * s1 + z * c1;
+      const y1 = y * c2 - z1 * s2, z2 = y * s2 + z1 * c2;                                  // z2 > 0: verso chi guarda
+      const rr = R * (.3 + .7 * e), pf = 3.4 / (3.4 - z2);
+      const gx = Math.round(x1 * rr * pf / CW), gy = Math.round(y1 * rr * pf / CH);
+      const X = cx + gx * CW, Y = cy + gy * CH;
+      if (Math.abs(X - cx) < r.width / 2 + CW * 1.2 && Math.abs(Y - cy) < r.height / 2 + CH * 1.2) continue;   // la voce resta leggibile
+      const key = gx + ',' + gy, o = cells.get(key);
+      if (!o || o.z < z2) cells.set(key, { X, Y, z: z2, e });
+    }
+    // dove c'è un simbolo del menu acceso il quadrato lascia il posto al simbolo: le colonne di simboli attraversano la sfera
+    const gl = [];
+    for (const g of document.querySelectorAll('.dgrow i:not(.hid)')) {
+      const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(g.style.transform); if (m) gl.push([+m[1], +m[2] + H / 2]);
+    }
+    ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 1;
+    for (const c of cells.values()) {
+      if (gl.some(([gx, gy]) => Math.abs(gx - c.X) < 8 && Math.abs(gy - c.Y) < 8)) continue;
+      const d = (c.z + 1) / 2, sz = 2.5 + 4.5 * d;                                         // 0 dietro -> 1 davanti
+      ctx.globalAlpha = (.2 + .8 * d) * c.e;
+      if (d < .42) ctx.strokeRect(Math.round(c.X - sz / 2) + .5, Math.round(c.Y - sz / 2) + .5, Math.round(sz), Math.round(sz));
+      else ctx.fillRect(Math.round(c.X - sz / 2), Math.round(c.Y - sz / 2), Math.round(sz), Math.round(sz));
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(frame);
+  };
+  const go = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const on = () => { col = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || col; target = 1; go(); };
+  const off = () => { target = 0; go(); };
+  dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
+  dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
+  addEventListener('mousemove', e => {
+    const r = a.getBoundingClientRect();
+    mx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / 260)); my = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / 200));
+  }, { passive: true });
+})();
+
+/* HOME, hover su Work: uno "schermo" 16:9 di quadrati coi colori del montaggio intorno alla voce, sulla stessa griglia dei simboli (11 x 12 px).
+   È il montaggio dei lavori in mezzatinta: ogni quadrato è grande quanto è chiaro il video in quel punto, quindi il montaggio
+   si intravede (spoiler) senza mostrarsi. Lo schermo si accende a onda dal centro; una turbolenza lenta
+   ingrandisce da sola gruppi di quadrati, come raffiche che scorrono (il mouse non cambia nulla).
+   Portando il mouse sullo schermo, una lente intorno al puntatore mostra il montaggio nei suoi colori veri. */
+(() => {
+  if (!document.body.classList.contains('is-home')) return;
+  const dd = document.querySelector('.hd .dd .wsc')?.parentElement, a = dd && dd.querySelector(':scope > a');
+  const vid = document.getElementById('wbg');
+  if (!a || !vid) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CW = 11, CH = 12;
+  const cv = document.createElement('canvas'); cv.id = 'wsc'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  const sm = document.createElement('canvas'), sx = sm.getContext('2d', { willReadFrequently: true });
+  let W = 0, H = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  size(); addEventListener('resize', size);
+  // il video leggero (720p) basta: si vede solo attraverso i quadrati
+  const load = () => { if (vid.dataset.ok) return; vid.dataset.ok = 1; vid.src = vid.dataset.msrc || vid.src; vid.preload = 'auto'; vid.muted = true; vid.load(); };
+  addEventListener('mousemove', function nearV(e) { if (Math.abs(e.clientY - innerHeight / 2) < 220) { load(); removeEventListener('mousemove', nearV); } }, { passive: true });
+  let open = 0, onDD = false, raf = 0, last = 0, t = 0, col = [49, 106, 197], box = null;
+  const geo = () => {                                     // riquadro QUADRATO: largo da metà strada tra clauxdio e Work a metà strada tra Work e Atelier
+    const R = e => e && e.getBoundingClientRect();
+    const b = R(document.querySelector('.hd a[href="index.html"]')), w = R(a), at = R(document.querySelector('.hd a[href$="personal.html"]'));
+    let x0 = (b.right + w.left) / 2, x1 = (w.right + at.left) / 2;
+    if (x1 - x0 < 160) { x0 = 12; x1 = innerWidth - 12; }   // voci impilate (telefono): largo quanto lo schermo
+    const cx = w.left + w.width / 2, cy = w.top + w.height / 2;
+    const half = Math.min(Math.max(74, at.width / 2 + 52) * 1.1, cx - x0, x1 - cx, innerHeight / 2 - 30);   // grande quanto la sfera dell'Atelier
+    const nx = Math.floor(half / CW - .5), ny = Math.round(((2 * nx + 1) * CW / CH - 1) / 2);   // stesso lato in orizzontale e in verticale
+    const bw = (2 * nx + 1) * CW, bh = (2 * ny + 1) * CH;
+    return { cx, cy, nx, ny, w, L: cx - bw / 2, T: cy - bh / 2, bw, bh };
+  };
+  const frame = now => {
+    const dt = Math.min(50, now - (last || now)); last = now; const f = dt / 16.7; t += dt;
+    const target = onDD ? 1 : 0;
+    open = reduce ? target : open + (target - open) * (target > open ? .06 : .14) * f;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (open < .004 && !target) { raf = 0; last = 0; vid.pause(); return; }
+    const g = box = geo(), cols = 2 * g.nx + 1, rows = 2 * g.ny + 1;
+    let px = null, crop = null;
+    if (vid.readyState >= 2) {                            // un fotogramma del montaggio rimpicciolito a una cella per quadrato
+      if (sm.width !== cols || sm.height !== rows) { sm.width = cols; sm.height = rows; }
+      const vw = vid.videoWidth, vh = vid.videoHeight, sc = Math.max(g.bw / vw, g.bh / vh);
+      crop = [(vw - g.bw / sc) / 2, (vh - g.bh / sc) / 2, g.bw / sc, g.bh / sc];
+      sx.drawImage(vid, ...crop, 0, 0, cols, rows); px = sx.getImageData(0, 0, cols, rows).data;
+    }
+    const maxD = Math.hypot(g.nx, g.ny * CH / CW) || 1;
+    ctx.beginPath(); let any = false;
+    const [cr, cg, cb] = col, hw = g.w.width / 2 + CW * 1.2, hh = g.w.height / 2 + CH * 1.2;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const gx = i - g.nx, gy = j - g.ny, X = g.cx + gx * CW, Y = g.cy + gy * CH;
+      if (Math.abs(X - g.cx) < hw && Math.abs(Y - g.cy) < hh) continue;          // la voce resta leggibile
+      const d = Math.hypot(gx, gy * CH / CW) / maxD;
+      let k = Math.max(0, Math.min(1, (open - d * .55) / .45)); if (!k) continue;  // si accende a onda dal centro
+      k = k * k * (3 - 2 * k);
+      let r = 0, gg = 0, b = 0, L;   // i simboli del menu si sommano ai quadrati (stanno sopra, sulla stessa griglia)
+      if (px) { const o = (j * cols + i) * 4; r = px[o]; gg = px[o + 1]; b = px[o + 2]; L = (.3 * r + .59 * gg + .11 * b) / 255; }
+      else L = .25 + .25 * Math.sin(gx * .5 + t / 300) * Math.cos(gy * .7 - t / 400);   // in attesa del video: un'onda
+      L = Math.min(1, L * 1.15);
+      // turbolenza: un campo che scorre e si deforma piano; dove è alto i quadrati si gonfiano (raffiche rade, non tutto insieme)
+      const n = Math.sin(gx * .33 + t * .0011 + Math.sin(gy * .29 - t * .0007) * 1.7) * Math.cos(gy * .41 - t * .0009 + Math.sin(gx * .17 + t * .0005) * 1.5);
+      const tb = Math.pow(Math.max(0, n), 3);
+      // quadrati pieni: la grandezza segue un po' la luce e si gonfia con la turbolenza fino a toccare i vicini
+      const s = Math.round(Math.min(CH, (6.5 + 3.5 * L) * (1 + .35 * tb)) * (.35 + .65 * k));
+      if (s < 1) continue;
+      ctx.rect(Math.round(X - s / 2), Math.round(Y - s / 2), s, s); any = true;
+    }
+    // i quadrati sono una maschera: attraverso di loro si vede il montaggio nei suoi colori originali
+    if (any) {
+      ctx.save(); ctx.clip();
+      if (crop) ctx.drawImage(vid, ...crop, g.L, g.T, g.bw, g.bh);
+      else { ctx.fillStyle = `rgb(${cr},${cg},${cb})`; ctx.fillRect(g.L, g.T, g.bw, g.bh); }   // video non ancora pronto: blu
+      ctx.restore();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const go = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const on = () => {
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c); if (m) col = [1, 2, 3].map(k => parseInt(m[k], 16));
+    load(); onDD = true; vid.play().catch(() => {}); go();
+  };
+  const off = () => { onDD = false; go(); };
+  dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
+  dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
+})();

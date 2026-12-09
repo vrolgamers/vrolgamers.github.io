@@ -124,6 +124,7 @@
     };
     const make = it => {
       const r = it.getBoundingClientRect(), cx = r.left + r.width / 2;
+      const isA = /personal\.html|work\.html/.test(it.getAttribute('href') || '');   // Atelier: i simboli si contaminano del blu della sfera (home.js)
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
@@ -162,10 +163,12 @@
             const e = document.createElement('i'); e.textContent = pick();
             e.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translateX(-50%)`;
             e.classList.add('hid'); if (ci) e.classList.add('tail');
+            if (isA) { e._pb = .95 * Math.exp(-k0 / 9); if (Math.random() < e._pb) e.classList.add('bl'); }   // più blu vicino alla sfera
             row.appendChild(e); cells.push([k0, e, true, '']);
           });
         }
-        return { dx: dx / len, dy: dy / len, down: dy > 0 && !!it.closest('.dd[data-list]'), n, roll, cells, s: 0, p: .85 + Math.random() * .15, L: 0 };
+        return { dx: dx / len, dy: dy / len, down: false,   // niente più tendine sotto Work e Atelier: anche i raggi in basso restano accesi
+                n, roll, cells, s: 0, p: .85 + Math.random() * .15, L: 0 };
       });
       const st = { it, rays, r, q: 0, inside: false, boom: 0, kick: 0, vx: 0, vy: 0 };
       // ogni secondo cambia il "seed" delle lunghezze: ogni raggio riceve una nuova lunghezza di base
@@ -222,7 +225,7 @@
       cur.inside = bin; cur.q = bq;
     };
     // effetto matrix continuo: i caratteri cambiano a ritmo costante, anche durante l'esplosione e mentre sfumano
-    if (!reduce) setInterval(() => { for (const e of row.children) if (!e.classList.contains('hid')) e.textContent = pick(); }, 105);   // solo quelli visibili   // ritmo fisso: ~9,5 cambi al secondo per ogni simbolo, sempre uguale
+    if (!reduce) setInterval(() => { for (const e of row.children) if (!e.classList.contains('hid')) { e.textContent = pick(); if (e._pb && Math.random() < .25) e.classList.toggle('bl', Math.random() < e._pb); } }, 105);   // solo quelli visibili   // ritmo fisso: ~9,5 cambi al secondo per ogni simbolo, sempre uguale
     if (!reduce) {
       addEventListener('mousemove', track, { passive: true });
       document.documentElement.addEventListener('mouseleave', () => { if (cur) { fade(cur); cur = null; } });
@@ -315,6 +318,28 @@
       const lab = document.querySelector('.cur span'); if (lab) lab.textContent = v.paused ? 'Play' : 'Pause';
     });
   });
+
+  /* ---- pagina Work: uscita degli elementi (style5.css, html.w-out) verso qualunque pagina del sito.
+     Verso la home parte insieme alla discesa del menu (gestita qui sotto); verso le altre pagine sostituisce
+     scorrimento e tendina, e la pagina nuova entra dal lato giusto (arrive-x). ---- */
+  if (!reduce && document.body.classList.contains('is-work')) {
+    const de = document.documentElement;
+    document.querySelectorAll('.table > li').forEach((li, i, all) => { li.style.setProperty('--wi', Math.min(i, 14)); li.style.setProperty('--wo', all.length - 1 - i); });
+    addEventListener('pageshow', e => { if (e.persisted) de.classList.remove('w-out'); });
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.target === '_blank' || a.hasAttribute('data-open') || a.hasAttribute('download')) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || !/\.html$|\/$/.test(u.pathname) || u.pathname === location.pathname) return;
+      de.classList.remove('w-in'); de.classList.add('w-out');
+      if (/\/(index\.html)?$/.test(u.pathname)) return;                     // verso la home: il menu scende (gestore qui sotto)
+      e.preventDefault(); e.stopImmediatePropagation();
+      const at = p => /\/personal(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
+      if (at(u.pathname) > 0) try { sessionStorage.setItem('slidein', '1'); } catch (err) {}
+      setTimeout(() => { location.href = a.href; }, 560);
+    }, true);
+  }
 
   /* ---- transizione col menu: dalla home a una pagina il menu sale in cima (dove sta, con le stesse posizioni, nelle pagine interne),
      da una pagina alla home scende al centro; tutto il resto sfuma. Poi la pagina nuova entra piano (lang.js + html.arrive).
