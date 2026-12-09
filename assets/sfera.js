@@ -18,13 +18,14 @@
   // due tasti distinti sopra la sfera: un quadrato blu piatto (vista piatta) e una sfera blu in 3D (vista a sfera), con la scritta "switch view"
   const mode = document.createElement('div');
   mode.className = 'sf-view';
-  mode.innerHTML = '<span class="sf-vi"><button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
+  mode.innerHTML = '<i class="sf-va l" aria-hidden="true">→</i><button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
     + '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="20" height="20"/></svg></button>'
+    + '<span class="sf-vl">switch view</span>'
     + '<button type="button" class="sf-vb" data-v="sphere" aria-label="Sphere view" title="Sphere view">'
     + '<svg viewBox="0 0 20 20" aria-hidden="true"><defs><radialGradient id="sfg" cx="36%" cy="32%" r="72%">'
     + '<stop offset="0" stop-color="#b9d0f5"/><stop offset=".38" stop-color="#4f86dc"/><stop offset=".8" stop-color="#2a5bab"/><stop offset="1" stop-color="#173c7a"/></radialGradient></defs>'
-    + '<circle cx="10" cy="10" r="10" fill="url(#sfg)"/><ellipse cx="6.8" cy="5.8" rx="2.8" ry="1.8" fill="#fff" opacity=".55"/></svg></button></span>'
-    + '<span class="sf-vl">switch view</span>';
+    + '<circle cx="10" cy="10" r="10" fill="url(#sfg)"/><ellipse cx="6.8" cy="5.8" rx="2.8" ry="1.8" fill="#fff" opacity=".55"/></svg></button>'
+    + '<i class="sf-va r" aria-hidden="true">←</i>';                     // riga: → quadrato · switch view · sfera ←
   const vbs = [...mode.querySelectorAll('.sf-vb')];
   const setMode = f => { flat = f; root.classList.toggle('flat', f);
     vbs.forEach(b => { const on = (b.dataset.v === 'flat') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };

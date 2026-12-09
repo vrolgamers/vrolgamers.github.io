@@ -99,3 +99,29 @@
 .sf-vb:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .sf-vl { font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .sf.flat { cursor: default; }
+
+/* il menu non ha più la maschera sui bordi: la maschera lo isolava e le vicine, in "differenza", restavano bianche invece di invertirsi */
+.sf-menu { -webkit-mask: none; mask: none; }
+
+/* hover sulle vicine: una linea sottile si disegna dal centro sotto la scritta e il numero sale appena */
+.sf-menu button.nb::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 1px; height: 1px; background: currentColor;
+  transform: scaleX(0); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.sf-menu button.nb:hover::after, .sf-menu button.nb:focus-visible::after { transform: scaleX(1); }
+.sf-menu button sup { display: inline-block; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.sf-menu button.nb:hover sup { transform: translateY(-2px); }
+
+/* switch view su una riga: → quadrato · SWITCH VIEW · sfera ← (le frecce, ai lati esterni, indicano i due simboli) */
+.sf-view { flex-direction: row; gap: 0; padding: 6px 10px; }
+.sf-vl { margin: 0 10px; }
+.sf-va { font: 400 10px/1 var(--mono); font-style: normal; color: var(--muted); opacity: .7; transition: transform .4s cubic-bezier(.2, .8, .2, 1), color .2s, opacity .2s; }
+.sf-va.l { margin-right: 8px; } .sf-va.r { margin-left: 8px; }
+.sf-view:has(.sf-vb[data-v="flat"]:hover) .sf-va.l { transform: translateX(3px); color: var(--acc); opacity: 1; }
+.sf-view:has(.sf-vb[data-v="sphere"]:hover) .sf-va.r { transform: translateX(-3px); color: var(--acc); opacity: 1; }
+/* hover sui simboli: il quadrato ruota di un quarto di giro, la sfera si gonfia e il suo riflesso scorre come se girasse */
+.sf-vb { transition: opacity .2s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.sf-vb[data-v="flat"]:hover { transform: rotate(90deg) scale(.86); }
+.sf-vb[data-v="sphere"]:hover { transform: scale(1.12); }
+.sf-vb ellipse { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.sf-vb[data-v="sphere"]:hover ellipse { transform: translate(5px, 1.5px); }
+.sf-vb:active { transform: scale(.9); transition-duration: .1s; }
+@media (prefers-reduced-motion: reduce) { .sf-vb, .sf-va, .sf-vb ellipse, .sf-menu button.nb::after, .sf-menu button sup { transition: none; } }
