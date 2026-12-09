@@ -15,14 +15,23 @@
   // ---------- vista: sfera (predefinita) o piatta (le immagini in 2D, in un cerchio intorno al menu) ----------
   // l'icona sopra il menu mostra la vista che si ottiene cliccandola: un quadrato in vista sfera, un cerchio in vista piatta
   let flat = false, fm = 0, fmT = 0;                                     // fm: 0 sfera -> 1 piatta (animato)
-  const mode = document.createElement('button');
-  mode.type = 'button'; mode.className = 'sf-mode';
-  mode.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/></svg>';
+  // due tasti distinti sopra la sfera: un quadrato blu piatto (vista piatta) e una sfera blu in 3D (vista a sfera), con la scritta "switch view"
+  const mode = document.createElement('div');
+  mode.className = 'sf-view';
+  mode.innerHTML = '<button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
+    + '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/></svg></button>'
+    + '<button type="button" class="sf-vb" data-v="sphere" aria-label="Sphere view" title="Sphere view">'
+    + '<svg viewBox="0 0 20 20" aria-hidden="true"><defs><radialGradient id="sfg" cx="36%" cy="32%" r="72%">'
+    + '<stop offset="0" stop-color="#b9d0f5"/><stop offset=".38" stop-color="#4f86dc"/><stop offset=".8" stop-color="#2a5bab"/><stop offset="1" stop-color="#173c7a"/></radialGradient></defs>'
+    + '<circle cx="10" cy="10" r="7.6" fill="url(#sfg)"/><ellipse cx="7.4" cy="6.6" rx="2.2" ry="1.4" fill="#fff" opacity=".55"/></svg></button>'
+    + '<span class="sf-vl">switch view</span>';
+  const vbs = [...mode.querySelectorAll('.sf-vb')];
   const setMode = f => { flat = f; root.classList.toggle('flat', f);
-    mode.setAttribute('aria-label', f ? 'Vista a sfera' : 'Vista piatta'); mode.title = f ? 'Sfera' : 'Piatta'; };
+    vbs.forEach(b => { const on = (b.dataset.v === 'flat') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
   setMode(false);
   mode.addEventListener('pointerdown', e => e.stopPropagation());
-  mode.addEventListener('click', e => { e.stopPropagation(); show(null, true); setMode(!flat); });
+  mode.addEventListener('wheel', e => e.stopPropagation());
+  vbs.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const f = b.dataset.v === 'flat'; if (f !== flat) { show(null, true); setMode(f); } }));
   root.appendChild(mode);
   let cards = [], P = [], N = 0, blurOf = [];
   let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0;
@@ -40,7 +49,7 @@
     root.style.setProperty('--b', B + 'px');
     const mn = root.querySelector('.sf-menu');                         // la barra delle categorie sta al centro della sfera
     if (mn) { mh = mn.offsetHeight; mt = cy - mh / 2; mn.style.top = mt + 'px'; }
-    mode.style.top = (mt - 34) + 'px';
+    mode.style.top = Math.max(76, cy - R * 1.18 - B / 2 - 44) + 'px';   // sopra la sfera di immagini
   };
   addEventListener('resize', size);
   const touch = matchMedia('(hover: none)').matches;

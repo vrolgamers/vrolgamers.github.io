@@ -84,13 +84,14 @@
 .sf-menu button { z-index: 2; }
 .sf-menu button.on { z-index: 1; }
 
-/* icona della vista sopra il menu: quadrato (porta alla vista piatta) <-> cerchio (torna alla sfera), con passaggio animato */
-.sf-mode { all: unset; position: absolute; z-index: 2300; left: 50%; translate: -50% 0; width: 22px; height: 22px; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
-.sf-mode svg { width: 16px; height: 16px; overflow: visible; }
-.sf-mode rect { fill: none; stroke: currentColor; stroke-width: 1.4; rx: 0; transform-origin: 50% 50%; transform-box: fill-box;
-  transition: rx .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.2, .8, .2, 1), fill .15s; }
-.sf.flat .sf-mode rect { rx: 7px; transform: rotate(90deg); }
-.sf-mode:hover { color: var(--acc); }
-.sf-mode:hover rect { fill: var(--acc); }
-.sf-mode:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+/* scelta della vista sopra la sfera: quadrato blu piatto (vista piatta) e sfera blu in 3D (vista a sfera); quella attiva è piena,
+   l'altra più chiara; accanto la scritta "switch view" */
+.sf-view { position: absolute; z-index: 2300; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 8px; background: var(--bg); }   /* fondo del colore della pagina: leggibile anche sopra le immagini della vista piatta */
+.sf-vb { all: unset; width: 24px; height: 24px; cursor: pointer; display: grid; place-items: center; opacity: .38; transition: opacity .2s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.sf-vb svg { width: 18px; height: 18px; overflow: visible; }
+.sf-vb rect { fill: var(--acc); }
+.sf-vb.on { opacity: 1; }
+.sf-vb:hover { opacity: 1; transform: scale(1.12); }
+.sf-vb:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.sf-vl { margin-left: 4px; font: 400 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .sf.flat { cursor: default; }
