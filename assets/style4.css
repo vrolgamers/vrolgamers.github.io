@@ -8,12 +8,12 @@
   --muted: #777;
 }
 body { font: 400 11px/1.4 var(--sans); letter-spacing: .01em; }
-h1, h2, h3, strong { font-weight: 500; }
+h1, h2, h3, strong { font-weight: 400; }
 
 /* Testata */
 .hd { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: baseline; gap: 22px; padding: 12px var(--pad); background: rgba(255,255,255,.94); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
 .hd a, .hd button { padding-block: 2px; }
-.hd .brand { font-weight: 600; margin-right: 8px; }
+.hd .brand { font-weight: 400; margin-right: 8px; }
 .hd a[aria-current], .hd a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .hd .sp { flex: 1; }
 .hd .langs { display: flex; gap: 6px; }
@@ -36,7 +36,7 @@ main { padding-top: 44px; }
 /* Pagina progetto personale */
 .pp { padding: 26px var(--pad) 0; }
 .pp .meta { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; text-transform: uppercase; font-size: 11px; }
-.pp h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 600; }
+.pp h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 400; }
 .pp .y { grid-column: 7 / span 2; }
 .pp .cr { grid-column: 9 / -1; color: var(--muted); text-transform: none; }
 .pp .stack { display: grid; gap: calc(var(--gap) * 1.4); margin-top: 28px; justify-items: start; }
@@ -48,7 +48,7 @@ main { padding-top: 44px; }
 
 /* Work */
 .work-head { padding-top: 26px; padding-bottom: 24px; }
-.work-head h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.work-head h1 { grid-column: 1 / span 6; font-size: 12px; font-weight: 400; text-transform: uppercase; }
 .work-head p { grid-column: 7 / span 5; color: var(--muted); }
 .table > li > a { padding-block: 7px; }
 .table .c3 { font-size: 1em; padding-top: 0; color: var(--muted); }
@@ -56,7 +56,7 @@ main { padding-top: 44px; }
 
 /* Pagine progetto (clienti), versione piccola */
 .phead { padding-top: 26px; padding-bottom: 20px; row-gap: 4px; font-size: 11px; }
-.phead h1 { font-size: 12px; font-weight: 600; margin: 40px 0 12px; line-height: 1.3; letter-spacing: .01em; text-transform: uppercase; }
+.phead h1 { font-size: 12px; font-weight: 400; margin: 40px 0 12px; line-height: 1.3; letter-spacing: .01em; text-transform: uppercase; }
 .phead .kind, .phead .field { text-transform: uppercase; }
 .statement { padding-block: 24px 40px; }
 .statement .big { font-size: 13px; line-height: 1.4; grid-column: 1 / span 6; }
@@ -64,13 +64,13 @@ main { padding-top: 44px; }
 .lead-image img { height: min(80vh, 800px); }
 .block { margin-bottom: 56px; }
 .block .rule { text-transform: uppercase; font-size: 10px; }
-.next strong { font-size: 12px; font-weight: 600; text-align: left; text-transform: uppercase; padding-block: 12px; }
+.next strong { font-size: 12px; font-weight: 400; text-align: left; text-transform: uppercase; padding-block: 12px; }
 .next { margin-top: 20px; }
 .pic { display: none; }
 
 /* Contatti */
 .ct { padding: 26px var(--pad) 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 12px; }
-.ct h1 { grid-column: 1 / -1; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 18px; }
+.ct h1 { grid-column: 1 / -1; font-size: 12px; font-weight: 400; text-transform: uppercase; margin-bottom: 18px; }
 .ct p, .ct ul { grid-column: 1 / span 5; }
 .ct .mail { grid-column: 1 / span 5; text-decoration: underline; text-underline-offset: .22em; }
 .ct .lab { color: var(--muted); text-transform: uppercase; font-size: 10px; margin-top: 14px; }

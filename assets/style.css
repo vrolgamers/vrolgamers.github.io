@@ -36,7 +36,7 @@ ol, ul { list-style: none; }
 .pic.small { font-size: .55em; vertical-align: .4em; }
 .pic.tag { border-width: 0 0 max(1px, .03em); border-radius: 0; font-size: .42em; vertical-align: .9em; }
 .pic.duo { border: 0; padding: 0; height: .78em; font-size: .85em; gap: 0; }
-.pic.duo b { font-weight: 500; border: max(1px, .018em) solid currentColor; display: grid; place-items: center; }
+.pic.duo b { font-weight: 400; border: max(1px, .018em) solid currentColor; display: grid; place-items: center; }
 .pic.duo > b { height: 100%; width: .9em; font-size: .5em; height: 1.56em; }
 .pic.duo > span { display: grid; grid-template-rows: 1fr 1fr; height: .78em; margin-left: -1px; }
 .pic.duo > span b { font-family: var(--sans); font-size: .26em; min-width: 2.4em; line-height: 1; }
