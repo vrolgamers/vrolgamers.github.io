@@ -280,7 +280,7 @@
     };
     btn.addEventListener('click', () => setTh(document.documentElement.dataset.theme === 'dark' ? 'day' : 'dark'));
     setTh(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'day');
-    add('tl', '<b>Digital creative ideas</b>');
+    add('tl', '<b>Digital design studio</b>');
     const tc = add('tr', 'UTC <b>00:00:00</b>');
     const av = document.querySelector('.fd .av');
     add('br', `<span class="dot"></span>${av ? av.innerHTML : 'Available'}`);
@@ -347,7 +347,7 @@
      Tra due pagine interne resta la tendina qui sotto. ---- */
   if (!reduce) {
     const hd = document.querySelector('.hd'), home = document.body.classList.contains('is-home'), de = document.documentElement;
-    addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); hd.style.transition = hd.style.transform = ''; } });
+    addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); hd.style.transition = hd.style.transform = hd.style.top = ''; } });
     if (hd) document.addEventListener('click', e => {
       const a = e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -370,12 +370,13 @@
       }
       if (home === toHome) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      const r = hd.getBoundingClientRect(), base = getComputedStyle(hd).transform, b0 = base === 'none' ? '' : base + ' ';
+      const r = hd.getBoundingClientRect(), t0 = parseFloat(getComputedStyle(hd).top) || 0;
       const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : -r.top;   // nella home il menu sta a metà altezza
-      hd.style.transition = 'none'; hd.style.transform = base; hd.offsetWidth;
+      // si sposta cambiando "top", non con transform: con transform il browser lo disegna come livello a parte e il testo sembra in grassetto
+      hd.style.transition = 'none'; hd.style.top = t0 + 'px'; hd.offsetWidth;
       de.classList.add('hd-slide');
-      hd.style.transition = 'transform .85s cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s';
-      hd.style.transform = `${b0}translateY(${dy.toFixed(1)}px)`;
+      hd.style.transition = 'top .85s cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s';
+      hd.style.top = (t0 + dy).toFixed(1) + 'px';
       try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
       document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms: 850 } }));   // home.js: l'anteprima di Work sale insieme al menu
       setTimeout(() => { location.href = a.href; }, 900);

@@ -190,8 +190,12 @@
     token++; cur = null; st.on = false; lx = null; metas.forEach(m => m.classList.remove('on'));
     stage.classList.remove('live'); wv.classList.remove('on'); wv.replaceChildren();
   };
+  // all'arrivo in Work in alto c'è solo il video: l'anteprima di un progetto si apre (e si scarica) solo dopo che il mouse si muove sopra una riga,
+  // non perché il puntatore è rimasto fermo lì sotto durante il caricamento o la transizione
+  const t0 = performance.now(); let armed = false;
   document.querySelectorAll('.table a[data-wpv]').forEach((a, n) => {
     a.addEventListener('mouseenter', e => {
+      if (!armed) return;
       if (cur === a) return;
       metas.forEach((m, k) => m.classList.toggle('on', k === n));     // a sinistra: titolo, cliente, anno e logo del progetto
       cur = a; const my = ++token;
@@ -209,22 +213,27 @@
   });
   table.addEventListener('mouseleave', clear);
   document.querySelectorAll('.table .wd').forEach(d => d.addEventListener('mouseenter', clear));   // dentro una tendina aperta niente anteprima
-  // immagini di anteprima scaricate in anticipo, a pagina caricata
-  const warm = () => document.querySelectorAll('.table a[data-wpv]').forEach(a => { if (a.dataset.wpv) new Image().src = a.dataset.wpv; });
-  if (document.readyState === 'complete') setTimeout(warm, 300); else addEventListener('load', () => setTimeout(warm, 300));
+  table.addEventListener('mousemove', function arm(e) {                // primo movimento vero (dopo l'entrata della pagina): da qui le anteprime funzionano
+    if (armed || performance.now() - t0 < 1200) return;
+    armed = true;
+    const a = e.target.closest && e.target.closest('.table a[data-wpv]');
+    if (a) a.dispatchEvent(new MouseEvent('mouseenter', { clientX: e.clientX, clientY: e.clientY }));
+  });
   addEventListener('scroll', () => { if (cur) { const a = cur; cur = null; a.dispatchEvent(new MouseEvent('mouseenter')); } }, { passive: true });
 })();
 
 /* Work: misure del riquadro salvate per questa finestra (la home le usa per far arrivare l'anteprima nel posto esatto);
-   arrivando dalla home con l'anteprima, il montaggio riprende dal punto in cui era */
+   il montaggio parte sempre dall'inizio */
 (() => {
   if (!document.body.classList.contains('is-work')) return;
   const box = document.querySelector('.wbox'), v = document.querySelector('.wmont');
   if (!box) return;
   const save = () => { if (scrollY > 2) return; const r = box.getBoundingClientRect();
-    try { localStorage.setItem('wbox:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
+    try { localStorage.setItem('wbox2:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
   save(); addEventListener('load', save); addEventListener('resize', save);
-  let t = null; try { t = sessionStorage.getItem('wpre-t'); sessionStorage.removeItem('wpre-t'); } catch (e) {}
-  if (t !== null && v) { const go = () => { try { v.currentTime = Math.min((v.duration || 1e9) - .1, +t + .95); } catch (e) {} v.play().catch(() => {}); };
-    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true }); }
+  let from = null; try { const j = JSON.parse(sessionStorage.getItem('wpre-t')); if (j && typeof j.t === 'number' && Date.now() - j.at < 8000) from = { t: j.t, at: j.at }; } catch (e) {}
+  try { sessionStorage.removeItem('wpre-t'); } catch (e) {}
+  if (v) { const z = () => { try { const d = v.duration || 0;                       // dalla home: riprende dal punto in cui era l'anteprima; altrimenti dall'inizio
+      v.currentTime = from && d ? (from.t + (Date.now() - from.at) / 1000) % d : 0; } catch (e) {} v.play().catch(() => {}); };
+    if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true }); }
 })();

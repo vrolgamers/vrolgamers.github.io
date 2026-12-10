@@ -27,8 +27,23 @@
     + '<circle cx="10" cy="10" r="10" fill="url(#sfg)"/><ellipse cx="6.8" cy="5.8" rx="2.8" ry="1.8" fill="#fff" opacity=".55"/></svg></button>'
     + '<i class="sf-va r" aria-hidden="true">←</i>';                     // riga: → quadrato · switch view · sfera ←
   const vbs = [...mode.querySelectorAll('.sf-vb')];
+  /* foto in alta risoluzione nella vista piatta: i riquadri lì sono più grandi, le miniature leggere (220 px) restano per la sfera.
+     Si scaricano a poche per volta solo dei lavori della categoria aperta; tornando alla sfera si rimettono quelle leggere. */
+  const hiQ = []; let hiBusy = 0;
+  const hiPump = () => {
+    while (hiBusy < 4 && hiQ.length) {
+      const c = hiQ.shift(), im = c.querySelector('img'), hi = c.dataset.hi;
+      if (!flat || !im || !hi || c._hi || !cards.includes(c)) continue;
+      hiBusy++; const t = new Image(); t.decoding = 'async';
+      t.onload = t.onerror = () => { hiBusy--; if (t.naturalWidth && flat && cards.includes(c) && !c._hi) { c._lo = im.getAttribute('src'); im.src = hi; c._hi = true; } hiPump(); };
+      t.src = hi;
+    }
+  };
+  const hiUp = () => { hiQ.length = 0; cards.forEach(c => { if (!c._hi && c.dataset.hi) hiQ.push(c); }); hiPump(); };
+  const hiDown = keep => all.forEach(c => { if (c._hi && !(keep && keep(c))) { const im = c.querySelector('img'); if (im && c._lo) im.setAttribute('src', c._lo); c._hi = false; } });
   const setMode = f => { flat = f; root.classList.toggle('flat', f);
-    vbs.forEach(b => { const on = (b.dataset.v === 'flat') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+    vbs.forEach(b => { const on = (b.dataset.v === 'flat') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (f) hiUp(); else setTimeout(() => { if (!flat) hiDown(); }, 1500); };
   setMode(false);
   mode.addEventListener('pointerdown', e => e.stopPropagation());
   mode.addEventListener('wheel', e => e.stopPropagation());
@@ -43,6 +58,7 @@
   root.addEventListener('pointermove', e => { const m = inMenu(e.clientX, e.clientY);
     root.classList.toggle('mz', m); root.classList.toggle('mzb', m && !!btnAt(e.clientX, e.clientY)); });
   const size = () => {
+    all.forEach(c => { c._ow = 0; c._oh = 0; });                        // misure dei riquadri da rileggere
     W = root.clientWidth; H = root.clientHeight; cx = W / 2; cy = H / 2;   // sfera e menu centrati all'altezza del menu della home
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     R = Math.min(W * .38, H * .32) * f; D = Math.min(W * .38, H * .32) * 2.8;
@@ -89,6 +105,7 @@
     btns.forEach(b => b.classList.toggle('on', b.dataset.g === g));
     cur = btns.findIndex(b => b.dataset.g === g); menuLayout(first);
     cards = all.filter(c => c.dataset.g === g); N = cards.length;
+    hiDown(c => c.dataset.g === g); if (flat) hiUp();                  // vista piatta: foto alte della nuova categoria; le altre tornano leggere
     all.forEach(c => {
       const on = c.dataset.g === g; c.hidden = !on;
       const v = c.querySelector('video');
@@ -124,6 +141,7 @@
       b.classList.toggle('nb', Math.abs(r) === 1);
       b.tabIndex = Math.abs(r) <= 1 ? 0 : -1;
       b.style.setProperty('--fd', r === 0 ? '0ms' : r === -1 ? '110ms' : '200ms');   // lampeggio d'entrata sfalsato
+      b._x = x; b._w = w; b._h = b.offsetHeight;                           // per l'inversione: dove sta la scritta
       if (r === -1) bandL = x; if (r === 1) bandR = x + w;
     });
     if (n < 3) { bandL = -wa / 2; bandR = wa / 2; }
@@ -228,6 +246,11 @@
   const SZ = { S: .7, M: 1, L: 1.5, XL: 2.1 }; let dims = {};
   fetch('atelier_dimensioni.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { dims = j || {}; flKey = ''; }).catch(() => {});
   let flKey = '', flRes = { k: 1, p: [], s: [] };
+  let cY = null, cFrom = 0, cTo = 0, cT0 = 0;                           // altezza del tasto della vista, in movimento
+  // cubic-bezier(.65, 0, .3, 1): dato il tempo x (0..1) trova il punto della curva e ne restituisce l'avanzamento y
+  const bez = x => { if (x <= 0) return 0; if (x >= 1) return 1;
+    const X = t => 3 * .65 * (1 - t) ** 2 * t + 3 * .3 * (1 - t) * t * t + t ** 3, Y = t => 3 * (1 - t) * t * t + t ** 3;
+    let lo = 0, hi = 1, t = x; for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (X(t) < x) lo = t; else hi = t; } return Y(t); };
   const ctrlBottom = () => { const h = mode.offsetHeight || 40; return Math.max(70, cy - R * 1.18 - B / 2 - h - 14) + h; };   // fondo del tasto "switch view"
   function flatLayout() {
     const key = [N, W, H, B, bandL.toFixed(0), bandR.toFixed(0), cards[0] && cards[0].dataset.g].join();
@@ -283,9 +306,18 @@
     // disposizione piatta: girasole in una corona tra il menu e un cerchio esterno; riquadri ridotti perché non si sovrappongano
     const FL = fmT > 0 || flat ? flatLayout() : null, kf = FL ? FL.k : 1;
     const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2, sh = FL ? FL.sh : 0;
-    { const tp = (ctrlBottom() - (mode.offsetHeight || 40)).toFixed(1) + 'px'; if (mode.style.top !== tp) mode.style.top = tp; }   // tasto della vista: sempre sopra
+    { // tasto della vista: sempre sopra la sfera; quando la sfera cambia misura (altra categoria) scorre alla nuova altezza
+      // con una curva di Bézier (ease-in-out, .65 0 .3 1) in 0,8 s, invece di saltare
+      const tg = ctrlBottom() - (mode.offsetHeight || 40), tn = performance.now();
+      if (cY === null) { cY = cFrom = cTo = tg; cT0 = tn - 1e4; }
+      else if (Math.abs(tg - cTo) > .5) { cFrom = cY; cTo = tg; cT0 = tn; }
+      const q = Math.min(1, (tn - cT0) / 800);
+      cY = cFrom + (cTo - cFrom) * bez(q);
+      const tp = cY.toFixed(1) + 'px'; if (mode.style.top !== tp) mode.style.top = tp; }
     { const mn = root.querySelector('.sf-menu'); if (mn) { mt = cy - mh / 2 + sh * me; const t = mt.toFixed(1) + 'px'; if (mn.style.top !== t) mn.style.top = t; } }   // in 2D il menu scende con le immagini          // calcolata solo quando serve   // cambio di categoria: la sfera si chiude girando (-1..1)
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2 - pv * .9)), M), Ri = R * (.35 + .65 * ie) * (1 - .35 * pa);
+    // vicine: quanta immagine passa dietro la scritta (0 sul fondo grigio, 1 coperta) -> la scritta va dal grigio al bianco, senza fusione
+    const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: mt, y1: mt + (b._h || 19), cov: 0 }));
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
       const x1 = V[0] * x0 + V[1] * y0 + V[2] * z0, y2 = V[3] * x0 + V[4] * y0 + V[5] * z0, z2 = V[6] * x0 + V[7] * y0 + V[8] * z0;
@@ -303,13 +335,24 @@
       const bl = on ? 0 : Math.round(((1 - e) * Math.pow(1 - t, 2) * 3.2 + (1 - ce) * 10) * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px), più forte mentre compare
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
       const op = .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
-      c.style.opacity = on ? 1 : (((1 - e) * op + e) * ce * (1 - .9 * pa)).toFixed(3);
+      const opv = on ? 1 : ((1 - e) * op + e) * ce * (1 - .9 * pa);
+      c.style.opacity = opv.toFixed(3);
+      if (labs.length && opv > .25) {
+        const X = sx + (fx - sx) * e, Y = sy + (fy - sy) * e - lift;
+        const hw = (c._ow || (c._ow = c.offsetWidth)) * k / 2, hh = (c._oh || (c._oh = c.offsetHeight)) * k / 2;
+        for (const L of labs) {
+          const ox = Math.min(L.x1, X + hw) - Math.max(L.x0, X - hw), oy = Math.min(L.y1, Y + hh) - Math.max(L.y0, Y - hh);
+          if (ox > 0 && oy > 0) L.cov = Math.max(L.cov, ox * oy / ((L.x1 - L.x0) * (L.y1 - L.y0)) * Math.min(1, opv * 1.3));
+        }
+      }
       c.classList.toggle('far', e < .5 && t < .32);                               // quelli in fondo non si possono prendere
       // miniature video: girano solo sulla metà davanti (meno lavoro per GPU e memoria); dietro restano ferme sull'ultimo fotogramma
       const v = c._v === undefined ? (c._v = c.querySelector('video')) : c._v;
       if (v) { const want = fmT > .5 || (c._pl ? t > .4 : t > .5);
         if (want !== !!c._pl) { c._pl = want; if (want) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); } }
     }
+    for (const L of labs) { const v = Math.min(1, L.cov * 1.6).toFixed(2); if (L.b._iv !== v) { L.b._iv = v; L.b.style.setProperty('--iv', v); } }
+    btns.forEach(b => { if (!b.classList.contains('inv') && b._iv !== '0') { b._iv = '0'; b.style.setProperty('--iv', '0'); } });
     requestAnimationFrame(frame);
   }
   pick(decodeURIComponent(location.hash.slice(1)) || 'personal', true);

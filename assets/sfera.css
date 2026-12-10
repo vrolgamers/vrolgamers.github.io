@@ -85,8 +85,10 @@
 .sf-menu button.on { z-index: 2201; }
 /* vicine (es. Personal e Flyers accanto a SanLevigo): scritta bianca in "differenza", così il colore si inverte quando un'immagine le passa sotto;
    sullo sfondo grigio della pagina risulta scura come prima */
-.sf-menu button.nb.inv { color: #fff; mix-blend-mode: difference; opacity: .85; }
-.sf-menu button.nb.inv:hover { opacity: 1; }
+/* niente fusione in "differenza" (Chrome disegnava il testo più spesso, come in grassetto): sfera.js misura quanta immagine
+   passa dietro la scritta (--iv, 0..1) e la scritta va dal grigio del fondo al bianco */
+.sf-menu button.nb.inv { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 100%), var(--ink)); opacity: calc(.5 + .4 * var(--iv, 0)); transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .25s, color .25s; }
+.sf-menu button.nb.inv:hover { opacity: calc(.75 + .25 * var(--iv, 0)); }
 
 /* scelta della vista sopra la sfera: quadrato blu piatto (vista piatta) e sfera blu in 3D (vista a sfera); quella attiva è piena,
    l'altra più chiara; accanto la scritta "switch view" */

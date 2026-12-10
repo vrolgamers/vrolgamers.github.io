@@ -267,7 +267,7 @@
   }, { passive: true });
 })();
 
-/* HOME, hover su Work: in basso compare l'anteprima del montaggio, larga quanto lo schermo e alta come il riquadro nella pagina Work.
+/* HOME, hover su Work: al centro dello schermo compare l'anteprima del montaggio, larga quanto lo schermo e alta come il riquadro nella pagina Work.
    Cliccando su Work il menu sale in cima (fx.js) e l'anteprima sale con lui fino al posto esatto che ha nella pagina Work;
    lì la pagina completa la transizione facendo entrare il resto (lang.js + work.js, html.w-from-home). */
 (() => {
@@ -283,26 +283,53 @@
   // misure: quelle salvate dalla pagina Work per questa finestra (work.js); se mancano, le stesse regole del CSS di Work
   const geo = () => {
     const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
-    let t = null; try { t = JSON.parse(localStorage.getItem('wbox:' + W + 'x' + H)); } catch (e) {}
+    let t = null; try { t = JSON.parse(localStorage.getItem('wbox2:' + W + 'x' + H)); } catch (e) {}
     if (SB === null) SB = sbw();
-    const h = t ? t.h : W > 800 ? Math.min(H * .42, (W - 2 * pad) * .62 * 9 / 16) : (W - 2 * pad - SB) * 9 / 16;
+    const h = t ? t.h : W > 800 ? Math.min(H * .58, (W - 2 * pad) * .5) : (W - 2 * pad - SB) * 9 / 16;
     return { pad, h, W, H, to: t || { x: pad, y: 114, w: W - 2 * pad - SB, h } };
   };
-  const place = () => { if (box.classList.contains('go')) return; const g = geo();
-    Object.assign(box.style, { left: g.pad + 'px', width: (g.W - 2 * g.pad) + 'px', height: g.h + 'px', top: (g.H - g.pad - g.h) + 'px' }); };
+  const place = () => { if (box.classList.contains('go')) return;
+    Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo
   place(); addEventListener('resize', place);
   let tOff = 0;
-  const on = () => { clearTimeout(tOff); load(); place(); box.classList.add('on'); v.play().catch(() => {}); };
+  const on = () => { clearTimeout(tOff); load(); place(); if (!box.classList.contains('on') && !box.classList.contains('go')) { try { v.currentTime = 0; } catch (e) {} }   // il montaggio parte sempre dall'inizio
+    box.classList.add('on'); v.play().catch(() => {}); };
   const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); clearTimeout(tOff); tOff = setTimeout(() => { if (!box.classList.contains('on')) v.pause(); }, 450); };
   dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
   dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
   addEventListener('mousemove', function nearV(e) { if (Math.abs(e.clientY - innerHeight / 2) < 220) { load(); removeEventListener('mousemove', nearV); } }, { passive: true });
+  /* testi che invertono: dove il video passa dietro un testo (menu centrale e angoli) questo diventa bianco; la parte coperta dipende dal
+     riquadro del video in quel momento (posizione, dimensione e apertura clip-path), calcolata a ogni fotogramma finché serve */
+  const txt = [...document.querySelectorAll('.hd > a, .hd > .dd > a, .hd .langs button, .hud')]; txt.forEach(e => e.classList.add('ivx'));
+  const vis = () => {
+    if (!box.classList.contains('on') && !box.classList.contains('go')) return null;
+    const r = box.getBoundingClientRect(); let t = 0, b = 0, l = 0, rr = 0;
+    const cp = getComputedStyle(box).clipPath, m = /inset\(([^)]*)\)/.exec(cp || '');
+    if (m) { const u = m[1].trim().split(/\s+/).map((x, i) => parseFloat(x) / (/%/.test(x) ? 100 : 1) * (/%/.test(x) ? (i % 2 ? r.width : r.height) : 1) || 0);
+      t = u[0]; rr = u.length > 1 ? u[1] : u[0]; b = u.length > 2 ? u[2] : u[0]; l = u.length > 3 ? u[3] : rr; }
+    return { l: r.left + l, t: r.top + t, r: r.right - rr, b: r.bottom - b };
+  };
+  let ivRun = false;
+  const ivTick = () => {
+    const V = vis(); let any = false;
+    for (const e of txt) {
+      let c = 0;
+      if (V) { const q = e.getBoundingClientRect(), w = Math.min(q.right, V.r) - Math.max(q.left, V.l), h = Math.min(q.bottom, V.b) - Math.max(q.top, V.t);
+        if (w > 0 && h > 0 && q.width * q.height > 0) c = Math.min(1, (w * h) / (q.width * q.height) * 1.6); }
+      const p = +(e._iv || 0), n = p + (c - p) * (c > p ? .5 : .3);
+      e._iv = n < .01 ? 0 : n; e.style.setProperty('--iv', e._iv.toFixed(3)); if (e._iv) any = true;
+    }
+    if (V || any) requestAnimationFrame(ivTick); else ivRun = false;
+  };
+  const ivStart = () => { if (!ivRun) { ivRun = true; requestAnimationFrame(ivTick); } };
+  new MutationObserver(ivStart).observe(box, { attributes: true, attributeFilter: ['class'] });
+  ivStart();
   // clic su Work: l'anteprima sale col menu fino al suo posto nella pagina Work
   document.addEventListener('hd-slide', e => {
     if (!/\/work\.html$/.test(e.detail.to)) return;
     on(); const g = geo(), r = box.getBoundingClientRect();
     box.classList.add('go');
-    try { sessionStorage.setItem('wpre-t', String(v.currentTime || 0)); } catch (err) {}
+    try { sessionStorage.setItem('wpre-t', JSON.stringify({ t: v.currentTime || 0, at: Date.now() })); } catch (err) {}   // il video di Work riprende da qui, senza ripartire da capo
     box.animate([{ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' },
                  { left: g.to.x + 'px', top: g.to.y + 'px', width: g.to.w + 'px', height: g.to.h + 'px' }],
                 { duration: e.detail.ms || 850, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'forwards' });
