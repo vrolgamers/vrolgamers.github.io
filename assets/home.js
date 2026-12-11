@@ -283,10 +283,10 @@
   // misure: quelle salvate dalla pagina Work per questa finestra (work.js); se mancano, le stesse regole del CSS di Work
   const geo = () => {
     const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
-    let t = null; try { t = JSON.parse(localStorage.getItem('wbox2:' + W + 'x' + H)); } catch (e) {}
+    let t = null; try { t = JSON.parse(localStorage.getItem('wbox4:' + W + 'x' + H)); } catch (e) {}
     if (SB === null) SB = sbw();
-    const h = t ? t.h : W > 800 ? Math.min(H * .58, (W - 2 * pad) * .5) : (W - 2 * pad - SB) * 9 / 16;
-    return { pad, h, W, H, to: t || { x: pad, y: 114, w: W - 2 * pad - SB, h } };
+    const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - SB) * .5) : (W - 2 * pad - SB) * 9 / 16;
+    return { pad, h, W, H, to: t || { x: 0, y: (document.querySelector('.hd') || {}).offsetHeight || 42, w: W - SB, h } };
   };
   const place = () => { if (box.classList.contains('go')) return;
     Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo
@@ -330,9 +330,15 @@
     on(); const g = geo(), r = box.getBoundingClientRect();
     box.classList.add('go');
     try { sessionStorage.setItem('wpre-t', JSON.stringify({ t: v.currentTime || 0, at: Date.now() })); } catch (err) {}   // il video di Work riprende da qui, senza ripartire da capo
-    box.animate([{ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' },
-                 { left: g.to.x + 'px', top: g.to.y + 'px', width: g.to.w + 'px', height: g.to.h + 'px' }],
-                { duration: e.detail.ms || 850, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'forwards' });
+    // Solo trasformazioni "leggere" (nessun ricalcolo del layout a ogni fotogramma): il riquadro resta a tutto schermo e si chiude con clip-path,
+    // mentre il video si sposta e si riduce in modo uniforme (stessa inquadratura "cover" che avrà nella pagina Work, quindi nessuno scatto all'arrivo).
+    const W = innerWidth, H = innerHeight, vw = v.videoWidth || 2560, vh = v.videoHeight || 1440, to = g.to;
+    const s0 = Math.max(W / vw, H / vh), s1 = Math.max(to.w / vw, to.h / vh), k = s1 / s0;
+    const dx = (to.x + to.w / 2) - W / 2, dy = (to.y + to.h / 2) - H / 2, opt = { duration: e.detail.ms || 850, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'forwards' };
+    Object.assign(box.style, { left: '0px', top: '0px', width: W + 'px', height: H + 'px' });
+    v.style.willChange = 'transform'; box.style.willChange = 'clip-path';
+    box.animate([{ clipPath: getComputedStyle(box).clipPath }, { clipPath: 'inset(' + to.y + 'px ' + (W - to.x - to.w) + 'px ' + (H - to.y - to.h) + 'px ' + to.x + 'px)' }], opt);
+    v.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], opt);
   });
-  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); place(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); place(); } });
 })();

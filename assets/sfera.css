@@ -119,9 +119,9 @@
 .sf-va.l { margin-right: 8px; } .sf-va.r { margin-left: 8px; }
 .sf-view:has(.sf-vb[data-v="flat"]:hover) .sf-va.l { transform: translateX(3px); color: var(--acc); opacity: 1; }
 .sf-view:has(.sf-vb[data-v="sphere"]:hover) .sf-va.r { transform: translateX(-3px); color: var(--acc); opacity: 1; }
-/* hover sui simboli: il quadrato ruota di un quarto di giro, la sfera si gonfia e il suo riflesso scorre come se girasse */
+/* hover sui simboli: sia il quadrato sia la sfera fanno solo un leggero zoom; il riflesso della sfera scorre come se girasse */
 .sf-vb { transition: opacity .2s, transform .45s cubic-bezier(.2, .8, .2, 1); }
-.sf-vb[data-v="flat"]:hover { transform: rotate(90deg) scale(.86); }
+.sf-vb[data-v="flat"]:hover { transform: scale(1.12); }
 .sf-vb[data-v="sphere"]:hover { transform: scale(1.12); }
 .sf-vb ellipse { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .sf-vb[data-v="sphere"]:hover ellipse { transform: translate(5px, 1.5px); }

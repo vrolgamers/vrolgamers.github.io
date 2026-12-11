@@ -228,8 +228,10 @@
   if (!document.body.classList.contains('is-work')) return;
   const box = document.querySelector('.wbox'), v = document.querySelector('.wmont');
   if (!box) return;
+  const hh = () => { const h = document.querySelector('.hd'); if (h) document.documentElement.style.setProperty('--hdh', h.offsetHeight + 'px'); };
+  hh(); addEventListener('resize', hh); addEventListener('load', hh);
   const save = () => { if (scrollY > 2) return; const r = box.getBoundingClientRect();
-    try { localStorage.setItem('wbox2:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
+    try { localStorage.setItem('wbox4:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
   save(); addEventListener('load', save); addEventListener('resize', save);
   let from = null; try { const j = JSON.parse(sessionStorage.getItem('wpre-t')); if (j && typeof j.t === 'number' && Date.now() - j.at < 8000) from = { t: j.t, at: j.at }; } catch (e) {}
   try { sessionStorage.removeItem('wpre-t'); } catch (e) {}

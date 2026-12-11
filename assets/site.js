@@ -181,3 +181,24 @@ addEventListener('keydown', e => {
   }
 });
 
+
+/* Precaricamento a pagina ferma (non su telefono, connessione lenta o risparmio dati):
+   pagine principali, video del montaggio, miniature leggere di Atelier. Le anteprime dei singoli lavori no: restano all'hover. */
+(function () {
+  const c = navigator.connection || {};
+  if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '') || innerWidth < 800 || matchMedia('(pointer: coarse)').matches) return;
+  const run = () => {
+    const here = location.pathname.split('/').pop() || 'index.html', jobs = [];
+    ['work.html', 'personal.html', 'contact.html', 'index.html'].forEach(p => { if (p !== here) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p; l.as = 'document'; document.head.appendChild(l); } });
+    const v = document.querySelector('video[data-src*="work_montage"], video[src*="work_montage"]');
+    const vu = v && (v.getAttribute('data-src') || v.getAttribute('src'));
+    if (vu && here !== 'work.html') jobs.push(() => fetch(vu).then(r => r.blob()));       // il montaggio resta in cache per la transizione Home → Work
+    if (here !== 'personal.html') jobs.push(() => fetch('personal.html').then(r => r.text()).then(t => {
+      const u = [...t.matchAll(/<img src="(sft\/[^"]+)"/g)].map(m => m[1]);
+      return u.reduce((p, s) => p.then(() => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = s; })), Promise.resolve());
+    }));
+    jobs.reduce((p, j) => p.then(() => j().catch(() => {})), Promise.resolve());
+  };
+  const go = () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(run, { timeout: 4000 });
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+})();

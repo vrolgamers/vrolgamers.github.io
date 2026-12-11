@@ -473,7 +473,8 @@ body.is-atelier .fd { display: none; }
 .an-wire .grp.fly path { stroke: var(--acc); stroke-width: 1.6; stroke-dasharray: none; }
 
 /* Work: barra delle anteprime in alto, sopra "Selected work"; a riposo nel riquadro gira il montaggio dei lavori */
-body.is-work .wstage { margin-top: 70px; }
+body.is-work main { padding-top: 0; }
+body.is-work .wstage { margin: var(--hdh, 42px) 0 0; }   /* il video parte dalla linea sotto il menu e va da bordo a bordo */
 body.is-work .wsym { margin-top: 10px; }
 body.is-work .work-head { padding-top: 18px; }
 .wbox .wmont { position: absolute; inset: 0; z-index: 0; pointer-events: none; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .4s var(--ease); }
@@ -481,7 +482,7 @@ body.is-work .work-head { padding-top: 18px; }
 /* riquadro a tutta larghezza della griglia; i dati del progetto entrano da sinistra come un pannello sopra l'immagine */
 @media (min-width: 801px) {
   body.is-work .wstage { display: block; position: relative; }
-  body.is-work .wbox { width: 100%; aspect-ratio: auto; height: min(58vh, calc((100vw - 2 * var(--pad)) * .5)); }   /* il riquadro del montaggio in alto è alto più della vecchia anteprima 16:9 */
+  body.is-work .wbox { width: 100%; aspect-ratio: auto; height: min(50vh, calc((100vw - 2 * var(--pad)) * .5)); }   /* il riquadro del montaggio in alto è alto più della vecchia anteprima 16:9 */
   body.is-work .wmeta { position: absolute; z-index: 4; left: 0; top: 0; bottom: 0; width: min(34%, 440px); padding: 18px 22px; background: var(--bg);
     clip-path: inset(0 100% 0 0); transition: clip-path .45s var(--ease); pointer-events: none; }
   body.is-work .wstage.live .wmeta { clip-path: inset(0 0 0 0); }
