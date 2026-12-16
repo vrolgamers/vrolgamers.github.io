@@ -186,7 +186,7 @@
     document.documentElement.classList.remove('th-on', 'th-touch');
   };
   // tenendo il tasto: modalità completa (anche le tendine come su desktop); toccando ovunque sulla home: stelle e hover sotto il dito
-  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
+  b.addEventListener('touchstart', e => { document.dispatchEvent(new Event('wpre-prime')); e.preventDefault(); e.stopPropagation(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
   document.addEventListener('touchstart', e => { if (on || e.touches.length > 1) return; on = true; inList = !!(e.target.closest && e.target.closest('.ddl')); document.documentElement.classList.add('th-touch'); update(e.touches[0]); }, { passive: true });
   let inList = false;
   let pend = null, rq = 0;                                         // al massimo un aggiornamento per fotogramma (i telefoni mandano fino a 120 tocchi/s)
@@ -292,6 +292,7 @@
     Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo
   place(); addEventListener('resize', place);
   let tOff = 0;
+  document.addEventListener('wpre-prime', () => { load(); v.muted = true; const p = v.play(); if (p && p.then) p.then(() => { if (!box.classList.contains('on')) v.pause(); }).catch(() => {}); });   // telefono: un tocco abilita il play
   const on = () => { clearTimeout(tOff); load(); place(); if (!box.classList.contains('on') && !box.classList.contains('go')) { try { v.currentTime = 0; } catch (e) {} }   // il montaggio parte sempre dall'inizio
     box.classList.add('on'); v.play().catch(() => {}); };
   const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); clearTimeout(tOff); tOff = setTimeout(() => { if (!box.classList.contains('on')) v.pause(); }, 450); };

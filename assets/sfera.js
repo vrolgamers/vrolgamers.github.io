@@ -62,7 +62,7 @@
     W = root.clientWidth; H = root.clientHeight; cx = W / 2; cy = H / 2;   // sfera e menu centrati all'altezza del menu della home
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     R = Math.min(W * .38, H * .32) * f; D = Math.min(W * .38, H * .32) * 2.8;
-    B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55));   // riquadri più piccoli (~70% di prima)
+    B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55)) * (matchMedia('(hover: none)').matches ? .7 : 1);   // telefono: riquadri più piccoli   // riquadri più piccoli (~70% di prima)
     root.style.setProperty('--b', B + 'px');
     const mn = root.querySelector('.sf-menu');                         // la barra delle categorie sta al centro della sfera
     if (mn) { mh = mn.offsetHeight; mt = cy - mh / 2; mn.style.top = mt + 'px'; }
@@ -202,8 +202,8 @@
   const fill = c => {
     const ar = (+c.dataset.w || 1) / (+c.dataset.h || 1);
     // grande: tutto lo spazio tra il menu in alto e i dettagli in basso
-    let h = Math.min(H - 250, 1000), w = h * ar;
-    const mw = W * (W < 720 ? .92 : .74);
+    let h = Math.min(H - 250, 1000) * (touch ? .72 : 1), w = h * ar;   // telefono: anteprima più piccola
+    const mw = W * (W < 720 ? .66 : .74);
     if (w > mw) { w = mw; h = w / ar; }
     big.style.width = w + 'px'; big.style.height = h + 'px';
     root.style.setProperty('--bw', w + 'px'); root.style.setProperty('--bh', h + 'px');   // titolo e dettagli sotto il bordo dell'anteprima
@@ -332,7 +332,7 @@
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       c.style.zIndex = on ? 2000 : e > .5 ? 1000 + i : Math.round(t * 1000);
-      const bl = on ? 0 : Math.round(((1 - e) * Math.pow(1 - t, 2) * 3.2 + (1 - ce) * 10) * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px), più forte mentre compare
+      const bl = on || touch ? 0 : Math.round(((1 - e) * Math.pow(1 - t, 2) * 3.2 + (1 - ce) * 10) * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px), più forte mentre compare
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
       const op = .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
       const opv = on ? 1 : ((1 - e) * op + e) * ce * (1 - .9 * pa);
@@ -348,7 +348,7 @@
       c.classList.toggle('far', e < .5 && t < .32);                               // quelli in fondo non si possono prendere
       // miniature video: girano solo sulla metà davanti (meno lavoro per GPU e memoria); dietro restano ferme sull'ultimo fotogramma
       const v = c._v === undefined ? (c._v = c.querySelector('video')) : c._v;
-      if (v) { const want = fmT > .5 || (c._pl ? t > .4 : t > .5);
+      if (v) { const want = !touch && (fmT > .5 || (c._pl ? t > .4 : t > .5));
         if (want !== !!c._pl) { c._pl = want; if (want) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); } }
     }
     for (const L of labs) { const v = Math.min(1, L.cov * 1.6).toFixed(2); if (L.b._iv !== v) { L.b._iv = v; L.b.style.setProperty('--iv', v); } }

@@ -619,3 +619,19 @@ body.is-home .ivx:not(:hover) { color: color-mix(in srgb, #fff calc(var(--iv, 0)
 body.is-home .hud.ivx { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 100%), var(--muted)) !important; }
 body.is-home .hud.ivx b { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 100%), var(--ink)); }
 body.is-home .hd .ivx sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 80%), var(--muted)); }
+
+/* ---------- TELEFONO (solo hover: none) ----------
+   Home: all'apertura si vede solo "tap and hold"; il menu centrale (e gli angoli) compaiono tenendo premuto.
+   Effetti alleggeriti: niente filtro "goo", niente sfocature animate sul menu. */
+@media (hover: none) {
+  body.is-home .hd, body.is-home .hud, body.is-home .dgrow { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+  html.th-on body.is-home .hd, html.th-on body.is-home .hud, html.th-on body.is-home .dgrow,
+  html.hd-slide body.is-home .hd { opacity: 1; }
+  html.th-on body.is-home .hd, html.th-on body.is-home .hud { pointer-events: auto; }
+  .goo { display: none !important; }
+  .hd a, .hd .dd > a, .ddl li { filter: none !important; }
+  body.is-home .hd a::before, body.is-home .hd .dd > a::before { transition-duration: .15s; }
+}
+
+/* Work: la riga del progetto aperto resta attaccata sotto il menu mentre si scorre il suo contenuto */
+body.is-work .table li.open > a { position: sticky; top: var(--hdh, 42px); z-index: 6; }

@@ -237,5 +237,10 @@
   try { sessionStorage.removeItem('wpre-t'); } catch (e) {}
   if (v) { const z = () => { try { const d = v.duration || 0;                       // dalla home: riprende dal punto in cui era l'anteprima; altrimenti dall'inizio
       v.currentTime = from && d ? (from.t + (Date.now() - from.at) / 1000) % d : 0; } catch (e) {} v.play().catch(() => {}); };
-    if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true }); }
+    if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true });
+    // telefono: se il browser blocca l'avvio automatico, riprova appena possibile e al primo tocco
+    const kick = () => { if (v.paused && !v._userPaused) v.play().catch(() => {}); };
+    v.addEventListener('canplay', kick); setTimeout(kick, 500); setTimeout(kick, 1500);
+    ['touchstart', 'pointerdown', 'scroll'].forEach(t => addEventListener(t, kick, { passive: true, once: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); }); }
 })();
