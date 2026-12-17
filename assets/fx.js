@@ -267,7 +267,20 @@
         tick(); timer = setInterval(tick, 40);                               // passo fine, così ogni lettera si rivela puntuale
       };
       const dd = mail.closest('.dd-pop');
-      if (dd) dd.addEventListener('mouseenter', run);
+      if (dd) dd.addEventListener('mouseenter', () => { if (!dd.classList.contains('hold')) run(); });   // se è ancora a schermo (hold) la mail resta ferma e cliccabile
+    }
+
+    // hover su Contact: uscendo, le scritte restano 5 secondi (.hold, style5.css) per poter raggiungere mail e Instagram.
+    // Sopra le scritte il tempo si ferma; passando su un'altra voce del menu lasciano subito il posto alle nuove.
+    const cdd = mail && mail.closest('.dd-pop');
+    if (cdd) {
+      let th = 0;
+      const drop = () => { clearTimeout(th); cdd.classList.remove('hold');
+        const f = document.activeElement; if (f && cdd.contains(f) && !f.matches(':focus-visible')) f.blur(); };   // dopo un clic il link resta a fuoco e terrebbe aperte le scritte
+      cdd.addEventListener('mouseleave', () => { clearTimeout(th); cdd.classList.add('hold'); th = setTimeout(drop, 5000); });
+      cdd.addEventListener('mouseenter', () => { clearTimeout(th); cdd.classList.remove('hold'); });
+      document.querySelectorAll('.hd > a, .hd > .dd').forEach(x => { if (x !== cdd) { x.addEventListener('mouseenter', drop); x.addEventListener('focusin', drop); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
     }
 
     // giorno / notte, in basso a sinistra
