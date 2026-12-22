@@ -261,6 +261,14 @@
   save(); addEventListener('load', save); addEventListener('resize', save);
   let from = null; try { const j = JSON.parse(sessionStorage.getItem('wpre-t')); if (j && typeof j.t === 'number' && Date.now() - j.at < 8000) from = { t: j.t, at: j.at }; } catch (e) {}
   try { sessionStorage.removeItem('wpre-t'); } catch (e) {}
+  // dalla home: sopra il video resta l'ultimo fotogramma visto, finché il video è arrivato allo stesso punto (niente scatto sulla prima immagine)
+  let fr = null; try { fr = sessionStorage.getItem('wpre-f'); sessionStorage.removeItem('wpre-f'); } catch (e) {}
+  if (v && from && fr) {
+    const im = new Image(); im.alt = ''; im.className = 'wfr'; im.src = fr; v.after(im);
+    const via = () => { im.remove(); };
+    const pronto = () => { v.requestVideoFrameCallback ? v.requestVideoFrameCallback(via) : setTimeout(via, 80); };
+    v.addEventListener('seeked', pronto, { once: true }); setTimeout(via, 4000);
+  }
   if (v) { const z = () => { try { const d = v.duration || 0;                       // dalla home: riprende dal punto in cui era l'anteprima; altrimenti dall'inizio
       v.currentTime = from && d ? (from.t + (Date.now() - from.at) / 1000) % d : 0; } catch (e) {} if (!document.querySelector('.wstage.shut')) v.play().catch(() => {}); };
     if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true });

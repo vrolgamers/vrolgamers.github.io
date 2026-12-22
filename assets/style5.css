@@ -682,3 +682,6 @@ html.hd-slide body.is-work .hd > .dd { -webkit-mask-image: none !important; mask
 }
 @media (hover: none) { body.is-work .wmeta { display: none; } }   /* i dati del progetto compaiono solo col mouse: su telefono restava uno spazio vuoto */
 @media (hover: none) { body.is-work .table:hover > li:not(.open) > a:not(:hover) { color: var(--ink); } }   /* telefono: toccando una voce le altre non sbiadiscono */
+
+/* arrivo dalla home: ultimo fotogramma dell'anteprima, sopra il montaggio finché è pronto (work.js) */
+.wbox .wfr { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }

@@ -337,9 +337,14 @@
     const s0 = Math.max(W / vw, H / vh), s1 = Math.max(to.w / vw, to.h / vh), k = s1 / s0;
     const dx = (to.x + to.w / 2) - W / 2, dy = (to.y + to.h / 2) - H / 2, opt = { duration: e.detail.ms || 850, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'forwards' };
     Object.assign(box.style, { left: '0px', top: '0px', width: W + 'px', height: H + 'px' });
+    // il video prende la sua misura intera (anche la parte fuori dallo schermo): se restasse largo quanto la finestra, rimpicciolendosi lascerebbe barre nere ai lati
+    Object.assign(v.style, { position: 'absolute', maxWidth: 'none', width: vw * s0 + 'px', height: vh * s0 + 'px', left: (W - vw * s0) / 2 + 'px', top: (H - vh * s0) / 2 + 'px' });
+    // l'ultimo fotogramma passa alla pagina Work, che lo tiene finché il suo video è pronto
+    setTimeout(() => { try { if (v.readyState < 2) return; const c = document.createElement('canvas'), n = Math.min(1280, vw); c.width = n; c.height = Math.round(n * vh / vw);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); sessionStorage.setItem('wpre-f', c.toDataURL('image/jpeg', .8)); } catch (err) {} }, (e.detail.ms || 850) - 20);
     v.style.willChange = 'transform'; box.style.willChange = 'clip-path';
     box.animate([{ clipPath: getComputedStyle(box).clipPath }, { clipPath: 'inset(' + to.y + 'px ' + (W - to.x - to.w) + 'px ' + (H - to.y - to.h) + 'px ' + to.x + 'px)' }], opt);
     v.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], opt);
   });
-  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); place(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); v.removeAttribute('style'); place(); } });
 })();
