@@ -360,12 +360,15 @@
   const PN = 20000, glow = document.createElement('canvas'), gx = glow.getContext('2d'); glow.className = 'sf-gl'; glow.setAttribute('aria-hidden', 'true'); root.appendChild(glow);
   const grgb = (h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)))((/^#[0-9a-f]{6}$/i.exec(lcol) || ['#316ac5'])[0]);
   const grnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(50051), gdir = () => { const y = grnd() * 2 - 1, a = grnd() * 6.28318, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
-  const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // punti in raggi della sfera; cph: a quale delle 64 onde lente appartiene
+  const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // direzione per portata massima, in raggi della sfera; cph: a quale delle 64 onde lente appartiene
+  // ogni punto è in moto: scorre dal centro verso fuori (arrivato in fondo rinasce al centro) e intanto ondeggia per conto suo
+  const cu = new Float32Array(PN), cs = new Float32Array(PN), cw = new Float32Array(PN), ca = new Float32Array(PN);   // cu, cs: punto di partenza e velocità del flusso; cw, ca: ritmo e fase dell'ondeggiare
+  const SN = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i / 1024 * 6.28318)), PW = Float32Array.from({ length: 1025 }, (_, i) => Math.pow(i / 1024, 1.45));
   { const sp = Array.from({ length: 70 }, () => [...gdir(), 14 + grnd() * 110, .25 + .75 * grnd()]);   // punte: direzione, quanto sono strette, quanto sporgono
     for (let i = 0; i < PN; i++) { const [x, y, z] = gdir(); let e = 0, w = 0;
       for (let j = 0; j < sp.length; j++) { const s = sp[j], g = s[4] * Math.exp(s[3] * (x * s[0] + y * s[1] + z * s[2] - 1)); if (g > e) { e = g; w = j; } }
-      const r = .5 * (.52 + .85 * e) * Math.pow(grnd(), 1.45); cloud[i * 3] = x * r; cloud[i * 3 + 1] = y * r; cloud[i * 3 + 2] = z * r; cph[i] = w & 63; } }
-  const gw = new Float32Array(64);
+      const r = .5 * (.52 + .85 * e); cu[i] = grnd(); cs[i] = .025 + .06 * grnd(); cw[i] = (.12 + .22 * grnd()) * 1024; ca[i] = grnd() * 1024; cloud[i * 3] = x * r; cloud[i * 3 + 1] = y * r; cloud[i * 3 + 2] = z * r; cph[i] = w & 63; } }
+  const WB = .03, gw = new Float32Array(64);                            // WB: ampiezza dell'ondeggiare, in raggi della sfera
   let gn = 0, gim = null, gpx = null, gv = -1;
   function drawGlow(now, V, Ri, vis) {
     const v = N > 0 && !lst ? vis : 0, s = reduce ? 0 : now / 1000;
@@ -380,7 +383,8 @@
     const c = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], fr = ((255 << 24) | c) >>> 0, bk = ((150 << 24) | c) >>> 0, m = Math.min(PN, Math.round(R * R * .4));   // sfera piccola (telefono): meno punti
     gpx.fill(0);
     for (let i = 0; i < m; i++) {
-      const x = cloud[i * 3], y = cloud[i * 3 + 1], z = cloud[i * 3 + 2], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
+      const u = (cu[i] + cs[i] * s) % 1, f = PW[(u * 1024) | 0], q = ca[i] + cw[i] * s, am = WB * (.35 + u);   // più lontano dal centro, più ampio l'ondeggiare
+      const x = cloud[i * 3] * f + am * SN[q & 1023], y = cloud[i * 3 + 1] * f + am * SN[(q * 1.31 + 340) & 1023], z = cloud[i * 3 + 2] * f + am * SN[(q * .83 + 680) & 1023], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
       const o = (Math.round((V[3] * x + V[4] * y + V[5] * z) * k) + h) * n + Math.round((V[0] * x + V[1] * y + V[2] * z) * k) + h;
       if (o < 0 || o >= gpx.length) continue;
       if (zz >= 0) gpx[o] = fr; else if (!gpx[o]) gpx[o] = bk;           // i punti dietro sono più chiari: dà profondità
