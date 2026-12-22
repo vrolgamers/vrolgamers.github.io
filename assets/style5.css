@@ -667,9 +667,9 @@ body.is-work .wstage { margin-top: 0; }
 body.is-work .hd.hd-inv { z-index: 19; mix-blend-mode: difference; clip-path: inset(0 0 calc(100% - var(--vb, 0px)) 0); }
 body.is-work .hd.hd-inv > .dd > a, body.is-work .hd.hd-inv > .dd > a sup.n { color: #fff !important; background: none !important; }
 body.is-work .hd.hd-inv > .dd:has(> a[aria-current="page"]) { visibility: hidden; }
-body.is-work .hd:not(.hd-inv) > .dd:not(:hover, :focus-within, :has(> a[aria-current="page"])) { clip-path: inset(var(--vc, 0px) -20px -20px -20px); }
+body.is-work .hd:not(.hd-inv) > .dd:not(:hover, :focus-within, :has(> a[aria-current="page"])) { -webkit-mask-image: linear-gradient(transparent var(--vc, 0px), #000 var(--vc, 0px)); mask-image: linear-gradient(transparent var(--vc, 0px), #000 var(--vc, 0px)); }   /* maschera e non clip-path: la parte ritagliata non riceverebbe i clic */
 html.hd-slide body.is-work .hd.hd-inv { display: none; }
-html.hd-slide body.is-work .hd > .dd { clip-path: none !important; }
+html.hd-slide body.is-work .hd > .dd { -webkit-mask-image: none !important; mask-image: none !important; }
 
 /* Work su telefono: solo la lista, una riga per progetto come su computer; toccando si apre la tendina */
 @media (hover: none), (max-width: 800px) {
