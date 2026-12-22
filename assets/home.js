@@ -285,7 +285,7 @@
     const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
     let t = null; try { t = JSON.parse(localStorage.getItem('wbox5:' + W + 'x' + H)); } catch (e) {}
     if (SB === null) SB = sbw();
-    const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - SB) * .5) + 42 : (W - 2 * pad - SB) * 9 / 16;
+    const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - 2 * pad) * .5) + 43 : (W - SB) * 9 / 16;
     return { pad, h, W, H, to: t || { x: 0, y: 0, w: W - SB, h } };
   };
   const place = () => { if (box.classList.contains('go')) return;
