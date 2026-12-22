@@ -287,8 +287,7 @@ body.is-work #wire { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 .ct { padding-top: 70px; }
 .ct h1 { font-size: 12px !important; font-weight: 400 !important; text-transform: uppercase !important; letter-spacing: .04em; margin-bottom: 14px !important; }
 .ct .practice { grid-column: 1 / span 5; font-size: 11px; line-height: 1.55; }
-.ct .mail { grid-column: 1 / -1; margin: 6px 0; font-size: inherit; color: var(--acc); text-decoration: underline; text-underline-offset: .22em; width: fit-content; }
-.ct .mail:hover { text-decoration-thickness: 2px; }
+.ct .mail { grid-column: 1 / -1; margin: 6px 0; font-size: inherit; color: var(--acc); width: fit-content; }
 .ct .lab { font-family: var(--mono); }
 
 @media (prefers-reduced-motion: reduce) {

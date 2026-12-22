@@ -40,6 +40,8 @@
 .sf-menu button.on sup { opacity: .8; }
 .sf-menu button.nb { opacity: .5; filter: none; pointer-events: auto; }          /* vicine: al 50% di opacità, nitide */
 .sf-menu button.nb:hover { opacity: .75; }
+.sf-menu button.ft { opacity: .2; pointer-events: auto; }           /* le altre: si intravedono in trasparenza */
+.sf-menu button.ft:hover { opacity: .6; }
 .sf-menu button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; filter: none; }
 @media (max-width: 720px) {
 
@@ -58,8 +60,8 @@
 .sf.grab.mz .sf-c { cursor: grabbing; }
 
 /* entrata nella pagina: il menu centrale si accende con un lampeggio, prima la categoria scelta e poco dopo le vicine (--fd da sfera.js) */
-.sf-menu button.on { --o: 1; } .sf-menu button.nb { --o: .5; }
-.sf.enter .sf-menu button:is(.on, .nb) { animation: sf-flash .75s linear calc(.5s + var(--fd, 0ms)) both; }
+.sf-menu button.on { --o: 1; } .sf-menu button.nb { --o: .5; } .sf-menu button.ft { --o: .2; }
+.sf.enter .sf-menu button:is(.on, .nb, .ft) { animation: sf-flash .75s linear calc(.5s + var(--fd, 0ms)) both; }
 @keyframes sf-flash { 0% { opacity: 0; } 7% { opacity: var(--o); } 14% { opacity: 0; } 27% { opacity: calc(var(--o) * .85); } 35% { opacity: calc(var(--o) * .12); } 52%, 100% { opacity: var(--o); } }
 .sf.enter .sf-head { animation: sf-fade 1s ease .35s both; }
 @keyframes sf-fade { from { opacity: 0; } }
@@ -105,10 +107,7 @@
 /* il menu non ha più la maschera sui bordi: la maschera lo isolava e le vicine, in "differenza", restavano bianche invece di invertirsi */
 .sf-menu { -webkit-mask: none; mask: none; }
 
-/* hover sulle vicine: una linea sottile si disegna dal centro sotto la scritta e il numero sale appena */
-.sf-menu button.nb::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 1px; height: 1px; background: currentColor;
-  transform: scaleX(0); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
-.sf-menu button.nb:hover::after, .sf-menu button.nb:focus-visible::after { transform: scaleX(1); }
+/* hover sulle vicine: il numero sale appena (nessuna sottolineatura) */
 .sf-menu button sup { display: inline-block; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
 .sf-menu button.nb:hover sup { transform: translateY(-2px); }
 
@@ -127,3 +126,81 @@
 .sf-vb[data-v="sphere"]:hover ellipse { transform: translate(5px, 1.5px); }
 .sf-vb:active { transform: scale(.9); transition-duration: .1s; }
 @media (prefers-reduced-motion: reduce) { .sf-vb, .sf-va, .sf-vb ellipse, .sf-menu button.nb::after, .sf-menu button sup { transition: none; } }
+
+/* ---------- sezioni a lista (NFT, KIBAKORP, SANLEVIGO): nomi e date a sinistra, mini feed a destra (atelier_liste.py) ---------- */
+.sf.list { cursor: default; }
+.sf-view { transition: opacity .25s, visibility .25s; }
+.sf.list .sf-view { opacity: 0; visibility: hidden; }
+.sl { position: absolute; z-index: 400; inset: 128px 0 0; padding: 0 var(--pad); display: grid; grid-template: auto 1fr / minmax(300px, 5fr) 7fr; gap: 22px clamp(24px, 4vw, 72px);
+  cursor: default; user-select: text; transition: opacity .2s; animation: sl-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.sl[hidden], .sl-tx[hidden] { display: none; }
+.sl.bye { opacity: 0; }
+@keyframes sl-in { from { opacity: 0; translate: 0 12px; } }
+.sl-a, .sl-b { grid-column: 1; min-width: 0; }
+.sl-b { overflow: auto; padding-bottom: 22px; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.sl-in { margin: 0 0 20px; max-width: 46ch; font: 400 12px/1.5 var(--sans); }
+.sl-a ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.sl-a li { margin: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.sl-a button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: baseline; padding: 9px 8px; cursor: pointer;
+  color: var(--ink); transition: background .15s, color .15s, padding .3s cubic-bezier(.2, .8, .2, 1); }
+.sl-a b { grid-row: 1; font: 400 14px/1.3 var(--sans); letter-spacing: .01em; }
+.sl-a b sup { font-size: 8px; margin-left: 4px; opacity: .6; vertical-align: 5px; }
+.sl-a i { grid-row: 2; font: 400 10px/1.4 var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.sl-a i:empty { display: none; }
+.sl-a time { grid-row: 1; grid-column: 2; font: 400 11px/1.4 var(--mono); white-space: nowrap; }
+/* NFT: molte voci, quindi righe basse con la nota di fianco al nome */
+.sl[data-l="nft"] .sl-a button { grid-template-columns: minmax(0, 1fr) auto 44px; padding-block: 5px; }
+.sl[data-l="nft"] .sl-a b { text-transform: uppercase; }
+.sl[data-l="nft"] .sl-a i { grid-row: 1; grid-column: 2; }
+.sl[data-l="nft"] .sl-a time { grid-column: 3; text-align: right; }
+.sl-a button.on { background: var(--acc); color: #fff; padding-left: 14px; }
+.sl-a button.on i { color: #fff; opacity: .8; }
+.sl-a button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.sl-tx h2 { display: inline-block; margin: 0; padding: 3px 8px; font: 400 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; background: var(--acc); color: #fff; }
+.sl-tx p { margin: 8px 0 0; max-width: 52ch; font: 400 12px/1.5 var(--sans); }
+.sl-tx p.m { font: 400 10px/1.5 var(--mono); letter-spacing: .04em; color: var(--muted); }
+.sl-tx p.l { display: flex; gap: 14px; }
+.sl-tx a { color: var(--acc); }
+/* mini feed */
+.sl-f { grid-area: 1 / 2 / 3 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; align-items: flex-start; gap: 8px; padding-bottom: 22px; container-type: size; outline: 0;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 35%, transparent) transparent; }
+.sl-c { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sl-f.one .sl-c { flex: 0 1 auto; width: min(100%, calc((100cqh - 22px) * var(--ar, 1))); }
+.sl-f.exp { flex-wrap: wrap; align-content: flex-start; }
+.sl-f.exp.one > .sl-c { width: min(100%, calc(78cqh * var(--ar, 1))); }      /* si intravede che sotto continua */
+.sl-low { flex: 0 0 100%; display: flex; align-items: flex-start; gap: 8px; }
+.sl-f.exp .sl-low .sl-c { flex: 1 1 0; width: auto; }
+.sl-i { all: unset; position: relative; display: block; width: 100%; background: var(--bg2); cursor: zoom-in; overflow: hidden; animation: sl-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+.sl-i img, .sl-i video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sl-i span { position: absolute; left: 0; bottom: 0; max-width: 100%; box-sizing: border-box; padding: 3px 8px; font: 400 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; background: var(--acc); color: #fff; opacity: 0; transition: opacity .15s; }
+.sl-i:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.sl-i:hover span, .sl-i:focus-visible span { opacity: 1; }
+.sf.hov .sl { opacity: .12; pointer-events: none; }                  /* anteprima grande aperta: resta solo l'opera */
+/* telefono e finestre strette: lista sopra (resta in vista scorrendo), testo e feed sotto */
+@media (max-width: 760px) {
+  .sl { display: block; inset: 112px 0 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 24px; }
+  .sl-in { margin-bottom: 14px; }
+  .sl-a { display: contents; }
+  .sl-a ul { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+  .sl-a button { padding: 6px 8px; grid-template-columns: minmax(0, 1fr) auto 104px; }
+  .sl[data-l="nft"] .sl-a button { grid-template-columns: minmax(0, 1fr) auto 40px; }
+  .sl-a b { font-size: 13px; }
+  .sl-a i { grid-row: 1; grid-column: 2; font-size: 9px; }
+  .sl-a time { grid-column: 3; font-size: 10px; text-align: right; }
+  .sl-b { overflow: visible; padding: 12px 0; }
+  .sl-f { overflow: visible; container-type: normal; padding: 0; gap: 6px; }
+  .sl-c { gap: 6px; }
+  .sl-f.one .sl-c { width: 100%; flex: 1 1 0; }
+  .sl-f.exp.one > .sl-c { width: 100%; flex: 0 0 100%; }
+  .sl-low { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .sl, .sl-i { animation: none; } }
+
+/* linee blu in 3D al centro della sfera: pixel grossi, senza sfumature */
+.sf-ln { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+
+/* bagliore blu al centro della sfera: disegnato a pixel in sfera.js */
+.sf-gl { position: absolute; left: 0; top: 0; z-index: 499; opacity: 0; pointer-events: none; image-rendering: pixelated; }
+
+/* riquadro blu esterno, 1 px come le linee */
+.sf-c { box-shadow: 0 0 0 var(--bd, 1px) var(--acc); }

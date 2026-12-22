@@ -94,7 +94,7 @@
   document.querySelectorAll('.hd > .dd[data-list]').forEach(dd => {
     const n = dd.querySelectorAll('.ddl li a[href]:not([href$="#archive"])').length;
     const a = dd.querySelector(':scope > a');
-    if (n && a && !a.querySelector('sup')) a.insertAdjacentHTML('beforeend', `<sup class="n">${String(n).padStart(2, '0')}</sup>`);
+    if (n && a && !/personal/.test(a.getAttribute('href')) && !a.querySelector('sup')) a.insertAdjacentHTML('beforeend', `<sup class="n">${String(n).padStart(2, '0')}</sup>`);
   });
 
   /* ---- HOME: HUD agli angoli + linea sottile all'altezza del menu ---- */

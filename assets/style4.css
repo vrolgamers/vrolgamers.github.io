@@ -14,7 +14,6 @@ h1, h2, h3, strong { font-weight: 400; }
 .hd { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: baseline; gap: 22px; padding: 12px var(--pad); background: rgba(255,255,255,.94); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
 .hd a, .hd button { padding-block: 2px; }
 .hd .brand { font-weight: 400; margin-right: 8px; }
-.hd a[aria-current], .hd a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .hd .sp { flex: 1; }
 .hd .langs { display: flex; gap: 6px; }
 .hd .langs button { opacity: .4; text-transform: uppercase; }
@@ -44,7 +43,6 @@ main { padding-top: 44px; }
 .pp .stack img, .pp .stack video { width: auto; height: auto; max-width: 100%; max-height: 88vh; background: #f0f0f0; }
 .pp .stack a { cursor: zoom-in; }
 .pn { display: flex; justify-content: space-between; gap: var(--gap); padding: 60px var(--pad) 0; text-transform: uppercase; font-size: 11px; }
-.pn a:hover { text-decoration: underline; text-underline-offset: .22em; }
 
 /* Work */
 .work-head { padding-top: 26px; padding-bottom: 24px; }
@@ -72,10 +70,9 @@ main { padding-top: 44px; }
 .ct { padding: 26px var(--pad) 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 12px; }
 .ct h1 { grid-column: 1 / -1; font-size: 12px; font-weight: 400; text-transform: uppercase; margin-bottom: 18px; }
 .ct p, .ct ul { grid-column: 1 / span 5; }
-.ct .mail { grid-column: 1 / span 5; text-decoration: underline; text-underline-offset: .22em; }
+.ct .mail { grid-column: 1 / span 5; }
 .ct .lab { color: var(--muted); text-transform: uppercase; font-size: 10px; margin-top: 14px; }
 .ct li { padding-block: 1px; }
-.ct a:hover { text-decoration: underline; text-underline-offset: .22em; }
 
 /* Piè di pagina */
 .fd { display: flex; justify-content: space-between; gap: var(--gap); padding: 90px var(--pad) 16px; color: var(--muted); font-size: 10px; text-transform: uppercase; }
@@ -229,7 +226,6 @@ body.is-home .hd .ddl a, .ddl span.soon { padding: 2px 6px; margin-left: -6px; t
 .hd a:hover, .hd .langs button:hover, .dd:hover > a { background: #316ac5 !important; color: #fff !important; }
 .goo { filter: none !important; animation: none !important; }
 .goo i { background: #316ac5; border-radius: 0; }
-.ddl a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Comparse a gradiente: una sfumatura (maschera) scorre sull'elemento e lo rivela piano piano, con partenze scaglionate */
 @property --p { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
@@ -326,7 +322,7 @@ body.is-home .hd .ddl a:hover { color: #fff !important; }
 
 /* elenco di CLAUXDIO: stesso stile degli altri (non cliccabile) */
 body.is-home .hd .ddl span.tx { display: block; padding: 2px 6px; margin-left: -6px; color: #c4c4c4; white-space: nowrap; font-size: 11px; line-height: 1.35; }
-body.is-home .hd .ddl span.tx:hover { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+body.is-home .hd .ddl span.tx:hover { color: #fff; }
 
 /* TEST: comparsa rapida dei menu a tendina — l'elenco si apre verso il basso dal menu (bezier, 0,24 s), senza dissolvenza né sfumature */
 @keyframes ddopen {
@@ -391,7 +387,7 @@ body.is-home main > #pvlab.on { align-items: flex-end; }
 .levels button[aria-pressed="true"] { background: #316ac5; color: #fff; }
 .levels i { font-style: normal; margin-left: 4px; }
 .feed .tile[hidden] { display: none; }
-.reel { padding: 6px var(--pad) 0; text-decoration: underline; }
+.reel { padding: 6px var(--pad) 0; }
 
 /* piè di pagina */
 .fd { flex-wrap: wrap; }
@@ -424,7 +420,7 @@ body.is-home main > #pvlab.on { align-items: flex-end; }
 #spread.on { display: block; }
 #spread .sp-i { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 2px 6px; background: #316ac5; color: #c4c4c4; font-size: 11px; line-height: 1.35; white-space: nowrap; }
 #spread .sp-i i { font-style: normal; color: rgba(255, 255, 255, .45); margin-left: 4px; }
-#spread .sp-i:hover, #spread .sp-i:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+#spread .sp-i:hover, #spread .sp-i:focus-visible { color: #fff; }
 #spread .sp-i:hover i { color: rgba(255, 255, 255, .8); }
 body.is-home .hd > .dd.spread-on > a { background: #316ac5; color: #fff !important; }
 @media (hover: hover) and (min-width: 801px) {
