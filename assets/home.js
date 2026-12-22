@@ -283,10 +283,10 @@
   // misure: quelle salvate dalla pagina Work per questa finestra (work.js); se mancano, le stesse regole del CSS di Work
   const geo = () => {
     const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
-    let t = null; try { t = JSON.parse(localStorage.getItem('wbox4:' + W + 'x' + H)); } catch (e) {}
+    let t = null; try { t = JSON.parse(localStorage.getItem('wbox5:' + W + 'x' + H)); } catch (e) {}
     if (SB === null) SB = sbw();
-    const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - SB) * .5) : (W - 2 * pad - SB) * 9 / 16;
-    return { pad, h, W, H, to: t || { x: 0, y: (document.querySelector('.hd') || {}).offsetHeight || 42, w: W - SB, h } };
+    const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - SB) * .5) + 42 : (W - 2 * pad - SB) * 9 / 16;
+    return { pad, h, W, H, to: t || { x: 0, y: 0, w: W - SB, h } };
   };
   const place = () => { if (box.classList.contains('go')) return;
     Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo

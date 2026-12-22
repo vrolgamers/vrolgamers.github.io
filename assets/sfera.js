@@ -1,4 +1,5 @@
-/* Atelier: un menu in alto, uguale in tutte le sezioni, sceglie la sezione (Personal, NFT, Kibakorp, SanLevigo).
+/* Atelier: il menu delle categorie sta in alto a destra, in verticale: tutte le categorie, in ordine fisso, con la scelta nel riquadro blu.
+   Su telefono e finestre strette resta in alto, in orizzontale. Uguale in tutte le sezioni, sceglie la sezione (Personal, NFT, Kibakorp, SanLevigo).
    Solo PERSONAL è a sfera. NFT, KIBAKORP e SANLEVIGO sono liste: a sinistra nomi e date, a destra il mini feed della voce scelta
    (passandoci sopra o cliccando). Voci e date: atelier_liste.py.
    Indirizzi: #nft, #nft/pcmag1c, #kibakorp/mk26 ... (i vecchi #pcmag1c e #flyers funzionano ancora).
@@ -12,24 +13,11 @@
 (() => {
   const root = document.querySelector('[data-sf]'); if (!root) return;
   const all = [...root.querySelectorAll('.sf-c')], lab = root.querySelector('.sf-lab'), big = root.querySelector('.sf-big');
-  const btns = [...root.querySelectorAll('.sf-menu button')], nTxt = root.querySelector('.sf-n');
+  const btns = [...root.querySelectorAll('.sf-menu button')];
   btns.forEach(b => { b.innerHTML = `<span class="t">${b.innerHTML}</span>`; });   // la scritta in un suo elemento: sopra il rettangolo blu (::before)
   const GOLD = Math.PI * (3 - Math.sqrt(5));
-  // ---------- vista: sfera (predefinita) o piatta (le immagini in 2D, in un cerchio intorno al menu) ----------
-  // l'icona sopra il menu mostra la vista che si ottiene cliccandola: un quadrato in vista sfera, un cerchio in vista piatta
+  // vista piatta: non ha più un tasto (tolto "switch view"), resta sempre la sfera. Il codice è ancora qui: setMode(true) la riaccende
   let flat = false, fm = 0, fmT = 0;                                     // fm: 0 sfera -> 1 piatta (animato)
-  // due tasti distinti sopra la sfera: un quadrato blu piatto (vista piatta) e una sfera blu in 3D (vista a sfera), con la scritta "switch view"
-  const mode = document.createElement('div');
-  mode.className = 'sf-view';
-  mode.innerHTML = '<i class="sf-va l" aria-hidden="true">→</i><button type="button" class="sf-vb" data-v="flat" aria-label="Flat view" title="Flat view">'
-    + '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="20" height="20"/></svg></button>'
-    + '<span class="sf-vl">switch view</span>'
-    + '<button type="button" class="sf-vb" data-v="sphere" aria-label="Sphere view" title="Sphere view">'
-    + '<svg viewBox="0 0 20 20" aria-hidden="true"><defs><radialGradient id="sfg" cx="36%" cy="32%" r="72%">'
-    + '<stop offset="0" stop-color="#b9d0f5"/><stop offset=".38" stop-color="#4f86dc"/><stop offset=".8" stop-color="#2a5bab"/><stop offset="1" stop-color="#173c7a"/></radialGradient></defs>'
-    + '<circle cx="10" cy="10" r="10" fill="url(#sfg)"/><ellipse cx="6.8" cy="5.8" rx="2.8" ry="1.8" fill="#fff" opacity=".55"/></svg></button>'
-    + '<i class="sf-va r" aria-hidden="true">←</i>';                     // riga: → quadrato · switch view · sfera ←
-  const vbs = [...mode.querySelectorAll('.sf-vb')];
   /* foto in alta risoluzione nella vista piatta: i riquadri lì sono più grandi, le miniature leggere (220 px) restano per la sfera.
      Si scaricano a poche per volta solo dei lavori della categoria aperta; tornando alla sfera si rimettono quelle leggere. */
   const hiQ = []; let hiBusy = 0;
@@ -45,32 +33,42 @@
   const hiUp = () => { hiQ.length = 0; cards.forEach(c => { if (!c._hi && c.dataset.hi) hiQ.push(c); }); hiPump(); };
   const hiDown = keep => all.forEach(c => { if (c._hi && !(keep && keep(c))) { const im = c.querySelector('img'); if (im && c._lo) im.setAttribute('src', c._lo); c._hi = false; } });
   const setMode = f => { flat = f; root.classList.toggle('flat', f);
-    vbs.forEach(b => { const on = (b.dataset.v === 'flat') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     if (f) hiUp(); else setTimeout(() => { if (!flat) hiDown(); }, 1500); };
   setMode(false);
-  mode.addEventListener('pointerdown', e => e.stopPropagation());
-  mode.addEventListener('wheel', e => e.stopPropagation());
-  vbs.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const f = b.dataset.v === 'flat'; if (f !== flat) { show(null, true); setMode(f); } }));
-  root.appendChild(mode);
   let cards = [], P = [], N = 0, blurOf = [];
-  let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0;
+  let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0, side = false, pad = 18, mw = 0;
+  const ROW = 26.4; let TOP = 40, menuX = 0;                               // tendina: parte sotto la voce Atelier del menu in alto (menuX = suo bordo sinistro)
+  const anchor = () => { const a = document.querySelector('.hd a[href$="personal.html"]'); if (!a) return; const r = a.getBoundingClientRect(), o = root.getBoundingClientRect(), p = parseFloat(getComputedStyle(a).paddingLeft) || 0;
+    TOP = r.bottom - o.top + 6; ax = r.left - o.left + p - 7; root.style.setProperty('--ax', ax.toFixed(1) + 'px'); };
+  // side: categorie in verticale, righe alte come nella lista NFT
   const btnAt = (x, y) => [...root.querySelectorAll('.sf-menu button')].find(b => {   // tasto del menu sotto il punto (solo quelli visibili)
     if (!b.classList.contains('on') && !b.classList.contains('nb') && !b.classList.contains('ft')) return false;
     const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
-  const inMenu = (x, y) => x >= cx + bandL - 6 && x <= cx + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
+  const inMenu = (x, y) => side ? x >= menuX - 4 && x <= menuX + mw + 14 && y >= TOP - 3 && y <= TOP + ROW * btns.length + 3 : x >= W / 2 + bandL - 6 && x <= W / 2 + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
   root.addEventListener('pointermove', e => { const m = inMenu(e.clientX, e.clientY);
     root.classList.toggle('mz', m); root.classList.toggle('mzb', m && !!btnAt(e.clientX, e.clientY)); });
   const size = () => {
     all.forEach(c => { c._ow = 0; c._oh = 0; });                        // misure dei riquadri da rileggere
-    W = root.clientWidth; H = root.clientHeight; cx = W / 2; mt = W < 720 ? 78 : 84; cy = (H + mt + 60) / 2;   // menu in alto; sfera al centro dello spazio sotto il menu e il tasto della vista
+    W = root.clientWidth; H = root.clientHeight; cx = W / 2; side = W > 760 && matchMedia('(hover: hover)').matches; root.classList.toggle('side', side); root.classList.toggle('lat', W > 760); anchor();
+    pad = root.querySelector('.sf-head').offsetLeft; mt = side ? 84 : 56; const top = side ? mt : mt + 34; cy = (H + top) / 2;   // sfera al centro dello spazio libero
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
-    const Q = Math.min(W * .38, (H - mt - 60) * .37); R = Q * f; D = Q * 2.8;
+    const Q = Math.min(W * .38, (H - top) * .37, side ? (W / 2 - 115) * 1.08 : 1e4); R = Q * f; D = Q * 2.8;
     B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55)) * (matchMedia('(hover: none)').matches ? .7 : 1);   // telefono: più piccoli
     root.style.setProperty('--b', B + 'px');
-    const mn = root.querySelector('.sf-menu');                         // la barra delle categorie sta in alto
-    if (mn) { mh = mn.offsetHeight; mn.style.top = mt + 'px'; mode.style.top = (mt + mh + 2) + 'px'; }   // "switch view" subito sotto, non segue la sfera
+    const mn = root.querySelector('.sf-menu');                         // a destra: in alto, in colonna; altrimenti in alto al centro
+    if (mn) { mh = mn.offsetHeight; mn.style.top = (side ? TOP + (ROW - mh) / 2 : mt) + 'px'; }
   };
-  addEventListener('resize', size);
+  addEventListener('resize', () => { size(); if (hov) fill(hov); });
+  // opera aperta: la sfera scivola a sinistra (rimpicciolendosi quanto basta per starci) e l'opera compare alla sua destra. Non su telefono e nelle liste
+  const lat = () => W > 760 && !lst;
+  let sft = 0, sf1 = 0, KS = 1;                                         // sft: 0 sfera al centro, 1 a sinistra; KS: scala della sfera
+  const slideL = (dt, now) => {
+    const to = hov && lat() ? 1 : 0, q = now ? 1 : Math.min(1, dt * 7);
+    sf1 += (to - sf1) * q; sft += (sf1 - sft) * q; if (Math.abs(to - sft) < .0005) sft = sf1 = to;   // doppio inseguimento: parte e arriva morbido
+    if (sft) { const m = cards.reduce((x, c) => Math.max(x, c._ow || 0), B) / 2;   // m: metà del riquadro più largo (le grandezze le sceglie l'utente)
+      KS = 1 - sft * (1 - Math.min(1, (W * .28 - pad) / (R + m * .9))); } else KS = 1;
+    cx = W / 2 - sft * W * .22;
+  };
   const touch = matchMedia('(hover: none)').matches;
   let amp = 0, ax = [0, 1, 0], tax = [0, 1, 0], tnext = 0, mx = .5, my = .5, oy = 0, op = 0, spin = 1, hov = null, last = performance.now(), drag = null, vel = 0, rvel = 0, moved = false;
   // orientamento della sfera: rotazione accumulata (3x3). Ogni gesto la gira rispetto allo schermo:
@@ -91,13 +89,16 @@
   const Raxis = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c;   // giro di a intorno all'asse (x,y,z)
     return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
   turn(Rx(-.18));
-  // rotellina: ovunque nella pagina cambia categoria (sfera), come sul menu; la sfera si gira solo trascinando
+  // rotellina: nelle categorie a lista evidenzia i progetti uno alla volta; le categorie si cambiano solo col clic, la sfera si gira solo trascinando
   root.addEventListener('wheel', e => {
     e.preventDefault();
     const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
-    menuWheel(d);                                                     // ovunque nella pagina la rotellina cambia categoria (non gira più la sfera)
+    listWheel(d);
   }, { passive: false });
-  let intro = 1, iRate = 1.6, seed = [];                                // 0 -> 1: la sfera nuova si apre dal centro; seed: ritardo di ogni riquadro
+  // apertura di Personal: T = secondi dall'apertura. Esplodono i punti dal centro, partono i raggi, poi le immagini si aprono con una maschera quadrata
+  // dal loro centro. A 1,5 s le immagini sono complete; i punti continuano ad allargarsi rallentando e si fermano a 10 s
+  const T_IMG = 1.5, T_PTS = 10;
+  let T = 0, seed = [], tim = [];                                       // seed: ritardo a caso di ogni riquadro (vista piatta); tim: tempi di raggio e immagine
   // entrata nella pagina (anche arrivando dalla home): la sfera sboccia piano, il menu centrale lampeggia (prima la scelta, poi le vicine)
   root.classList.add('enter'); setTimeout(() => root.classList.remove('enter'), 2400);
 
@@ -119,19 +120,85 @@
     b.addEventListener('click', e => { e.stopPropagation(); show(c, true); });
     return b;
   };
-  const feed = () => {                                                   // colonne riempite dalla più corta: 1 lavoro = 1 colonna, tanti = 3
+  // ordine e grandezze scelti in curatore/ordina.html (ordine.json); stesse formule di ordina.py
+  const ORD = JSON.parse((document.getElementById('sf-ord') || {}).textContent || '{"o":{},"z":{}}');
+  const centra = P => {   // le file che non riempiono la larghezza stanno al centro (uguale in ordina.py). P: [[x, y, s, h]]
+   const E = 1e-6, ro = v => Math.round(v * 1e4), move = (g, m) => { const a = Math.min(...g.map(p => p[0])), b = Math.max(...g.map(p => p[0] + p[2])); let l = 0, r = 24;
+     for (const q of P) { if (g.includes(q) || !g.some(p => p[1] < q[1] + q[3] - E && q[1] < p[1] + p[3] - E)) continue;
+       if (q[0] + q[2] <= a + E) l = Math.max(l, q[0] + q[2]); else if (q[0] >= b - E) r = Math.min(r, q[0]); else return; }
+     const d = (l + r - a - b) / 2; if (Math.abs(d) >= m - E) g.forEach(p => { p[0] += d; }); };   // dentro una fascia i vuoti piccoli restano: colonne allineate
+   const fa = [], fi = []; let end = -1;
+   [...P].sort((a, b) => a[1] - b[1]).forEach(p => { if (!fa.length || p[1] >= end - E) fa.push([]); fa[fa.length - 1].push(p); end = Math.max(end, p[1] + p[3]); });
+   [...P].sort((a, b) => ro(a[1]) - ro(b[1]) || a[0] - b[0]).forEach(p => { const f = fi[fi.length - 1], u = f && f[f.length - 1];
+     if (u && Math.abs(u[1] - p[1]) < 1e-4 && Math.abs(u[0] + u[2] - p[0]) < 1e-4) f.push(p); else fi.push([p]); });
+   fa.forEach(g => move(g, 0)); fi.forEach(g => move(g, 1)); return P; };
+  const board = (cs, z) => {                                             // griglia di 24 colonne: ognuno va nel punto più in alto dove entra
+    const d = document.createElement('div'), bs = cs.map(item); d.className = 'board';
+    [['', z], ['m', c => z(c) <= 12 ? 12 : 24]].forEach(([p, w]) => {      // 'm': su telefono ognuno è largo mezzo schermo o tutto
+      const H = Array(24).fill(0), ps = cs.map(c => {
+        const s = Math.min(24, w(c)), h = s * (+c.dataset.h || 1) / (+c.dataset.w || 1); let bx = 0, by = Infinity;
+        for (let x = 0; x <= 24 - s; x++) { const y = Math.max(...H.slice(x, x + s)); if (y < by - 1.5) { by = y; bx = x; } }
+        by = Math.max(...H.filter(v => v <= by + 1.5)); H.fill(by + h, bx, bx + s); return [bx, by, s, h]; }), tot = Math.max(...H), v = (e, k, n) => e.style.setProperty('--' + p + k, n);
+      centra(ps); v(d, 'ar', 24 / tot);
+      ps.forEach(([x, y, s, h], i) => { v(bs[i], 'x', x / 24); v(bs[i], 'y', y / tot); v(bs[i], 'w', s / 24); v(bs[i], 'h', h / tot); });
+    });
+    bs.forEach(b => { b.style.aspectRatio = ''; }); d.append(...bs); return d;
+  };
+  let fX = null;                                                         // dove sta andando la fila dei contenuti (rotellina)
+  const filaWheel = (box, d) => {                                        // la rotellina fa scorrere la fila in orizzontale, con un movimento morbido
+    const go = fX === null; fX = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, (go ? box.scrollLeft : fX) + d)); if (!go) return;
+    let x = box.scrollLeft, t0 = performance.now();
+    const f = t => { if (fX === null) return; x += (fX - x) * Math.min(1, (t - t0) / 1000 * 12); t0 = t; box.scrollLeft = x; if (Math.abs(fX - x) < .6) { box.scrollLeft = fX; fX = null; } else requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  let eraL = null; addEventListener('resize', () => { const l = root.clientWidth > 760; if (eraL !== null && l !== eraL && lst) { W = root.clientWidth; feed(); } eraL = l; });
+  // appena si apre una voce la fila scorre piano da sola, avanti e indietro, per far capire che si può scorrere; si ferma al primo tocco, trascinamento o rotellina
+  let va = 0;                                                            // numero del giro automatico in corso (0 = fermo)
+  let giro = 0;
+  const filaVa = box => {
+    va = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const me = va = ++giro, p = lst; let x = 0, dir = 1, v = 0, wait = .7, t0 = performance.now();
+    const f = t => {
+      if (va !== me || lst !== p) return;
+      const dt = Math.min(.05, (t - t0) / 1000), mx = box.scrollWidth - box.clientWidth; t0 = t;
+      if (!hov && mx > 4) {
+        if (wait > 0) wait -= dt;
+        else { v = Math.min(1, v + dt / 1.2); x += dir * 32 * v * dt;    // 32 px al secondo, partendo da fermo
+          if (x >= mx || x <= 0) { x = Math.max(0, Math.min(mx, x)); dir = x > 0 ? -1 : 1; v = 0; wait = 1; }
+          box.scrollLeft = x; }
+      }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  // trascinare la fila col mouse (col dito scorre già da sé), con un po' di inerzia; dopo un trascinamento il click non apre l'opera
+  const filaDrag = box => {
+    let d = null, tira = false;
+    box.addEventListener('pointerdown', e => {
+      va = 0; fX = null; tira = false; if (e.pointerType !== 'mouse' || e.button !== 0 || box.scrollWidth <= box.clientWidth + 1) return;
+      const r = box.getBoundingClientRect(); if (e.clientY > r.top + box.clientHeight) return;   // sulla barra di scorrimento
+      d = { x: e.clientX, s: box.scrollLeft, lx: e.clientX, t: performance.now(), v: 0 };
+    });
+    box.addEventListener('pointermove', e => {
+      if (!d) return; if (!(e.buttons & 1)) { d = null; box.classList.remove('tira'); return; }
+      if (!tira && Math.abs(e.clientX - d.x) > 5) { tira = true; box.classList.add('tira'); try { box.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (!tira) return;
+      const n = performance.now(); d.v = d.v * .6 + (d.lx - e.clientX) / Math.max(8, n - d.t) * .4; d.lx = e.clientX; d.t = n;
+      box.scrollLeft = d.s + d.x - e.clientX;
+    });
+    const su = () => { if (!d) return; const v = performance.now() - d.t > 100 ? 0 : d.v; d = null; box.classList.remove('tira'); if (tira && Math.abs(v) > .05) filaWheel(box, v * 260); };
+    box.addEventListener('pointerup', su); box.addEventListener('pointercancel', su);
+    box.addEventListener('dragstart', e => e.preventDefault());
+    box.addEventListener('click', e => { if (tira) { tira = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  };
+  const feed = () => {
     const box = lst.querySelector('.sl-f'), cs = all.filter(c => c.dataset.g === lst.dataset.l && (c.dataset.s || '').split(' ').includes(sub));
     box.querySelectorAll('video').forEach(v => { vis.unobserve(v); v.pause(); });
-    const low = cs.filter(c => c.dataset.low), top = low.length && low.length < cs.length ? cs.filter(c => !c.dataset.low) : cs;
-    const n = top.length === 1 ? 1 : top.length > 12 ? 3 : 2, grid = (cs, n) => {
-    const hs = Array(n).fill(0), cols = hs.map(() => { const d = document.createElement('div'); d.className = 'sl-c'; return d; });
-    cs.forEach(c => { const i = hs.indexOf(Math.min(...hs)); hs[i] += (+c.dataset.h || 1) / (+c.dataset.w || 1); cols[i].append(item(c)); });
-    return cols; };
-    const cols = grid(top, n), exp = top !== cs;                          // exp: opera sopra, foto e video dell'esposizione sotto
-    if (exp) { const d = document.createElement('div'); d.className = 'sl-low'; d.append(...grid(low, 2)); cols.push(d); }
-    box.classList.toggle('exp', exp);
-    if (n === 1) box.style.setProperty('--ar', ((+top[0].dataset.w || 1) / (+top[0].dataset.h || 1)).toFixed(4));
-    box.classList.toggle('one', n === 1); box.replaceChildren(...cols); box.scrollTop = 0; lst.scrollTop = 0;
+    const key = lst.dataset.l + '/' + sub, od = ORD.o[key];
+    box.classList.add('fila'); fX = null; box.classList.toggle('quarti', sub === 'pcmag1c');   // pcmag1c: immagini a un quarto, su quattro righe
+    // una fila sola in basso, tutti alti uguale, nell'ordine scelto (le grandezze di ordine.json qui non contano)
+    const at = c => { const i = od ? od.indexOf(c.dataset.full) : -1; return i < 0 ? 1e6 + (c.dataset.low ? 1 : 0) : i; };
+    box.replaceChildren(...[...cs].sort((a, b) => at(a) - at(b)).map(item)); box.scrollLeft = 0; box.scrollTop = 0; lst.scrollTop = 0; filaVa(box);
   };
   const open = (s, url) => {                                             // apre una voce della lista
     const bs = [...lst.querySelectorAll('.sl-a button')]; if (!bs.some(b => b.dataset.s === s)) s = bs[0].dataset.s;
@@ -141,18 +208,33 @@
     lst.querySelectorAll('.sl-tx').forEach(x => { x.hidden = x.dataset.s !== s; });
     feed();
   };
-  let hT = 0;
+  let hT = 0, wAcc = 0, wLast = -1e9, wStep = -1e9;
+  function listWheel(d) {                                                // uno scatto di rotellina = un progetto; in fondo e in cima si ferma
+    if (!lst || hov) return;
+    const now = performance.now(); if (now - wLast > 220 || d * wAcc < 0) wAcc = 0; wLast = now;
+    wAcc += d; if (Math.abs(wAcc) < 40 || now - wStep < 130) return;     // 130 ms: con il trackpad non ne salta
+    const bs = [...lst.querySelectorAll('.sl-a button')], b = bs[bs.findIndex(x => x.dataset.s === sub) + Math.sign(wAcc)];
+    wAcc = 0; wStep = now; clearTimeout(hT); if (!b) return;
+    open(b.dataset.s, true);
+    const u = b.closest('ul'), r = b.getBoundingClientRect(), o = u.getBoundingClientRect();   // lista che scorre dentro il suo spazio: la voce resta in vista
+    if (r.bottom > o.bottom) u.scrollTop += r.bottom - o.bottom; else if (r.top < o.top) u.scrollTop -= o.top - r.top;
+  }
   panels.forEach(p => {
     p.querySelectorAll('.sl-a button').forEach(b => {
       if (hoverable) {                                                   // piccola attesa: andando verso il feed non si aprono le voci attraversate
-        b.addEventListener('pointerenter', () => { clearTimeout(hT); hT = setTimeout(() => { if (lst === p) open(b.dataset.s, true); }, 110); });
+        b.addEventListener('pointerenter', () => { clearTimeout(hT); if (performance.now() - wLast < 300) return; hT = setTimeout(() => { if (lst === p) open(b.dataset.s, true); }, 110); });
         b.addEventListener('pointerleave', () => clearTimeout(hT));
       }
       b.addEventListener('click', () => { clearTimeout(hT); open(b.dataset.s, true); });
     });
-    p.addEventListener('pointerdown', e => e.stopPropagation());
+    p.addEventListener('pointerdown', e => e.stopPropagation()); filaDrag(p.querySelector('.sl-f'));
     p.addEventListener('click', e => { if (!hov) e.stopPropagation(); });
-    p.addEventListener('wheel', e => { if (e.target.closest('.sl-f') || p.scrollHeight > p.clientHeight + 1) e.stopPropagation(); }, { passive: true });   // sul feed si scorre; fuori la rotellina cambia sezione
+    p.addEventListener('wheel', e => {
+      if (W <= 760) { if (e.target.closest('.sl-f')) va = 0; if (p.scrollHeight > p.clientHeight + 1) e.stopPropagation(); return; }
+      const f = e.target.closest('.sl-f');                               // sui contenuti scorre la fila; altrove si passa da un progetto all'altro
+      if (f && f.scrollWidth > f.clientWidth + 1) { e.preventDefault(); e.stopPropagation(); va = 0; filaWheel(f, (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1)); }
+      else if (e.target.closest('.sl-b') && p.scrollHeight > p.clientHeight + 1) e.stopPropagation();   // schermo basso: dal testo si scorre la pagina
+    }, { passive: false });
   });
   const pick = (g, first, s = '') => {
     if (!btns.some(b => b.dataset.g === g)) g = btns[0].dataset.g;
@@ -168,47 +250,69 @@
       const v = c.querySelector('video');
       if (v) { c._pl = false; v.pause(); }                             // i video partono solo davanti (nel ciclo di animazione)
     });
-    P = cards.map((_, i) => { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * GOLD; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+    P = cards.map((_, i) => { const y = (i + .5) / N * 2 - 1, r = Math.sqrt(1 - y * y), a = i * GOLD; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
     blurOf = cards.map(() => -1);
-    const tot = all.filter(c => c.dataset.g === g).length; nTxt.textContent = tot + (tot === 1 ? ' work' : ' works');
     seed = cards.map(() => Math.random());
-    size(); intro = 0; iRate = first ? .42 : 1.6; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
+    tim = cards.map(() => { const a = Math.random() * .1, d = .5 + Math.random() * .3, b = a + d * .85;   // raggio: parte ad a, dura d; l'immagine si apre quando il raggio sta arrivando
+      return { a, d, b, e: Math.min(T_IMG - b, .6 + Math.random() * .16) }; });
+    if (tim.length) { const l = tim.reduce((x, y) => x.b + x.e > y.b + y.e ? x : y); l.e = T_IMG - l.b; }   // l'ultima finisce esattamente a T_IMG
+    size(); eraL = W > 760; T = 0; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
     if (!first) history.replaceState(null, '', '#' + g + (s ? '/' + s : ''));
     if (lst) open(s);
   };
   // ---------- menu a carosello: la categoria scelta al centro, una prima e una dopo (sfocate), le altre in trasparenza più in là ----------
   const menu = root.querySelector('.sf-menu');
   let cur = 0, swiped = false, mdrag = null, mOff = 0, pv = 0, pClose = 0, swT = 0;   // mOff: spostamento del riquadro blu durante il gesto; pv: quanto la sfera si è chiusa (-1..1)
+  // con 4 categorie la più lontana è una sola e sta a destra: una sua copia (gh) si intravede anche a sinistra, così la barra è simmetrica
+  const gh = btns.length === 4 ? document.createElement('button') : null; let gb = null, gX = 0, dir = 0;   // gb: categoria copiata; gX: dove sta; dir: verso dell'ultimo cambio
+  if (gh) { gh.type = 'button'; gh.className = 'ft'; gh.tabIndex = -1; gh.setAttribute('aria-hidden', 'true'); menu.appendChild(gh);
+    gh.addEventListener('click', e => { e.stopPropagation(); if (!swiped && gb) go(gb.dataset.g, -1); swiped = false; }); }
   let pCur = null;                                                      // categoria al centro prima di questo cambio
   function menuLayout(instant) {
-    const n = btns.length; let sh = pCur === null ? 0 : (cur - pCur + n) % n; if (sh > n / 2) sh -= n; pCur = cur;
+    const n = btns.length; let sh = pCur === null ? 0 : (cur - pCur + n) % n; if (sh > n / 2 || (sh === n / 2 && dir < 0)) sh -= n; pCur = cur;
+    const old = btns.map(b => ({ r: b._r, tf: b._tf })), oG = gb, oX = gX;
     const gap = W < 720 ? 14 : 20, wa = btns[cur].offsetWidth;
+    const at = (i, x) => side ? `translateY(${(i * ROW).toFixed(1)}px)` : `translateX(${x.toFixed(1)}px)`;   // a destra ogni categoria ha la sua riga fissa
     if (instant) menu.classList.add('still');
+    mw = Math.max(...btns.map(b => b.offsetWidth));
     btns.forEach((b, i) => {
-      let r = (i - cur + n) % n; if (r > n / 2) r -= n;                 // posizione rispetto alla scelta: -2 -1 0 1 2 (in giro)
+      let r = (i - cur + n) % n; if (r > n / 2) r -= n; if (side) r = i - cur;                  // posizione rispetto alla scelta: -2 -1 0 1 2 (in giro)
       const w = b.offsetWidth;
       let x = -wa / 2;
       if (r === 1) x = wa / 2 + gap;
       else if (r === -1) x = -wa / 2 - gap - w;
       else if (r > 1) x = wa / 2 + gap + btns[(cur + 1) % n].offsetWidth + gap;
       else if (r < -1) x = -wa / 2 - gap - btns[(cur - 1 + n) % n].offsetWidth - gap - w;
-      const jump = !instant && b._r !== undefined && r !== b._r - sh; b._r = r;   // passa da un capo all'altro: riappare lì in dissolvenza, senza attraversare il menu
-      if (jump) { b.style.transition = 'none'; b.style.opacity = '0'; }
-      b.style.transform = `translateX(${x.toFixed(1)}px)`;
+      const jump = !side && !instant && b._r !== undefined && r !== b._r - sh; b._r = r;   // passa da un capo all'altro: riappare lì, senza attraversare il menu
+      if (jump) { b.style.transition = 'none';
+        if (sh < 0 && b === oG) { b.style.transform = oX; b.style.opacity = '.2'; b.offsetWidth; b.style.transition = ''; b.style.opacity = ''; }   // entra dal lato dove stava la sua copia
+        else b.style.opacity = '0'; }
+      b.style.transform = b._tf = at(i, x);
       b.style.setProperty('--mo', (r === 0 ? mOff : 0).toFixed(1) + 'px');   // durante il gesto si muove solo il rettangolo blu (::before), non la scritta
-      const nc = x + w / 2;                                             // vicina: più il rettangolo le arriva sopra, più la sua scritta va verso il bianco
+      const nc = side ? r * ROW : x + w / 2;                            // vicina: più il rettangolo le arriva sopra, più la sua scritta va verso il bianco
       const wf = Math.abs(r) === 1 && nc ? Math.max(0, Math.min(1, 1 - Math.abs(mOff - nc) / Math.abs(nc))) : 0;
       b.style.setProperty('--wf', wf.toFixed(3));
       b.classList.toggle('inv', wf < .02);                              // vicina ferma: scritta in inversione sulle immagini; sotto il rettangolo blu, bianca normale
-      b.classList.toggle('nb', Math.abs(r) === 1);
-      b.classList.toggle('ft', Math.abs(r) > 1);                        // le più lontane: si intravedono
+      b.classList.toggle('nb', side ? r !== 0 : Math.abs(r) === 1);
+      b.classList.toggle('ft', !side && Math.abs(r) > 1);                        // le più lontane
       b.tabIndex = 0;
-      if (jump) { b.offsetWidth; b.style.transition = ''; b.style.opacity = ''; }
-      b.style.setProperty('--fd', r === 0 ? '0ms' : r === -1 ? '110ms' : '200ms');   // lampeggio d'entrata sfalsato
-      b._x = x; b._w = w; b._h = b.offsetHeight;                           // per l'inversione: dove sta la scritta
+      if (jump && b.style.opacity === '0') { b.offsetWidth; b.style.transition = ''; b.style.opacity = ''; }
+      b.style.setProperty('--fd', side ? i * 90 + 'ms' : r === 0 ? '0ms' : r === -1 ? '110ms' : '200ms');   // lampeggio d'entrata sfalsato
+      b._h = b.offsetHeight; b._w = w;                                   // per l'inversione: dove sta la scritta
+      b._x = side ? menuX - W / 2 : x; b._y = side ? TOP + (ROW - mh) / 2 + i * ROW : mt;
       if (i === 0) bandL = bandR = 0;
       bandL = Math.min(bandL, x); bandR = Math.max(bandR, x + w);
     });
+    if (gh) gh.hidden = side;
+    if (gh && !side) {                                                  // la copia a sinistra
+      const b = btns[(cur + 2) % 4], l = btns[(cur + 3) % 4], x = l._x - gap - b._w, o = old[btns.indexOf(b)]; gX = at(0, x);
+      bandL = Math.min(bandL, x);
+      if (b !== oG) {
+        const from = sh > 0 && o.r < 0;                                  // era la vicina da questo lato: la copia parte da lì e scivola fuori; altrimenti appare al suo posto
+        gb = b; gh.innerHTML = b.innerHTML; gh.style.transition = 'none'; gh.style.opacity = from ? '.5' : '0';
+        gh.style.transform = from ? o.tf : gX; gh.offsetWidth; gh.style.transition = ''; gh.style.opacity = ''; }
+      gh.style.transform = gX;
+    }
     if (n < 3) { bandL = -wa / 2; bandR = wa / 2; }
     menu.classList.toggle('drg', mOff !== 0);
     if (instant) { menu.offsetWidth; menu.classList.remove('still'); }
@@ -217,25 +321,17 @@
   function go(g, d) {
     const i = btns.findIndex(b => b.dataset.g === g); mOff = 0;
     if (i < 0 || i === cur) { menuLayout(); return; }
-    clearTimeout(swT); show(null, true);
+    clearTimeout(swT); show(null, true); dir = d || 1;
     btns.forEach((b, j) => b.classList.toggle('on', j === i)); cur = i; menuLayout(); if (lst) lst.classList.add('bye');
     pClose = d || 1; swT = setTimeout(() => { pClose = 0; pv = 0; panels.forEach(p => p.classList.remove('bye')); pick(g); }, 240);
   }
   const step = d => go(btns[(cur + d + btns.length) % btns.length].dataset.g, d);
-  btns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (!swiped) go(b.dataset.g, btns.indexOf(b) > cur ? 1 : -1); swiped = false; }));
+  btns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (!swiped) go(b.dataset.g, b._r > 0 ? 1 : -1); swiped = false; }));
   // gesto sul menu (trascinamento o rotellina): fin dall'inizio il solo riquadro blu segue il dito / la rotellina;
   // oltre la soglia scatta il cambio (e si anima tutto il resto), sotto la soglia il riquadro torna a posto
   const TH = 46, MAXO = 150;
-  const follow = d => { mOff = Math.sign(d) * MAXO * (1 - Math.exp(-Math.abs(d) / MAXO)); menuLayout(true); };   // un po' di resistenza
-  const settle = d => { if (Math.abs(d) > TH) step(d < 0 ? 1 : -1); else { mOff = 0; menuLayout(); } };
-  let wAcc = 0, wLock = false, wT = 0;
-  function menuWheel(d) {
-    clearTimeout(wT);
-    wT = setTimeout(() => { if (!wLock) settle(-wAcc); wAcc = 0; wLock = false; }, 180);   // fine del gesto
-    if (wLock) return;                                                  // un gesto = una categoria (anche con l'inerzia del trackpad)
-    wAcc += d; follow(-wAcc);
-    if (Math.abs(wAcc) > TH * 1.7) { wLock = true; step(wAcc > 0 ? 1 : -1); wAcc = 0; }
-  }
+  const follow = d => { const m = side ? ROW * 1.1 : MAXO; mOff = Math.sign(d) * m * (1 - Math.exp(-Math.abs(d) / m)); menuLayout(true); };   // un po' di resistenza
+  const settle = d => { if (Math.abs(d) > TH) step((d < 0) !== side ? 1 : -1); else { mOff = 0; menuLayout(); } };
   addEventListener('resize', () => menuLayout(true));
   document.fonts && document.fonts.ready.then(() => menuLayout(true));
 
@@ -244,22 +340,22 @@
     if (e.button !== 0) return;
     swiped = false;
     if (inMenu(e.clientX, e.clientY)) {                                 // sul menu: trascinando si cambia categoria
-      mdrag = { x: e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
+      mdrag = { x: side ? e.clientY : e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
     moved = false; if (flat || lst) return;                                     // vista piatta: niente da girare
     drag = { x: e.clientX, y: e.clientY, lx: e.clientX, t: performance.now() }; vel = 0;
     root.classList.add('grab');                                          // la cattura parte solo trascinando: un click semplice resta sull'immagine
   });
   root.addEventListener('pointermove', e => {
     mx = e.clientX / W; my = e.clientY / H;
-    if (mdrag) { const d = e.clientX - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
+    if (mdrag) { const d = (side ? e.clientY : e.clientX) - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
     if (!drag) return;
     const dx = e.clientX - drag.lx, now = performance.now();
-    if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; show(null); try { root.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; if (!lat()) show(null); try { root.setPointerCapture(e.pointerId); } catch (_) {} }
     if (!moved) return;
     turn(mul(Rx(-(e.movementY || 0) * .004), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
-  const up = e => { if (mdrag) { const d = e.clientX - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
+  const up = e => { if (mdrag) { const d = (side ? e.clientY : e.clientX) - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
     if (!drag) return; if (performance.now() - drag.t > 120) vel = 0; drag = null; root.classList.remove('grab'); };   // fermo prima di lasciare: niente inerzia
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 
@@ -267,35 +363,49 @@
   const fill = c => {
     const ar = (+c.dataset.w || 1) / (+c.dataset.h || 1);
     // grande: tutto lo spazio tra il menu in alto e i dettagli in basso
-    let h = Math.min(H - 250, 1000) * (touch ? .72 : 1), w = h * ar;   // telefono: anteprima più piccola
+    const low = c.dataset.txt ? 330 : 250;                               // con il testo sotto serve più spazio
+    let h = Math.min(H - low, 1000) * (touch ? .72 : 1), w = h * ar;   // telefono: anteprima più piccola
     const mw = W * (W < 720 ? .66 : .74);
     if (w > mw) { w = mw; h = w / ar; }
+    const L = lat();                                                     // accanto alla sfera: tutto lo spazio a destra
+    if (L) { const x0 = W * .57, a = W - pad - x0; h = Math.min(H - low, 1000); w = h * ar; if (w > a) { w = a; h = w / ar; } root.style.setProperty('--ox', (x0 + a / 2).toFixed(1) + 'px'); }
+    else root.style.removeProperty('--ox');
     big.style.width = w + 'px'; big.style.height = h + 'px';
     root.style.setProperty('--bw', w + 'px'); root.style.setProperty('--bh', h + 'px');   // titolo e dettagli sotto il bordo dell'anteprima
     let m;
     if (c.dataset.video === '1') { m = document.createElement('video'); m.muted = true; m.loop = true; m.playsInline = true; m.autoplay = true;
-      m.poster = c.querySelector('img').src; m.src = c.dataset.full; }
+      m.poster = c.querySelector('img').src; m.src = c.dataset.full;
+      if (c.dataset.long) {                                              // video intero: audio e comandi, si chiude cliccando fuori
+        m.muted = m.loop = false; m.controls = true; m.style.cursor = 'default';
+        ['click', 'pointerdown', 'pointerup', 'wheel'].forEach(k => m.addEventListener(k, e => e.stopPropagation()));
+        m.play().catch(() => {});
+      } }
     else { m = new Image(); m.src = c.querySelector('img').src; const full = new Image(); full.onload = () => { if (m.isConnected) m.src = full.src; }; full.src = c.dataset.full; }
-    big.replaceChildren(m);
+    big.replaceChildren(m); if (hov && L && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });   // da un'opera all'altra: dissolvenza
     lab.querySelector('b').textContent = c.dataset.title;
     lab.querySelector('span').textContent = c.dataset.sub;
-    lab.querySelector('i').textContent = c.dataset.credit || '';
+    const li = lab.querySelector('i'); if (c.dataset.txt) li.innerHTML = c.dataset.txt; else li.textContent = c.dataset.credit || '';   // txt: testo della serata (KIBAKORP), in due lingue
   };
-  let out = 0;
+  let out = 0, emp = 0;
   function show(c, now) {
     clearTimeout(out);
-    const off = () => { hov = null; root.classList.remove('hov'); all.forEach(x => x.classList.remove('on')); big.replaceChildren(); };
+    const off = () => { hov = null; root.classList.remove('hov'); all.forEach(x => x.classList.remove('on')); big.querySelectorAll('video').forEach(v => v.pause()); clearTimeout(emp); emp = setTimeout(() => { if (!hov) big.replaceChildren(); }, 320); };
     if (!c) { if (now) off(); else out = setTimeout(off, 140); return; }   // tra un riquadro e l'altro non sfarfalla
     if (c !== hov) fill(c);
     hov = c; root.classList.add('hov');
     all.forEach(x => x.classList.toggle('on', x === c));
   }
+  // passando col mouse l'immagine si ingrandisce appena e viene davanti (c._z: da 0 a 1, animato nel ciclo di disegno)
+  let over = null, fermo = null;                                        // fermo: punto del clic; finché il mouse resta lì, i lavori che gli passano sotto non fermano la sfera
+  addEventListener('pointermove', e => { if (fermo && Math.hypot(e.clientX - fermo[0], e.clientY - fermo[1]) > 8) fermo = null; }, { passive: true });
+  if (hoverable) all.forEach(c => { c.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') over = c; });   // solo mouse: su telefono niente hover
+     c.addEventListener('pointerleave', () => { if (over === c) over = null; }); });
   // l'anteprima grande si apre col click (non più in hover); un secondo click la chiude (o apre il progetto, per Work)
   all.forEach(c => {
     c.addEventListener('click', e => {
       if (moved) return;
       if (inMenu(e.clientX, e.clientY)) { const mb = btnAt(e.clientX, e.clientY); if (mb) mb.click(); return; }   // nella zona del menu vince il menu: l'immagine non si apre
-      if (hov !== c) { show(c, true); return; }                       // primo click: apre l'anteprima
+      if (hov !== c) { show(c, true); fermo = [e.clientX, e.clientY]; return; }                       // primo click: apre l'anteprima
       if (c.dataset.href) { location.href = c.dataset.href; return; } // Work: apre la pagina del progetto
       show(null, true);
     });
@@ -311,7 +421,7 @@
   const SZ = { S: .7, M: 1, L: 1.5, XL: 2.1 }; let dims = {};
   fetch('atelier_dimensioni.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { dims = j || {}; flKey = ''; }).catch(() => {});
   let flKey = '', flRes = { k: 1, p: [], s: [] };
-  const ctrlBottom = () => mt + mh + 2 + (mode.offsetHeight || 32);   // fondo del tasto "switch view": fisso, poco sotto le categorie
+  const ctrlBottom = () => side ? mt : mt + mh + 8;   // da dove comincia lo spazio libero
   function flatLayout() {
     const key = [N, W, H, B, cards[0] && cards[0].dataset.g].join();
     if (key === flKey) return flRes;
@@ -360,37 +470,34 @@
   const PN = 20000, glow = document.createElement('canvas'), gx = glow.getContext('2d'); glow.className = 'sf-gl'; glow.setAttribute('aria-hidden', 'true'); root.appendChild(glow);
   const grgb = (h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)))((/^#[0-9a-f]{6}$/i.exec(lcol) || ['#316ac5'])[0]);
   const grnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(50051), gdir = () => { const y = grnd() * 2 - 1, a = grnd() * 6.28318, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
-  const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // direzione per portata massima, in raggi della sfera; cph: a quale delle 64 onde lente appartiene
-  // ogni punto è in moto: scorre dal centro verso fuori (arrivato in fondo rinasce al centro) e intanto ondeggia per conto suo
-  const cu = new Float32Array(PN), cs = new Float32Array(PN), cw = new Float32Array(PN), ca = new Float32Array(PN);   // cu, cs: punto di partenza e velocità del flusso; cw, ca: ritmo e fase dell'ondeggiare
-  const SN = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i / 1024 * 6.28318)), PW = Float32Array.from({ length: 1025 }, (_, i) => Math.pow(i / 1024, 1.45));
+  const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // posizione finale dei punti, in raggi della sfera; cph: a quale dei 16 ritmi di espansione appartiene
   { const sp = Array.from({ length: 70 }, () => [...gdir(), 14 + grnd() * 110, .25 + .75 * grnd()]);   // punte: direzione, quanto sono strette, quanto sporgono
-    for (let i = 0; i < PN; i++) { const [x, y, z] = gdir(); let e = 0, w = 0;
-      for (let j = 0; j < sp.length; j++) { const s = sp[j], g = s[4] * Math.exp(s[3] * (x * s[0] + y * s[1] + z * s[2] - 1)); if (g > e) { e = g; w = j; } }
-      const r = .5 * (.52 + .85 * e); cu[i] = grnd(); cs[i] = .025 + .06 * grnd(); cw[i] = (.12 + .22 * grnd()) * 1024; ca[i] = grnd() * 1024; cloud[i * 3] = x * r; cloud[i * 3 + 1] = y * r; cloud[i * 3 + 2] = z * r; cph[i] = w & 63; } }
-  const WB = .03, gw = new Float32Array(64);                            // WB: ampiezza dell'ondeggiare, in raggi della sfera
+    for (let i = 0; i < PN; i++) { const [x, y, z] = gdir(); let e = 0;
+      for (let j = 0; j < sp.length; j++) { const s = sp[j], g = s[4] * Math.exp(s[3] * (x * s[0] + y * s[1] + z * s[2] - 1)); if (g > e) e = g; }
+      const r = .5 * (.52 + .85 * e) * Math.pow(grnd(), 1.45); cloud[i * 3] = x * r; cloud[i * 3 + 1] = y * r; cloud[i * 3 + 2] = z * r; cph[i] = grnd() * 16; } }
+  const gw = new Float32Array(16);
   let gn = 0, gim = null, gpx = null, gv = -1;
-  function drawGlow(now, V, Ri, vis) {
-    const v = N > 0 && !lst ? vis : 0, s = reduce ? 0 : now / 1000;
+  function drawGlow(V, Ri, vis) {
+    const v = N > 0 && !lst ? vis : 0;
     if (v !== gv) { gv = v; glow.style.opacity = v.toFixed(3); }
     if (!v) return;
     const h = Math.ceil(R * .86), n = h * 2 + 1;
     if (n !== gn) { gn = n; glow.width = glow.height = n; glow.style.width = glow.style.height = n + 'px'; gim = gx.createImageData(n, n); gpx = new Uint32Array(gim.data.buffer); }
     const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)`; if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
-    // tremolio lento e morbido: tutta la nuvola respira (periodi di circa 11 e 7 s) e ogni punta si allunga e si accorcia per conto suo
-    const br = 1 + .05 * Math.sin(s * .57) + .035 * Math.sin(s * .91 + 1.7);
-    for (let i = 0; i < 64; i++) gw[i] = Ri * v * (br + .07 * Math.sin(s * (.35 + (i % 7) * .09) + i * 2.4));
+    // esplosione: da una massa compatta al centro fino alla forma finale, sempre più lenta, ferma a T_PTS; i punti hanno ritmi un po' diversi
+    for (let i = 0; i < 16; i++) gw[i] = Ri * v * (.05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
     const c = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], fr = ((255 << 24) | c) >>> 0, bk = ((150 << 24) | c) >>> 0, m = Math.min(PN, Math.round(R * R * .4));   // sfera piccola (telefono): meno punti
     gpx.fill(0);
     for (let i = 0; i < m; i++) {
-      const u = (cu[i] + cs[i] * s) % 1, f = PW[(u * 1024) | 0], q = ca[i] + cw[i] * s, am = WB * (.35 + u);   // più lontano dal centro, più ampio l'ondeggiare
-      const x = cloud[i * 3] * f + am * SN[q & 1023], y = cloud[i * 3 + 1] * f + am * SN[(q * 1.31 + 340) & 1023], z = cloud[i * 3 + 2] * f + am * SN[(q * .83 + 680) & 1023], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
+      const x = cloud[i * 3], y = cloud[i * 3 + 1], z = cloud[i * 3 + 2], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
       const o = (Math.round((V[3] * x + V[4] * y + V[5] * z) * k) + h) * n + Math.round((V[0] * x + V[1] * y + V[2] * z) * k) + h;
       if (o < 0 || o >= gpx.length) continue;
       if (zz >= 0) gpx[o] = fr; else if (!gpx[o]) gpx[o] = bk;           // i punti dietro sono più chiari: dà profondità
     }
     gx.putImageData(gim, 0, 0);
   }
+  const reveal = i => { const m = tim[i], u = m ? Math.max(0, Math.min(1, (T - m.b) / m.e)) : 1; return 1 - Math.pow(1 - u, 2.4); };       // apertura dell'immagine i
+  const grow = i => { const m = tim[i], u = m ? Math.max(0, Math.min(1, (T - m.a) / m.d)) : 1; return 1 - Math.pow(1 - u, 2.6); };         // lunghezza del raggio i
   let lw = 0, lOn = true;
   function drawLines(V, Ri, vis) {
     const show = N > 0 && !lst && vis > .01;
@@ -401,14 +508,15 @@
     const tf = `translate(${Math.round(cx - n * LPX / 2)}px, ${Math.round(cy - n * LPX / 2)}px)`;
     lay.forEach(l => { l.x.clearRect(0, 0, n * LPX, n * LPX); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
     for (let i = 0; i < N; i++) {
-      const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis;
+      const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis, ks = KS;
       const x = (V[0] * x0 + V[1] * y0 + V[2] * z0) * L, y = (V[3] * x0 + V[4] * y0 + V[5] * z0) * L, z = (V[6] * x0 + V[7] * y0 + V[8] * z0) * L;
       const wa = 1 / D, wb = 1 / (D - z), sc = D * wb, bx = x * sc / LPX, by = y * sc / LPX;
       // la linea sta dietro al suo riquadro: si ferma appena dentro il bordo (quelli in fondo sono trasparenti, altrimenti si vedrebbe sopra)
-      const hw = Math.max(0, (c._ow || (c._ow = c.offsetWidth)) * sc / 2 - 3) / LPX, hh = Math.max(0, (c._oh || (c._oh = c.offsetHeight)) * sc / 2 - 3) / LPX;
+      const ow = c._ow || (c._ow = c.offsetWidth), oh = c._oh || (c._oh = c.offsetHeight), rq0 = reveal(i) * (Math.max(ow, oh) / 2 + 3);   // mentre l'immagine si apre conta solo la parte già visibile
+      const hw = Math.max(0, Math.min(ow / 2, rq0) * sc * ks - 3) / LPX, hh = Math.max(0, Math.min(oh / 2, rq0) * sc * ks - 3) / LPX;
       const cut = 1 - Math.min(bx ? hw / Math.abs(bx) : 9, by ? hh / Math.abs(by) : 9);
       if (cut <= 0) continue;                                           // riquadro davanti al centro: copre tutta la linea
-      const st = Math.max(1, Math.ceil(Math.max(Math.abs(bx), Math.abs(by)))), en = Math.floor(st * cut);
+      const st = Math.max(1, Math.ceil(Math.max(Math.abs(bx), Math.abs(by)))), en = Math.floor(st * Math.min(cut, grow(i)));
       const hz = Math.abs(bx) >= Math.abs(by); let pm = null, r0 = 0, r1 = 0, rq = 0, ral = 0;   // hz: più orizzontale che verticale; pm: riga del tratto in corso
       const put = () => { if (pm === null) return;
         const g = lay[rq].x, o = Math.min(r0, r1), w = Math.abs(r1 - r0) + LPX; g.globalAlpha = .25 + .75 * ral / 4;   // si schiarisce a gradini verso il fondo
@@ -429,8 +537,9 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    intro = Math.min(1, intro + dt * iRate); const ie = 1 - Math.pow(1 - intro, 3);
-    spin += ((hov ? 0 : 1) - spin) * Math.min(1, dt * 4);              // passando su un lavoro la sfera si ferma piano
+    T = reduce ? T_PTS : Math.min(T_PTS, T + dt);
+    slideL(dt, reduce);
+    spin += ((over && over !== hov && !fermo && cards.includes(over) ? 0 : 1) - spin) * Math.min(1, dt * 3);   // passando su un lavoro la sfera si ferma piano; aprendolo riprende a girare
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
     if (rvel) { turn(Ry(-rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
     // giro automatico: lento, in senso orario sull'asse Y; parte da velocità zero
@@ -443,30 +552,34 @@
     // disposizione piatta: girasole in una corona tra il menu e un cerchio esterno; riquadri ridotti perché non si sovrappongano
     const FL = N && (fmT > 0 || flat) ? flatLayout() : null, kf = FL ? FL.k : 1;
     const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
-    const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) + (1 - ie) * 1.2 - pv * .9)), M), Ri = R * (.35 + .65 * ie) * (1 - .35 * pa);
-    drawGlow(now, V, Ri, ie * (1 - me) * (1 - pa));
-    drawLines(V, Ri, ie * (1 - me) * (1 - pa));                         // nella vista piatta e cambiando categoria si ritirano nel centro
+    const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) - pv * .9)), M), Ri = R * (1 - .35 * pa) * KS;
+    drawGlow(V, Ri, (1 - me) * (1 - pa));
+    drawLines(V, Ri, (1 - me) * (1 - pa));                         // nella vista piatta e cambiando categoria si ritirano nel centro
     // vicine: quanta immagine passa dietro la scritta (0 sul fondo grigio, 1 coperta) -> la scritta va dal grigio al bianco, senza fusione
-    const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: mt, y1: mt + (b._h || 19), cov: 0 }));
+    const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: b._y, y1: b._y + (b._h || 22), cov: 0 }));
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
       const x1 = V[0] * x0 + V[1] * y0 + V[2] * z0, y2 = V[3] * x0 + V[4] * y0 + V[5] * z0, z2 = V[6] * x0 + V[7] * y0 + V[8] * z0;
       const z = z2 * Ri, s = D / (D - z), t = (z2 + 1) / 2;             // t: 0 dietro, 1 davanti
-      const c = cards[i], on = c === hov;
-      // ogni riquadro compare per conto suo, con un ritardo a caso: cresce, si mette a fuoco e si accende (organico, non tutti insieme)
-      const ci = Math.min(1, Math.max(0, (intro - seed[i] * .55) / .45)), ce = 1 - Math.pow(1 - ci, 3);
+      const c = cards[i], on = c === hov, ov = c === over && !drag && (!hov || lat()) && !root.classList.contains('mzb');
+      let hz = c._z || 0; const up = ov || (on && !touch && W > 760); if (up || hz) { hz += ((up ? 1 : 0) - hz) * Math.min(1, dt * (reduce ? 60 : 9)); if (!up && hz < .004) hz = 0; c._z = hz; }
+      // apertura: maschera quadrata che si allarga dal centro del riquadro (rv: 0 chiusa, 1 aperta), ognuno con i suoi tempi
+      const rv = reveal(i);
+      if (rv < 1) { const w = c._ow || (c._ow = c.offsetWidth), h = c._oh || (c._oh = c.offsetHeight), q = rv * (Math.max(w, h) / 2 + 3);
+        c.style.clipPath = `inset(${Math.max(-3, h / 2 - q).toFixed(1)}px ${Math.max(-3, w / 2 - q).toFixed(1)}px)`; c._cl = true;
+      } else if (c._cl) { c.style.clipPath = ''; c._cl = false; }
       // ogni riquadro parte con un piccolo ritardo suo (organico); e: 0 sfera, 1 piatta
       const ei = Math.max(0, Math.min(1, (fmT - seed[i] * .3) / .7)), e = ei < .5 ? 4 * ei * ei * ei : 1 - Math.pow(-2 * ei + 2, 3) / 2;
       const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.sh + FL.p[i][1] : sy;
-      const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1) * ie) * (on ? 1.12 : 1) * (.55 + .45 * ce);
+      const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1)) * (1 + .16 * hz) * KS;
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       const kb = Math.round(k * 12) / 12; if (c._kb !== kb) { c._kb = kb; c.style.setProperty('--bd', (1 / Math.max(.3, kb)).toFixed(3) + 'px'); }   // bordo blu: sempre 1 px sullo schermo, qualunque sia la scala
-      c.style.zIndex = on ? 2000 : e > .5 ? 1000 + i : Math.round(t * 1000);
-      const bl = on || touch ? 0 : Math.round(((1 - e) * Math.pow(1 - t, 2) * 3.2 + (1 - ce) * 10) * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px), più forte mentre compare
+      c.style.zIndex = ov ? 1999 : hz > .3 && !on ? 1998 : e > .5 ? 1000 + i : Math.round(t * 1000);
+      const bl = on || touch || ov ? 0 : Math.round((1 - e) * Math.pow(1 - t, 2) * 3.2 * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px)
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
       const op = .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
-      const opv = on ? 1 : ((1 - e) * op + e) * ce * (1 - .9 * pa);
+      const opv = on ? 1 : rv <= 0 ? 0 : ((1 - e) * (op + (1 - op) * hz) + e) * (1 - .9 * pa);
       c.style.opacity = opv.toFixed(3);
       if (labs.length && opv > .25) {
         const X = sx + (fx - sx) * e, Y = sy + (fy - sy) * e - lift;
@@ -486,6 +599,7 @@
     btns.forEach(b => { if (!b.classList.contains('inv') && b._iv !== '0') { b._iv = '0'; b.style.setProperty('--iv', '0'); } });
     requestAnimationFrame(frame);
   }
+  size();
   { const [g, s] = parse(location.hash); pick(g || 'personal', true, s); }
   addEventListener('hashchange', () => { const [g, s] = parse(location.hash); pick(g, false, s); });
   requestAnimationFrame(frame);

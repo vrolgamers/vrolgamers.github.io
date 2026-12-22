@@ -163,7 +163,7 @@ html.leaving body { animation: pageclose .4s cubic-bezier(.7, 0, .84, 0) forward
 .cs-brief .pinfo + * { margin-top: 0; }
 
 .block { padding-inline: var(--pad); margin-bottom: clamp(60px, 12vh, 130px); }
-.block .rule { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0 0; margin-bottom: 18px; border-top: 1px solid var(--ink); }
+.block .rule { display: flex; justify-content: space-between; align-items: baseline; padding: 0; margin-bottom: 10px; border: 0; }
 .block .rule span { font: 400 10px/1 var(--mono); color: var(--muted); }
 .clip figcaption { font: 400 10px/1.4 var(--mono); color: var(--muted); margin-top: 8px; text-transform: uppercase; }
 .films .clip { width: min(100%, calc(86vh * var(--r))); }
@@ -635,3 +635,50 @@ body.is-home .hd .ivx sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) *
 
 /* Work: la riga del progetto aperto resta attaccata sotto il menu mentre si scorre il suo contenuto */
 body.is-work .table li.open > a { position: sticky; top: var(--hdh, 42px); z-index: 6; }
+
+/* bacheca con ordine e grandezze scelti a mano (ordina.py, curatore/ordina.html): posizioni in frazioni, 8 px tra un contenuto e l'altro */
+.board { position: relative; flex: 0 0 100%; width: 100%; aspect-ratio: var(--ar); }
+.board.board > * { position: absolute !important; margin: 0 !important; max-width: none !important; min-width: 0 !important; left: calc((100% + 8px) * var(--x)); top: calc(100% * var(--y));
+  width: calc((100% + 8px) * var(--w) - 8px) !important; height: calc(100% * var(--h) - 8px); overflow: hidden; }
+.board.board > * > img, .board > * > video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; display: block; }
+.board > .clip figcaption { position: absolute; left: 0; bottom: 0; margin: 0; padding: 3px 8px; background: var(--acc); color: #fff; opacity: 0; transition: opacity .15s; }
+.board > .clip:hover figcaption { opacity: 1; }
+@media (max-width: 760px) {   /* telefono: stesso ordine, larghezze a mezzo schermo o intere */
+  .board { aspect-ratio: var(--mar); }
+  .board.board > * { left: calc((100% + 8px) * var(--mx)); top: calc(100% * var(--my)); width: calc((100% + 8px) * var(--mw) - 8px) !important; height: calc(100% * var(--mh) - 8px); }
+}
+
+/* menu in alto: la voce in cui siamo resta nel riquadro blu, come passandoci sopra (computer e telefono) */
+body:not(.is-home) .hd > .dd > a[aria-current="page"] { background: #316ac5; color: #fff; }
+.hd a[aria-current="page"] sup.n { color: rgba(255, 255, 255, .7); }
+@media (max-width: 800px) {   /* telefono: la riga fissa del lavoro aperto resta bassa, senza miniatura */
+  body.is-work .table li.open > a > :is(img, video, .th, .thumb) { display: none; }
+}
+body.is-work .table li.open > a .c2 { color: rgba(255, 255, 255, .7); }
+
+/* ---------- Work: niente fascia grigia in alto. Il video parte dal bordo dello schermo e il menu gli sta sopra, con i colori invertiti finché c'è il video (work.js) ---------- */
+body.is-work .hd { background: none !important; border-bottom-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+body.is-work .hd:not(.hd-inv) > .dd > a { pointer-events: auto; }
+body.is-work .wstage { margin-top: 0; }
+@media (min-width: 801px) {
+  body.is-work .wbox { height: calc(min(50vh, (100vw - 2 * var(--pad)) * .5) + var(--hdh, 42px)); }
+  body.is-work .wm { top: calc(var(--hdh, 42px) + 12px); }
+}
+body.is-work .hd.hd-inv { z-index: 19; mix-blend-mode: difference; clip-path: inset(0 0 calc(100% - var(--vb, 0px)) 0); }
+body.is-work .hd.hd-inv > .dd > a, body.is-work .hd.hd-inv > .dd > a sup.n { color: #fff !important; background: none !important; }
+body.is-work .hd.hd-inv > .dd:has(> a[aria-current="page"]) { visibility: hidden; }
+body.is-work .hd:not(.hd-inv) > .dd:not(:hover, :focus-within, :has(> a[aria-current="page"])) { clip-path: inset(var(--vc, 0px) -20px -20px -20px); }
+html.hd-slide body.is-work .hd.hd-inv { display: none; }
+html.hd-slide body.is-work .hd > .dd { clip-path: none !important; }
+
+/* Work su telefono: solo la lista, una riga per progetto come su computer; toccando si apre la tendina */
+@media (hover: none), (max-width: 800px) {
+  body.is-work .table .th { display: none; }
+  body.is-work .table > li > a { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding-block: 8px; font-size: 11px; }
+  body.is-work .table .c1 { grid-column: 1; } 
+  body.is-work .table .c2 { grid-column: 2; grid-row: 1; padding-top: 0; font-size: 1em; }
+  body.is-work .table .c3 { display: none; }
+  body.is-work .table .c4 { grid-column: 3; grid-row: 1; }
+}
+@media (hover: none) { body.is-work .wmeta { display: none; } }   /* i dati del progetto compaiono solo col mouse: su telefono restava uno spazio vuoto */
+@media (hover: none) { body.is-work .table:hover > li:not(.open) > a:not(:hover) { color: var(--ink); } }   /* telefono: toccando una voce le altre non sbiadiscono */
