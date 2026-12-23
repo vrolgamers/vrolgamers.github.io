@@ -283,21 +283,11 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
     }
 
-    // giorno / notte, in basso a sinistra
-    const tg = add('bl', '<button type="button" aria-label="Switch light / dark">☼</button>');
-    tg.classList.add('theme');
-    const btn = tg.querySelector('button');
-    const setTh = th => {
-      document.documentElement.dataset.theme = th;
-      try { localStorage.setItem('theme', th); } catch (e) {}
-      btn.setAttribute('aria-pressed', String(th === 'dark'));
-    };
-    btn.addEventListener('click', () => setTh(document.documentElement.dataset.theme === 'dark' ? 'day' : 'dark'));
-    setTh(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'day');
+    // profilo Instagram, in basso a sinistra (indirizzo preso dal piè di pagina)
+    const ig = document.querySelector('a[href*="instagram.com/"]');
+    if (ig) add('bl', `<a href="${ig.href}" target="_blank" rel="noopener">@clauxdio</a>`).classList.add('insta');
     add('tl', '<b>Digital design studio</b>');
     const tc = add('tr', 'UTC <b>00:00:00</b>');
-    const av = document.querySelector('.fd .av');
-    add('br', `<span class="dot"></span>${av ? av.innerHTML : 'Available'}`);
     // orario UTC reale, aggiornato ogni secondo
     const b = tc.querySelector('b'), p2 = n => String(n).padStart(2, '0');
     const clock = () => { const d = new Date(); b.textContent = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`; };

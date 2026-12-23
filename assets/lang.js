@@ -1,11 +1,8 @@
-// Eseguito nel <head>: sito solo in inglese; tema chiaro/scuro scelto dal visitatore (ricordato nel browser).
+// Eseguito nel <head>: sito solo in inglese, tema chiaro.
 (function () {
   var d = document.documentElement;
   d.lang = 'en';
   d.dataset.lang = 'en';
-  var th = null;
-  try { th = localStorage.getItem('theme'); } catch (e) {}
-  if (th === 'dark' || th === 'day') d.dataset.theme = th;
   // arrivo con la transizione del menu (fx.js): i contenuti entrano piano
   // arrivo da una pagina accanto nella barra: i contenuti entrano dal lato da cui si arriva
   // pagina Work: gli elementi entrano sempre con la loro transizione (style5.css, html.w-in), da qualunque pagina si arrivi

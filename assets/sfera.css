@@ -181,12 +181,10 @@
 /* riquadro blu esterno, 1 px come le linee */
 .sf-c { box-shadow: 0 0 0 var(--bd, 1px) var(--acc); }
 
-/* ---------- menu a tendina sotto la voce Atelier, in verticale (computer): tutte le categorie, la scelta nel riquadro blu ---------- */
+/* ---------- menu a tendina sotto la voce Atelier, in riga orizzontale (computer): tutte le categorie, la scelta nel riquadro blu ---------- */
 .sf.side .sf-menu { -webkit-mask: none; mask: none; }
 .sf.side .sf-menu button { left: var(--ax, 50%); transition: transform .7s cubic-bezier(.16, 1, .3, 1), opacity .45s ease, color .2s, --mo .4s cubic-bezier(.2, .8, .2, 1), --wf .4s cubic-bezier(.2, .8, .2, 1); }
 .sf.side .sf-menu.still button { transition: none; }
-.sf.side .sf-menu button::before { transform: translateY(var(--mo)); }
-.sf.side .sf-menu button.on .t { background-image: linear-gradient(180deg, var(--ink) calc(var(--mo) - 2px), #fff calc(var(--mo) - 2px), #fff calc(100% + 2px + var(--mo)), var(--ink) calc(100% + 2px + var(--mo))); }
 .sf-menu button[hidden] { display: none; }
 .sf.side.enter .sf-menu button:is(.on, .nb) { animation: sf-drop .5s cubic-bezier(.2, .8, .2, 1) calc(.35s + var(--fd, 0ms)) both; }   /* si apre dall'alto, una voce dopo l'altra */
 @keyframes sf-drop { from { opacity: 0; translate: 0 -14px; } }

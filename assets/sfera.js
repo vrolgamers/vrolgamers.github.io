@@ -36,15 +36,15 @@
     if (f) hiUp(); else setTimeout(() => { if (!flat) hiDown(); }, 1500); };
   setMode(false);
   let cards = [], P = [], N = 0, blurOf = [];
-  let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0, side = false, pad = 18, mw = 0;
-  const ROW = 26.4; let TOP = 40, menuX = 0;                               // tendina: parte sotto la voce Atelier del menu in alto (menuX = suo bordo sinistro)
+  let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0, side = false, pad = 18, mw = 0, XS = [];   // XS: dove comincia ogni categoria nella riga (computer)
+  const ROW = 26.4; let TOP = 40, menuX = 0, navX = 0;                               // tendina: parte sotto la voce Atelier del menu in alto (menuX = suo bordo sinistro)
   const anchor = () => { const a = document.querySelector('.hd a[href$="personal.html"]'); if (!a) return; const r = a.getBoundingClientRect(), o = root.getBoundingClientRect(), p = parseFloat(getComputedStyle(a).paddingLeft) || 0;
-    TOP = r.bottom - o.top + 6; ax = r.left - o.left + p - 7; root.style.setProperty('--ax', ax.toFixed(1) + 'px'); };
-  // side: categorie in verticale, righe alte come nella lista NFT
+    TOP = r.bottom - o.top + 6; navX = r.left - o.left + p - 7; };   // bordo della scritta Atelier
+  // side: categorie tutte visibili in una riga orizzontale sotto la voce Atelier
   const btnAt = (x, y) => [...root.querySelectorAll('.sf-menu button')].find(b => {   // tasto del menu sotto il punto (solo quelli visibili)
     if (!b.classList.contains('on') && !b.classList.contains('nb') && !b.classList.contains('ft')) return false;
     const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
-  const inMenu = (x, y) => side ? x >= menuX - 4 && x <= menuX + mw + 14 && y >= TOP - 3 && y <= TOP + ROW * btns.length + 3 : x >= W / 2 + bandL - 6 && x <= W / 2 + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
+  const inMenu = (x, y) => side ? x >= menuX - 4 && x <= menuX + mw + 4 && y >= TOP - 3 && y <= TOP + ROW + 3 : x >= W / 2 + bandL - 6 && x <= W / 2 + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
   root.addEventListener('pointermove', e => { const m = inMenu(e.clientX, e.clientY);
     root.classList.toggle('mz', m); root.classList.toggle('mzb', m && !!btnAt(e.clientX, e.clientY)); });
   const size = () => {
@@ -55,7 +55,7 @@
     const Q = Math.min(W * .38, (H - top) * .37, side ? (W / 2 - 115) * 1.08 : 1e4); R = Q * f; D = Q * 2.8;
     B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55)) * (matchMedia('(hover: none)').matches ? .7 : 1);   // telefono: più piccoli
     root.style.setProperty('--b', B + 'px');
-    const mn = root.querySelector('.sf-menu');                         // a destra: in alto, in colonna; altrimenti in alto al centro
+    const mn = root.querySelector('.sf-menu');                         // computer: in riga sotto Atelier; altrimenti in alto al centro
     if (mn) { mh = mn.offsetHeight; mn.style.top = (side ? TOP + (ROW - mh) / 2 : mt) + 'px'; }
   };
   addEventListener('resize', () => { size(); if (hov) fill(hov); });
@@ -272,9 +272,11 @@
     const n = btns.length; let sh = pCur === null ? 0 : (cur - pCur + n) % n; if (sh > n / 2 || (sh === n / 2 && dir < 0)) sh -= n; pCur = cur;
     const old = btns.map(b => ({ r: b._r, tf: b._tf })), oG = gb, oX = gX;
     const gap = W < 720 ? 14 : 20, wa = btns[cur].offsetWidth;
-    const at = (i, x) => side ? `translateY(${(i * ROW).toFixed(1)}px)` : `translateX(${x.toFixed(1)}px)`;   // a destra ogni categoria ha la sua riga fissa
+    if (side) {                                                         // riga sotto Atelier: parte dalla voce del menu, o più a sinistra se a destra non ci sta
+      XS = []; mw = 0; btns.forEach(b => { XS.push(mw); mw += b.offsetWidth + 6; }); mw -= 6;
+      menuX = Math.max(pad - 7, Math.min(navX, W - pad + 7 - mw)); root.style.setProperty('--ax', menuX.toFixed(1) + 'px'); }
+    const at = (i, x) => side ? `translateX(${XS[i].toFixed(1)}px)` : `translateX(${x.toFixed(1)}px)`;   // computer: ogni categoria ha il suo posto fisso
     if (instant) menu.classList.add('still');
-    mw = Math.max(...btns.map(b => b.offsetWidth));
     btns.forEach((b, i) => {
       let r = (i - cur + n) % n; if (r > n / 2) r -= n; if (side) r = i - cur;                  // posizione rispetto alla scelta: -2 -1 0 1 2 (in giro)
       const w = b.offsetWidth;
@@ -289,7 +291,7 @@
         else b.style.opacity = '0'; }
       b.style.transform = b._tf = at(i, x);
       b.style.setProperty('--mo', (r === 0 ? mOff : 0).toFixed(1) + 'px');   // durante il gesto si muove solo il rettangolo blu (::before), non la scritta
-      const nc = side ? r * ROW : x + w / 2;                            // vicina: più il rettangolo le arriva sopra, più la sua scritta va verso il bianco
+      const nc = side ? XS[i] + w / 2 - XS[cur] - wa / 2 : x + w / 2;                            // vicina: più il rettangolo le arriva sopra, più la sua scritta va verso il bianco
       const wf = Math.abs(r) === 1 && nc ? Math.max(0, Math.min(1, 1 - Math.abs(mOff - nc) / Math.abs(nc))) : 0;
       b.style.setProperty('--wf', wf.toFixed(3));
       b.classList.toggle('inv', wf < .02);                              // vicina ferma: scritta in inversione sulle immagini; sotto il rettangolo blu, bianca normale
@@ -299,7 +301,7 @@
       if (jump && b.style.opacity === '0') { b.offsetWidth; b.style.transition = ''; b.style.opacity = ''; }
       b.style.setProperty('--fd', side ? i * 90 + 'ms' : r === 0 ? '0ms' : r === -1 ? '110ms' : '200ms');   // lampeggio d'entrata sfalsato
       b._h = b.offsetHeight; b._w = w;                                   // per l'inversione: dove sta la scritta
-      b._x = side ? menuX - W / 2 : x; b._y = side ? TOP + (ROW - mh) / 2 + i * ROW : mt;
+      b._x = side ? menuX - W / 2 + XS[i] : x; b._y = side ? TOP + (ROW - mh) / 2 : mt;
       if (i === 0) bandL = bandR = 0;
       bandL = Math.min(bandL, x); bandR = Math.max(bandR, x + w);
     });
@@ -330,7 +332,7 @@
   // gesto sul menu (trascinamento o rotellina): fin dall'inizio il solo riquadro blu segue il dito / la rotellina;
   // oltre la soglia scatta il cambio (e si anima tutto il resto), sotto la soglia il riquadro torna a posto
   const TH = 46, MAXO = 150;
-  const follow = d => { const m = side ? ROW * 1.1 : MAXO; mOff = Math.sign(d) * m * (1 - Math.exp(-Math.abs(d) / m)); menuLayout(true); };   // un po' di resistenza
+  const follow = d => { const m = side ? 80 : MAXO; mOff = Math.sign(d) * m * (1 - Math.exp(-Math.abs(d) / m)); menuLayout(true); };   // un po' di resistenza
   const settle = d => { if (Math.abs(d) > TH) step((d < 0) !== side ? 1 : -1); else { mOff = 0; menuLayout(); } };
   addEventListener('resize', () => menuLayout(true));
   document.fonts && document.fonts.ready.then(() => menuLayout(true));
@@ -340,14 +342,14 @@
     if (e.button !== 0) return;
     swiped = false;
     if (inMenu(e.clientX, e.clientY)) {                                 // sul menu: trascinando si cambia categoria
-      mdrag = { x: side ? e.clientY : e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
+      mdrag = { x: e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
     moved = false; if (flat || lst) return;                                     // vista piatta: niente da girare
     drag = { x: e.clientX, y: e.clientY, lx: e.clientX, t: performance.now() }; vel = 0;
     root.classList.add('grab');                                          // la cattura parte solo trascinando: un click semplice resta sull'immagine
   });
   root.addEventListener('pointermove', e => {
     mx = e.clientX / W; my = e.clientY / H;
-    if (mdrag) { const d = (side ? e.clientY : e.clientX) - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
+    if (mdrag) { const d = e.clientX - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
     if (!drag) return;
     const dx = e.clientX - drag.lx, now = performance.now();
     if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; if (!lat()) show(null); try { root.setPointerCapture(e.pointerId); } catch (_) {} }
@@ -355,7 +357,7 @@
     turn(mul(Rx(-(e.movementY || 0) * .004), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
-  const up = e => { if (mdrag) { const d = (side ? e.clientY : e.clientX) - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
+  const up = e => { if (mdrag) { const d = e.clientX - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
     if (!drag) return; if (performance.now() - drag.t > 120) vel = 0; drag = null; root.classList.remove('grab'); };   // fermo prima di lasciare: niente inerzia
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 
