@@ -42,17 +42,20 @@
   const head = document.querySelector('.work-head h1');
   // dove si ferma la riga aperta: con "Selected work" subito sotto il menu; se così finirebbe troppo in basso (telefono: righe alte) va lei sotto il menu
   const goal = li => { const m = hdh(), y = head ? m + 16 + li.getBoundingClientRect().top - head.getBoundingClientRect().top : m; return y > innerHeight * .75 ? m : y; };
+  // con il montaggio chiuso sopra "Selected work" resta il posto per il menu, altrimenti il titolo ci finirebbe sotto
+  const hs = head && head.closest('.work-head'); let gap = 0;
+  const setGap = g => { gap = g; if (hs) { if (g) hs.style.marginTop = g + 'px'; else hs.style.removeProperty('margin-top'); } };
   let run = 0, free = false, backY = 0;                             // free: chi guarda sta già scorrendo, la pagina non si muove più da sola
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => addEventListener(k, () => { free = true; }, { passive: true, capture: true }));
   const stageH = () => stage.classList.contains('shut') || stage.style.height ? stage.scrollHeight : stage.offsetHeight;
   const setH = h => { if (h === null) { stage.style.removeProperty('height'); stage.style.removeProperty('overflow'); }
     else { stage.style.setProperty('height', h + 'px', 'important'); stage.style.overflow = 'hidden'; } };
   const move = (li, to, shut, ms, before) => {                       // porta la riga a "to" px dall'alto mentre il montaggio si apre o si chiude
-    const my = ++run, full = stage ? stageH() : 0, h0 = stage ? stage.getBoundingClientRect().height : 0, h1 = shut ? 0 : full;
+    const my = ++run, full = stage ? stageH() : 0, h0 = stage ? stage.getBoundingClientRect().height : 0, h1 = shut ? 0 : full, g0 = gap, g1 = shut ? hdh() : 0;
     free = false; document.documentElement.style.overflowAnchor = 'none';
     if (stage) { stage.classList.toggle('shut', shut); stage.inert = shut; if (!shut && mont && !mont._userPaused) mont.play().catch(() => {}); }
     const put = k => {
-      if (stage) setH(h0 + (h1 - h0) * k);
+      if (stage) { setH(h0 + (h1 - h0) * k); setGap(g0 + (g1 - g0) * k); }
       if (!free) scrollBy({ top: li.getBoundingClientRect().top - (before + (to - before) * k), behavior: 'instant' });
     };
     const done = () => { put(1); if (stage && !shut) { setH(null); if (mont && !mont._userPaused) mont.play().catch(() => {}); } if (shut && mont && !mont.paused) { mont._autoPause = true; mont.pause(); } document.documentElement.style.overflowAnchor = ''; };
@@ -73,7 +76,7 @@
       document.fonts && document.fonts.ready.then(fix); addEventListener('load', fix, { once: true }); [150, 500, 1000].forEach(ms => setTimeout(fix, ms));
     }
     if (!open) {                                                       // dove starà la riga con il montaggio riaperto e la pagina all'altezza di prima
-      const y = li.getBoundingClientRect().top + scrollY + (stage ? stageH() - stage.getBoundingClientRect().height : 0) - backY;
+      const y = li.getBoundingClientRect().top + scrollY + (stage ? stageH() - stage.getBoundingClientRect().height : 0) - gap - backY;
       move(li, Math.max(hdh() + 20, Math.min(innerHeight - 80, y)), false, 800, before);
     }
     history.replaceState(null, '', open ? '#' + li.id : location.pathname);
@@ -138,82 +141,13 @@
 (() => {
   const stage = document.querySelector('.wstage'), wv = stage && stage.querySelector('.wv');
   if (!stage || !wv || !matchMedia('(hover: hover)').matches) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cur = null, token = 0;
 
-  /* ---- riga di simboli ---- */
-  const line = document.querySelector('.wsym');
-  const DG = Array.from('✶⋆🟄𓋈𓄷𓂂→⥲⤦🀐🀧Ⓞ∴⊹⋙≒∷∶∎°⁛⁂⁇');
-  const pick = () => DG[(Math.random() * DG.length) | 0];
-  const CW = 11, CH = 12;
-  let cols = [], C = 0;
-  const build = () => {                                   // una griglia di celle: riga centrale + una sopra e una sotto
-    if (!line) return;
-    C = Math.max(10, Math.floor(line.clientWidth / CW));
-    const off = (line.clientWidth - (C - 1) * CW) / 2;
-    line.replaceChildren(); cols = [];
-    for (let c = 0; c < C; c++) {
-      const col = [-1, 0, 1].map(r => {
-        const e = document.createElement('i'); e.textContent = pick(); e.className = 'hid' + (r ? ' tail' : '');
-        e.style.transform = `translate(${(off + c * CW).toFixed(1)}px, ${CH + r * CH}px) translateX(-50%)`;
-        line.appendChild(e); return e;
-      });
-      cols.push(col);
-    }
-  };
-  build();
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
-
-  // stato della "stella" orizzontale
-  const roll = () => Math.round(22 * (.5 + Math.random() * 1.1));      // forte divario fra lati lunghi e corti
-  const st = { on: false, sx: -1, tx: 0, A: 0, boom: 0, rise: false, kick: 0, vx: 0,
-               R: { n: roll(), s: 0, p: .9 }, L: { n: roll(), s: 0, p: .9 } };
-  setInterval(() => { st.R.n = roll(); st.L.n = roll(); }, 1000);     // ogni secondo nuove lunghezze di base
-  const step = () => {
-    if (!cols.length) return;
-    if (st.rise) { st.boom += (1 - st.boom) * .7; if (st.boom > .9) st.rise = false; } else st.boom *= .8;
-    st.kick *= .85;
-    st.A += ((st.on ? .55 : 0) - st.A) * (st.on ? .35 : .2);
-    if (st.sx < 0) st.sx = st.tx; else st.sx += (st.tx - st.sx) * .35;  // la sorgente scivola verso il mouse
-    for (const [side, sg] of [[st.R, 1], [st.L, -1]]) {
-      const push = st.kick * Math.max(0, sg * st.vx);                   // il movimento allunga il lato verso cui vai
-      const target = Math.min(1.4, st.A + st.boom * .85 + push);
-      side.s += (target - side.s) * (target > side.s ? .6 : .25);
-      side.p = Math.max(.4, Math.min(1, side.p + (Math.random() - .5) * .45));
-      side.len = side.n * side.s * side.p;
-    }
-    const fan = (st.A + st.boom) * 4;                                    // le righe sopra e sotto: un piccolo ventaglio vicino alla sorgente
-    const sc = Math.round(st.sx);
-    for (let c = 0; c < C; c++) {
-      const d = c - sc, side = d >= 0 ? st.R : st.L, ad = Math.abs(d), len = side.len || 0;
-      const [up, mid, dn] = cols[c];
-      const onMid = ad >= 1 && ad <= len;
-      mid.classList.toggle('hid', !onMid);
-      if (onMid) mid.style.opacity = Math.max(.15, Math.min(1, (1 - ad / (len + 1)) * 1.4)).toFixed(2);
-      const onFan = ad >= 1 && ad <= fan && (ad % 2 === 1 || ad < 2);
-      up.classList.toggle('hid', !(onFan && (c + Math.round(st.sx * 3)) % 3 !== 0));
-      dn.classList.toggle('hid', !(onFan && (c + Math.round(st.sx * 3)) % 3 !== 1));
-    }
-  };
-  if (line && !reduce) {
-    setInterval(step, 50);
-    setInterval(() => { for (const col of cols) for (const e of col) if (!e.classList.contains('hid')) e.textContent = pick(); }, 105);
-  }
-  const table = document.querySelector('.table');
-  let lx = null, lt = 0;
-  table.addEventListener('mousemove', e => {
-    if (!line) return;
-    const b = line.getBoundingClientRect();
-    st.tx = Math.max(0, Math.min(C - 1, (e.clientX - b.left) / CW));
-    const t = performance.now();
-    if (lx !== null) { const v = (e.clientX - lx) / Math.max(8, t - lt); if (Math.abs(v) > .05) { st.vx = Math.sign(v); st.kick = Math.min(.9, st.kick + Math.abs(v) * .35); } }
-    lx = e.clientX; lt = t; st.on = true;
-  });
-
   /* ---- anteprima ---- */
+  const table = document.querySelector('.table');
   const metas = [...stage.querySelectorAll('.wm')];
   const clear = () => {
-    token++; cur = null; st.on = false; lx = null; metas.forEach(m => m.classList.remove('on'));
+    token++; cur = null; metas.forEach(m => m.classList.remove('on'));
     stage.classList.remove('live'); wv.classList.remove('on'); wv.replaceChildren();
   };
   // all'arrivo in Work in alto c'è solo il video: l'anteprima di un progetto si apre (e si scarica) solo dopo che il mouse si muove sopra una riga,
@@ -225,8 +159,6 @@
       if (cur === a) return;
       metas.forEach((m, k) => m.classList.toggle('on', k === n));     // a sinistra: titolo, cliente, anno e logo del progetto
       cur = a; const my = ++token;
-      st.on = true; st.rise = true;                                      // nuovo progetto: piccola esplosione sulla riga
-      if (line && e.clientX) { const b = line.getBoundingClientRect(); const x = Math.max(0, Math.min(C - 1, (e.clientX - b.left) / CW)); st.tx = x; if (st.A < .05) st.sx = x; }
       const v = new Image(); v.alt = ''; v.decoding = 'async';            // anteprima: un'immagine grande, non il video
       v.src = a.dataset.wpv;
       wv.classList.remove('on'); wv.replaceChildren(v);
