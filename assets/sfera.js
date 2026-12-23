@@ -39,7 +39,7 @@
   let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0, side = false, pad = 18, mw = 0, XS = [];   // XS: dove comincia ogni categoria nella riga (computer)
   const ROW = 26.4; let TOP = 40, menuX = 0, navX = 0;                               // tendina: parte sotto la voce Atelier del menu in alto (menuX = suo bordo sinistro)
   const anchor = () => { const a = document.querySelector('.hd a[href$="personal.html"]'); if (!a) return; const r = a.getBoundingClientRect(), o = root.getBoundingClientRect(), p = parseFloat(getComputedStyle(a).paddingLeft) || 0;
-    TOP = r.bottom - o.top + 6; navX = r.left - o.left + p - 7; };   // bordo della scritta Atelier
+    TOP = r.bottom - o.top + 27; navX = r.left - o.left + p - 7; };   // bordo della scritta Atelier
   // side: categorie tutte visibili in una riga orizzontale sotto la voce Atelier
   const btnAt = (x, y) => [...root.querySelectorAll('.sf-menu button')].find(b => {   // tasto del menu sotto il punto (solo quelli visibili)
     if (!b.classList.contains('on') && !b.classList.contains('nb') && !b.classList.contains('ft')) return false;
