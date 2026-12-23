@@ -32,6 +32,7 @@
     d.inert = !on;
     if (on) d.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
     else d.querySelectorAll('video').forEach(v => { if (!v.paused) { v._autoPause = true; v.pause(); } });   // pausa del sito, non di chi guarda
+    if (!on) d.querySelectorAll('.yt iframe').forEach(f => f.remove());   // film YouTube: chiudendo la tendina si ferma e torna la copertina
     slide(o, on, instant);
   };
   /* Montaggio in alto: aprendo un progetto si chiude a tendina e sotto il menu resta "Selected work" con la lista e il progetto aperto;
@@ -228,3 +229,14 @@
   upd(); addEventListener('scroll', upd, { passive: true }); addEventListener('load', () => { last = null; upd(); });
   addEventListener('resize', () => { last = null; upd(); }); new ResizeObserver(upd).observe(stage);
 })();
+
+/* Film completo su YouTube: il player si carica solo al clic (prima c'è una nostra immagine, nessuna richiesta a YouTube). */
+document.querySelectorAll('.yt').forEach(b => {
+  b.querySelector('button').addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0&playsinline=1';
+    f.title = b.dataset.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    b.append(f); f.focus({ preventScroll: true });
+  });
+});
