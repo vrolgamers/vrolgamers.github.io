@@ -52,6 +52,7 @@
   const fin = () => giu || innerWidth > 900;                           // finestra (computer e telefono) o tutta pagina (finestre strette del computer)
   if (giu) items.forEach(li => { const q = c => li.querySelector('.' + c).textContent.trim(); li.classList.toggle('uguale', q('c1') === q('c2')); });
   const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
+  if (giu) lay.prepend(tit);                                           // telefono: titolo in alto, tasti nella barra in basso (style5.css)
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
