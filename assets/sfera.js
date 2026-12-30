@@ -44,13 +44,14 @@
   const btnAt = (x, y) => [...root.querySelectorAll('.sf-menu button')].find(b => {   // tasto del menu sotto il punto (solo quelli visibili)
     if (!b.classList.contains('on') && !b.classList.contains('nb') && !b.classList.contains('ft')) return false;
     const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
-  const inMenu = (x, y) => side ? x >= menuX - 4 && x <= menuX + mw + 4 && y >= TOP - 3 && y <= TOP + ROW + 3 : x >= W / 2 + bandL - 6 && x <= W / 2 + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
+  const solo = btns.length < 2;                                          // una sola sezione accesa: niente menu delle categorie (SPENTE in sfera.py)
+  const inMenu = (x, y) => solo ? false : side ? x >= menuX - 4 && x <= menuX + mw + 4 && y >= TOP - 3 && y <= TOP + ROW + 3 : x >= W / 2 + bandL - 6 && x <= W / 2 + bandR + 6 && y >= mt - 8 && y <= mt + mh + 8;   // la fascia del menu (tasti visibili, con un po' di margine)
   root.addEventListener('pointermove', e => { const m = inMenu(e.clientX, e.clientY);
     root.classList.toggle('mz', m); root.classList.toggle('mzb', m && !!btnAt(e.clientX, e.clientY)); });
   const size = () => {
     all.forEach(c => { c._ow = 0; c._oh = 0; });                        // misure dei riquadri da rileggere
     W = root.clientWidth; H = root.clientHeight; cx = W / 2; side = W > 760 && matchMedia('(hover: hover)').matches; root.classList.toggle('side', side); root.classList.toggle('lat', W > 760); anchor();
-    pad = root.querySelector('.sf-head').offsetLeft; mt = side ? 84 : 56; const top = side ? mt : mt + 34; cy = (H + top) / 2;   // sfera al centro dello spazio libero
+    pad = root.querySelector('.sf-head').offsetLeft; mt = side ? 84 : 56; const top = side || solo ? mt : mt + 34; cy = (H + top) / 2;   // sfera al centro dello spazio libero
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     const Q = Math.min(W * .38, (H - top) * .37, side ? (W / 2 - 115) * 1.08 : 1e4); R = Q * f; D = Q * 2.8;
     B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55)) * (matchMedia('(hover: none)').matches ? .7 : 1);   // telefono: più piccoli
@@ -257,7 +258,7 @@
       return { a, d, b, e: Math.min(T_IMG - b, .6 + Math.random() * .16) }; });
     if (tim.length) { const l = tim.reduce((x, y) => x.b + x.e > y.b + y.e ? x : y); l.e = T_IMG - l.b; }   // l'ultima finisce esattamente a T_IMG
     size(); eraL = W > 760; T = 0; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
-    if (!first) history.replaceState(null, '', '#' + g + (s ? '/' + s : ''));
+    if (!first && !solo) history.replaceState(null, '', '#' + g + (s ? '/' + s : ''));
     if (lst) open(s);
   };
   // ---------- menu a carosello: la categoria scelta al centro, una prima e una dopo (sfocate), le altre in trasparenza più in là ----------

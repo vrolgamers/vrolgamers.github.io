@@ -281,3 +281,6 @@
   .sf.side .sl-in { margin-top: 36px; }      /* sotto la riga delle categorie */
   .sf.side .sl-b { margin-top: 78px; }
 }
+
+/* una sola sezione accesa: il menu delle categorie non c'è (SPENTE in sfera.py) */
+.sf-menu[hidden] { display: none; }
