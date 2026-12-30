@@ -189,7 +189,7 @@ addEventListener('keydown', e => {
   if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '') || innerWidth < 800 || matchMedia('(pointer: coarse)').matches) return;
   const run = () => {
     const here = location.pathname.split('/').pop() || 'index.html', jobs = [];
-    ['work.html', 'personal.html', 'contact.html', 'index.html'].forEach(p => { if (p !== here) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p; l.as = 'document'; document.head.appendChild(l); } });
+    ['work.html', 'personal.html', 'index.html'].forEach(p => { if (p !== here) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = p; l.as = 'document'; document.head.appendChild(l); } });
     const v = document.querySelector('video[data-src*="work_montage"], video[src*="work_montage"]');
     const vu = v && (v.getAttribute('data-src') || v.getAttribute('src'));
     if (vu && here !== 'work.html') jobs.push(() => fetch(vu).then(r => r.blob()));       // il montaggio resta in cache per la transizione Home → Work

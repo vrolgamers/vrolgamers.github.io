@@ -122,13 +122,24 @@
   const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hide(); if (document.activeElement) document.activeElement.blur(); } });
-  // touch: clauxdio apre e chiude le sue scritte, le altre voci portano subito alla pagina
-  document.querySelectorAll('.dd > a').forEach(a => a.addEventListener('click', e => {
-    if (!matchMedia('(hover: none)').matches) return;
-    const d = a.parentElement, era = d.classList.contains('open');
-    if (!a.classList.contains('brand')) return;
-    e.preventDefault(); closeAll(); if (!era) d.classList.add('open');
-  }));
+  // clauxdio e Contact sono interruttori (richiesta dell'utente): un clic apre le scritte sopra e sotto il menu, un altro le chiude. Nessuna pagina.
+  // .chiusa: dopo il secondo clic restano chiuse anche se il mouse è ancora sulla voce, finché non ne esce
+  const sw = [...document.querySelectorAll('.dd-pop')];
+  const tel = matchMedia('(hover: none)').matches;
+  // telefono: il tondo blu della voce segue le scritte, acceso finché sono aperte e spento quando si chiudono
+  const tondo = (d, on) => { const q = d.querySelector(':scope > a').getBoundingClientRect(); d.dispatchEvent(new MouseEvent(on ? 'mouseenter' : 'mouseleave', { clientX: q.left + q.width / 2, clientY: q.top + q.height / 2 })); };
+  const stato = () => sw.forEach(d => { const on = d.classList.contains('open'); if (tel && d._on !== undefined && d._on !== on) tondo(d, on); d._on = on; d.querySelector(':scope > a').setAttribute('aria-expanded', on); });
+  const apri = (d, on) => { closeAll(); sw.forEach(x => x.classList.remove('hold')); d.classList.toggle('open', on); d.classList.toggle('chiusa', !on); };
+  sw.forEach(d => { const a = d.querySelector(':scope > a'); a.setAttribute('role', 'button');
+    a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); apri(d, !d.classList.contains('open')); if (e.detail) a.blur(); });
+    d.addEventListener('mouseleave', () => { if (matchMedia('(hover: hover)').matches) setTimeout(() => d.classList.remove('chiusa')); });
+    new MutationObserver(stato).observe(d, { attributes: true, attributeFilter: ['class'] }); });
+  stato();
+  if (matchMedia('(hover: hover)').matches) document.querySelectorAll('.hd > .dd').forEach(d => d.addEventListener('mouseenter', () => { if (!d.classList.contains('open')) closeAll(); }));   // passando su un'altra voce le scritte lasciano il posto
+  // da Work e Atelier, "Contact" porta qui con le scritte già aperte
+  const daFuori = () => { if (location.hash !== '#contact') return; const d = sw.find(x => /#contact/.test(x.querySelector(':scope > a').getAttribute('href')));
+    history.replaceState(history.state, '', location.pathname); if (d) setTimeout(() => apri(d, true), 350); };
+  daFuori(); addEventListener('hashchange', daFuori);
 })();
 
 /* Telefono: toccando e trascinando il dito, la home reagisce

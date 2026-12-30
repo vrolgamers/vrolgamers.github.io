@@ -129,7 +129,7 @@
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
       const DIRS = it.classList.contains('brand') ? RIGHT
-        : /contact\.html/.test(it.getAttribute('href') || '') ? RIGHT.map(([a, b]) => [-a, b])
+        : /#contact/.test(it.getAttribute('href') || '') ? RIGHT.map(([a, b]) => [-a, b])
         : it.closest('.dd[data-list]') ? [[1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, -1], [-2, -1], [1, -2], [-1, -2],
                                           [0, 1], [1, 1], [-1, 1], [2, 1], [-2, 1], [1, 2], [-1, 2]]   // quelli in basso solo in avvicinamento
         : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -139,7 +139,7 @@
         const m = Math.max(Math.abs(dx), Math.abs(dy)), ux = dx / m, uy = dy / m, len = Math.hypot(dx, dy);
         // clauxdio e Contact: la colonna verticale sta sulla prima lettera di clauxdio / l'ultima di Contact (verso il bordo dello schermo)
         // ed è più lunga delle altre; i raggi obliqui partono da lì, così restano attaccati alla colonna
-        const isB = it.classList.contains('brand'), side = isB || /contact\.html/.test(it.getAttribute('href') || '');
+        const isB = it.classList.contains('brand'), side = isB || /#contact/.test(it.getAttribute('href') || '');
         const vx = isB ? r.left + 11 + CW / 2 : side ? r.right - 11 - CW / 2 : cx;
         const base = dy === 0 ? 20 : dx === 0 ? (side ? 15 : 9) : 12;
         const offX = !dx ? 0 : Math.abs(dx) >= Math.abs(dy) * 2 ? r.width / 2 - CW / 2 + 6 : side ? 0 : r.width / 4;
@@ -280,7 +280,7 @@
       let th = 0;
       const drop = () => { clearTimeout(th); cdd.classList.remove('hold');
         const f = document.activeElement; if (f && cdd.contains(f) && !f.matches(':focus-visible')) f.blur(); };   // dopo un clic il link resta a fuoco e terrebbe aperte le scritte
-      cdd.addEventListener('mouseleave', () => { clearTimeout(th); cdd.classList.add('hold'); th = setTimeout(drop, 5000); });
+      cdd.addEventListener('mouseleave', () => { clearTimeout(th); if (cdd.classList.contains('chiusa') || matchMedia('(hover: none)').matches) return; cdd.classList.add('hold'); th = setTimeout(drop, 5000); });
       cdd.addEventListener('mouseenter', () => { clearTimeout(th); cdd.classList.remove('hold'); });
       document.querySelectorAll('.hd > a, .hd > .dd').forEach(x => { if (x !== cdd) { x.addEventListener('mouseenter', drop); x.addEventListener('focusin', drop); } });
       document.addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
