@@ -865,12 +865,12 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
   /* la lista non è una finestra: ogni progetto ha il suo riquadro grigio, lungo quanto il suo testo, uno sopra l'altro e tutti attaccati al bordo destro dello schermo; il titolo è un riquadro blu uguale (richiesta dell'utente, vale questo e non più la finestra unica) */
   body.is-work > main { position: fixed; z-index: 3; inset: calc(var(--hdh, 42px) + 10px) 0 calc(var(--hdh, 42px) + 10px) 12px; margin-block: auto; height: fit-content; max-height: calc(100% - 2 * (var(--hdh, 42px) + 10px)); box-sizing: border-box; padding: 0; overflow: hidden;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 3px; background: none; color: var(--ink); transition: opacity .2s; }
+    display: flex; flex-direction: column; align-items: flex-end; gap: 0; background: none; color: var(--ink); transition: opacity .2s; }
   html.wly-on body.is-work > main { opacity: 0 !important; pointer-events: none; }      /* col progetto aperto le righe spunterebbero a destra della finestra */
   body.is-work > main > .work-head { flex: none; display: block; width: fit-content; margin: 0; padding: 0 12px; background: var(--acc); }
   body.is-work > main > .work-head h1 { display: flex; align-items: center; height: 32px; font-size: 12px; color: #fff; }
   body.is-work > main > .work-head h1 sup { display: none; }
-  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; border: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   body.is-work > main > .table::-webkit-scrollbar { display: none; }
   body.is-work > main > .table > li { flex: none; width: fit-content; max-width: 100%; border: 0; }
   body.is-work > main > .table > li > a { display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 10px; align-items: center; min-height: 32px; box-sizing: border-box; padding: 0 12px !important; border: 0 !important; background: var(--bg); color: var(--ink) !important; }
