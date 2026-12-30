@@ -862,21 +862,24 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   html:not(.hd-slide) body.is-work .hd > .dd > a { color: #fff !important; }
   body.is-work .hd:not(.hd-inv) > .dd.dd { -webkit-mask-image: none !important; mask-image: none !important; }
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
-  /* la lista è una finestra come quelle dei progetti: grigia come il sito, barra blu col titolo senza numero, al centro dello schermo, righe fitte (titolo e una nota piccola a fianco); il video dietro resta nitido (richiesta dell'utente, vale questo e non più la lastra di vetro) */
-  body.is-work > main { position: fixed; z-index: 3; inset: calc(var(--hdh, 42px) + 10px) 12px; margin-block: auto; height: fit-content; max-height: calc(100% - 2 * (var(--hdh, 42px) + 10px)); box-sizing: border-box; padding: 0; overflow: hidden;
-    display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border: 1px solid var(--acc); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .5); }
-  body.is-work > main > .work-head { flex: none; display: block; padding: 0 14px; background: var(--acc); }
-  body.is-work > main > .work-head h1 { display: flex; justify-content: space-between; align-items: center; height: 34px; font-size: 12px; color: #fff; }
+  /* la lista non è una finestra: ogni progetto ha il suo riquadro grigio, lungo quanto il suo testo, uno sopra l'altro e tutti attaccati al bordo destro dello schermo; il titolo è un riquadro blu uguale (richiesta dell'utente, vale questo e non più la finestra unica) */
+  body.is-work > main { position: fixed; z-index: 3; inset: calc(var(--hdh, 42px) + 10px) 0 calc(var(--hdh, 42px) + 10px) 12px; margin-block: auto; height: fit-content; max-height: calc(100% - 2 * (var(--hdh, 42px) + 10px)); box-sizing: border-box; padding: 0; overflow: hidden;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 3px; background: none; color: var(--ink); transition: opacity .2s; }
+  html.wly-on body.is-work > main { opacity: 0 !important; pointer-events: none; }      /* col progetto aperto le righe spunterebbero a destra della finestra */
+  body.is-work > main > .work-head { flex: none; display: block; width: fit-content; margin: 0; padding: 0 12px; background: var(--acc); }
+  body.is-work > main > .work-head h1 { display: flex; align-items: center; height: 32px; font-size: 12px; color: #fff; }
   body.is-work > main > .work-head h1 sup { display: none; }
-  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  body.is-work > main > .table > li > a { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; min-height: 33px; box-sizing: border-box; padding: 0 !important; border-top: 0; border-bottom: 1px solid rgba(0, 0, 0, .14) !important; background: none; color: var(--ink) !important; }
-  body.is-work > main > .table > li:last-child > a { border-bottom: 0 !important; }
+  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; border: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  body.is-work > main > .table::-webkit-scrollbar { display: none; }
+  body.is-work > main > .table > li { flex: none; width: fit-content; max-width: 100%; border: 0; }
+  body.is-work > main > .table > li > a { display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 10px; align-items: center; min-height: 32px; box-sizing: border-box; padding: 0 12px !important; border: 0 !important; background: var(--bg); color: var(--ink) !important; }
   body.is-work > main .table .c1 { grid-area: 1 / 1; font-size: 13px; line-height: 1.2; white-space: nowrap; }
   body.is-work > main .table .c2, body.is-work > main .table .uguale .c3 { display: block; grid-area: 1 / 2; font-size: 10px; line-height: 1.2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) !important; }
   body.is-work > main .table .uguale .c2, body.is-work > main .table .c4 { display: none; }     /* titolo uguale al cliente: al suo posto il tipo di lavoro */
-  body.is-work > main > .table > li > a:active .c1 { color: var(--acc); }
+  body.is-work > main > .table > li > a:active { background: var(--acc); }
+  body.is-work > main > .table > li > a:active :is(.c1, .c2, .c3) { color: #fff !important; }
   html.w-in body.is-work .wbox { animation: w-fade-in .8s ease backwards; }
-  html.w-in body.is-work > main { animation: w-sale .6s cubic-bezier(.2, .7, .1, 1) .15s backwards; }
+  html.w-in body.is-work > main { animation: w-destra .6s cubic-bezier(.2, .7, .1, 1) .15s backwards; }
   html.w-in body.is-work :is(.work-head > *, .table > li) { animation: none; }
   html.w-out body.is-work .wbox { animation: w-fade-out .4s ease .1s forwards; }
   html.w-out body.is-work > :is(main, .wly) { animation: w-scende .32s ease-in forwards; clip-path: none; }
@@ -896,6 +899,7 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   html:has(> body:is(.is-home, .is-work, .is-atelier)), body:is(.is-home, .is-work, .is-atelier) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
   html { overscroll-behavior-y: none; }
 }
+@keyframes w-destra { from { opacity: 0; transform: translateX(60%); } }
 @keyframes w-sale { from { opacity: 0; transform: translateY(28px); } }
 @keyframes w-scende { to { opacity: 0; transform: translateY(18px); } }
 @keyframes arrive-giu { from { opacity: 0; translate: 0 -10px; } }
