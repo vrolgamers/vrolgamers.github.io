@@ -125,7 +125,6 @@
     };
     const make = it => {
       const r = it.getBoundingClientRect(), cx = r.left + r.width / 2;
-      const isA = /personal\.html/.test(it.getAttribute('href') || '');   // Atelier: i simboli si contaminano del blu della sfera (home.js)
       const CW = 11, CH = 12, cy = r.top + r.height / 2 - innerHeight / 2;
       const RIGHT = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [2, -1], [2, 1], [1, -2], [1, 2]];
       // clauxdio verso destra (e in verticale), Contact verso sinistra (e in verticale), Work/Atelier ai lati e in alto
@@ -164,17 +163,21 @@
             const e = document.createElement('i'); e.textContent = pick();
             e.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translateX(-50%)`;
             e.classList.add('hid'); if (ci) e.classList.add('tail');
-            if (isA) { e._pb = .95 * Math.exp(-k0 / 9); if (Math.random() < e._pb) e.classList.add('bl'); }   // più blu vicino alla sfera
+            e._pb = .95 * Math.exp(-k0 / 9); if (Math.random() < e._pb) e.classList.add('bl');   // simboli blu vicino alla voce, come su Atelier (richiesta dell'utente per tutte le voci)
             row.appendChild(e); cells.push([k0, e, true, '']);
           });
         }
         return { dx: dx / len, dy: dy / len, down: false,   // niente più tendine sotto Work e Atelier: anche i raggi in basso restano accesi
                 n, roll, cells, s: 0, p: .85 + Math.random() * .15, L: 0 };
       });
-      const st = { it, rays, r, q: 0, inside: false, boom: 0, kick: 0, vx: 0, vy: 0 };
+      const st = { it, rays, r, q: 0, inside: false, boom: 0, kick: 0, vx: 0, vy: 0, onda: -1 };
       // ogni secondo cambia il "seed" delle lunghezze: ogni raggio riceve una nuova lunghezza di base
       st.reseed = setInterval(() => rays.forEach(ray => { ray.n = ray.roll(); }), 1000);
       const step = () => {
+        if (st.onda >= 0) {                                                       // entrando nel tasto: un'onda blu corre sui simboli dalla voce verso fuori
+          st.onda += 1.3; for (const ray of rays) for (const c of ray.cells) { const d = st.onda - c[0]; if (d > -.7 && d < 2) c[1].classList.add('bl'); else if (d >= 2 && d < 3.4) c[1].classList.toggle('bl', Math.random() < c[1]._pb); }
+          if (st.onda > 34) st.onda = -1;
+        }
         if (st.rise) { st.boom += (1 - st.boom) * .7; if (st.boom > .9) st.rise = false; }     // l'esplosione sale in fretta ma per gradi (~0,1 s)
         else st.boom *= .8;                                                       // e si spegne in ~0,35 s
         st.kick *= .85;                                                           // esplosione e spinta del movimento si smorzano
@@ -222,7 +225,7 @@
       my = Math.max(-1.3, Math.min(1.3, (e.clientY - (br.top + br.height / 2)) / (br.height / 2 + 20)));
       const sp = Math.hypot(vx, vy) / dt;                                            // velocità (px/ms)
       if (sp > .05) { cur.vx = vx / Math.hypot(vx, vy); cur.vy = vy / Math.hypot(vx, vy); cur.kick = Math.min(.9, cur.kick + sp * .35); }
-      if (bin && !cur.inside) cur.rise = true;                                          // entrata nel tasto: piccola esplosione
+      if (bin && !cur.inside) { cur.rise = true; cur.onda = 0; }                                          // entrata nel tasto: piccola esplosione
       cur.inside = bin; cur.q = bq;
     };
     // effetto matrix continuo: i caratteri cambiano a ritmo costante, anche durante l'esplosione e mentre sfumano
@@ -283,23 +286,40 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
     }
 
-    // profilo Instagram, in basso a sinistra (indirizzo preso dal piè di pagina)
+    // profilo Instagram, in basso a destra (indirizzo preso dal piè di pagina)
     const ig = document.querySelector('a[href*="instagram.com/"]');
-    if (ig) add('bl', `<a href="${ig.href}" target="_blank" rel="noopener">@clauxdio</a>`).classList.add('insta');
-    add('tl', '<b>Digital design studio</b>');
-    const tc = add('tr', 'UTC <b>00:00:00</b>');
-    // orario UTC reale, aggiornato ogni secondo
-    const b = tc.querySelector('b'), p2 = n => String(n).padStart(2, '0');
-    const clock = () => { const d = new Date(); b.textContent = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`; };
-    clock(); setInterval(clock, 1000);
+    if (ig) add('br', `<a href="${ig.href}" target="_blank" rel="noopener">@clauxdio</a>`).classList.add('insta');
+
+    // prima apertura del sito: le quattro voci si formano una dopo l'altra, ogni lettera nasce da un simbolo blu
+    const H = document.documentElement;
+    if (H.classList.contains('intro')) {
+      const voci = [...document.querySelectorAll('.hd > a, .hd > .dd > a')];
+      const via = () => voci.forEach((a, n) => {
+        const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), nodi = []; while (w.nextNode()) if (w.currentNode.nodeValue.trim() && !w.currentNode.parentElement.closest('sup')) nodi.push(w.currentNode);
+        const let_ = [];
+        const fine_ = nodi.map(t => {
+          const testo = t.nodeValue, box = document.createElement('span'), rg = document.createRange();
+          [...testo].forEach((c, i) => { const s = document.createElement('span'); rg.setStart(t, i); rg.setEnd(t, i + 1); s.className = 'let'; s.style.width = rg.getBoundingClientRect().width + 'px'; s.textContent = c; s._c = c; box.appendChild(s); let_.push(s); });
+          t.replaceWith(box); return () => box.replaceWith(t);
+        });
+        const voce = a.closest('.hd > *'), t0 = performance.now() + 250 + n * 420;
+        const tm = setInterval(() => {
+          const t = performance.now() - t0; if (t < 0) return; voce.classList.add('vis'); let ok = true;
+          let_.forEach((s, i) => { const k = t - i * 70; if (k < 0) { ok = false; return; } s.classList.add('su');
+            if (k < 330) { ok = false; s.classList.add('sy'); s.textContent = pick(); } else if (s.classList.contains('sy')) { s.classList.remove('sy'); s.textContent = s._c; } });
+          if (ok && t > let_.length * 70 + 700) { clearInterval(tm); fine_.forEach(x => x()); rects = null; if (n === voci.length - 1) H.classList.add('intro-ok'); }
+        }, 60);
+      });
+      (document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]) : Promise.resolve()).then(via);
+    }
   }
 
   /* ---- cursore: mirino con etichetta sui media ---- */
-  if ((fine || (home && matchMedia('(hover: none)').matches)) && !reduce) {     // sul telefono: col "tap and hold"
+  if ((fine || (home && matchMedia('(hover: none)').matches)) && !reduce) {     // sul telefono: mentre si tocca
     const c = document.createElement('div'); c.className = 'cur'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><span></span>';
     document.body.appendChild(c);
     const lab = c.querySelector('span');
-    let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y;
+    let x = window.__xy ? window.__xy.x : innerWidth / 2, y = window.__xy ? window.__xy.y : innerHeight / 2, cx = x, cy = y;
     addEventListener('pointermove', e => {
       x = e.clientX; y = e.clientY;
       const t = e.target.closest && e.target.closest('[data-open], .clip, .stack > div, .cs-next, .table a, .table .wt, .px');
@@ -375,15 +395,16 @@
       if (home === toHome) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const r = hd.getBoundingClientRect(), t0 = parseFloat(getComputedStyle(hd).top) || 0;
+      const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = diviso ? 750 : 850;   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
       const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : -r.top;   // nella home il menu sta a metà altezza
       // si sposta cambiando "top", non con transform: con transform il browser lo disegna come livello a parte e il testo sembra in grassetto
       hd.style.transition = 'none'; hd.style.top = t0 + 'px'; hd.offsetWidth;
       de.classList.add('hd-slide');
-      hd.style.transition = 'top .85s cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s';
+      hd.style.transition = `top ${ms}ms cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s`;
       hd.style.top = (t0 + dy).toFixed(1) + 'px';
       try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
-      document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms: 850 } }));   // home.js: l'anteprima di Work sale insieme al menu
-      setTimeout(() => { location.href = a.href; }, 900);
+      document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms } }));   // home.js: l'anteprima di Work sale insieme al menu
+      setTimeout(() => { location.href = a.href; }, ms + 50);
     }, true);
   }
 
@@ -406,3 +427,50 @@
     });
   }
 })();
+
+/* Menu: contorno stondato delle voci, che reagisce al mouse (richiesta dell'utente). Il bordo è una corda chiusa: il movimento del mouse la spinge nel punto più vicino,
+   nella sua direzione e in base alla velocità; da lì l'onda corre lungo il bordo, larga e morbida, si smorza e resta il riquadro pulito. Niente scatti. */
+document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd:not(.hd-inv) .langs button').forEach(a => {
+  a.insertAdjacentHTML('beforeend', '<svg class="pil" aria-hidden="true"><path/></svg>');
+  const svg = a.querySelector('.pil'), path = svg.firstElementChild, zona = a.parentElement.classList.contains('dd') ? a.parentElement : a;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ONDA = 190, RITORNO = 90, SMORZA = 4.6, LARGA = 24, FORZA = 4.5, MAX = 3.5;   // velocità dell'onda (px/s), richiamo, smorzamento, larghezza della spinta (px), forza, deformazione massima (px)
+  let W = 0, H = 0, N = 0, ds = 0, X, Y, NX, NY, U, V, raf = 0, t0 = 0, prima = 0, dentro = false, lx = 0, ly = 0, lt = 0;
+  const pulito = () => { const R = H / 2, cy = .5 + R, x0 = .5 + R, x1 = .5 + W - R; path.setAttribute('d', `M${x0} ${cy - R}H${x1}A${R} ${R} 0 0 1 ${x1} ${cy + R}H${x0}A${R} ${R} 0 0 1 ${x0} ${cy - R}Z`); };
+  const misura = () => {
+    const w = a.offsetWidth + 1, h = a.offsetHeight + 5; if (w === W && h === H) return; W = w; H = h;
+    const R = H / 2, cy = .5 + R, x0 = .5 + R, L = Math.max(0, W - 2 * R), x1 = x0 + L, C = Math.PI * R, P = 2 * (L + C);
+    N = Math.max(40, Math.round(P / 2.5)); ds = P / N; X = []; Y = []; NX = []; NY = []; U = new Float64Array(N); V = new Float64Array(N);
+    for (let i = 0; i < N; i++) { const s = i * ds; let x, y, nx = 0, ny;
+      if (s < L) { x = x0 + s; y = cy - R; ny = -1; }
+      else if (s < L + C) { const g = (s - L) / R - Math.PI / 2; nx = Math.cos(g); ny = Math.sin(g); x = x1 + R * nx; y = cy + R * ny; }
+      else if (s < 2 * L + C) { x = x1 - (s - L - C); y = cy + R; ny = 1; }
+      else { const g = (s - 2 * L - C) / R + Math.PI / 2; nx = Math.cos(g); ny = Math.sin(g); x = x0 + R * nx; y = cy + R * ny; }
+      X.push(x); Y.push(y); NX.push(nx); NY.push(ny); }
+  };
+  // spinta: (px, py) punto del mouse nel riquadro, (vx, vy) spostamento in px dall'ultimo evento
+  const spingi = (px, py, vx, vy) => {
+    const m = Math.hypot(vx, vy); if (!m) return; const k = Math.min(1, 16 / m) * FORZA;
+    for (let i = 0; i < N; i++) { const q = Math.hypot(X[i] - px, Y[i] - py) / LARGA; if (q < 3) V[i] += (vx * NX[i] + vy * NY[i]) * k * Math.exp(-q * q); }
+    if (!raf) { prima = performance.now(); raf = requestAnimationFrame(passo); }
+  };
+  const passo = now => {
+    let dt = Math.min(.04, Math.max(0, (now - prima) / 1000)), e = 0; prima = now; const c = ONDA * ONDA / (ds * ds);
+    for (; dt > 0; dt -= .004) { const h = Math.min(dt, .004);
+      for (let i = 0; i < N; i++) V[i] += (c * (U[(i + 1) % N] - 2 * U[i] + U[(i + N - 1) % N]) - RITORNO * U[i] - SMORZA * V[i]) * h;
+      for (let i = 0; i < N; i++) U[i] += V[i] * h; }
+    const p = []; for (let i = 0; i < N; i++) { const u = MAX * Math.tanh(U[i] / MAX); e = Math.max(e, Math.abs(u), Math.abs(V[i]) / 12); p.push((X[i] + NX[i] * u).toFixed(2) + ' ' + (Y[i] + NY[i] * u).toFixed(2)); }
+    if (e < .06 || (!dentro && now - t0 > 320)) { U.fill(0); V.fill(0); pulito(); raf = 0; return; }
+    path.setAttribute('d', 'M' + p.join('L') + 'Z'); raf = requestAnimationFrame(passo);
+  };
+  const muove = e => { if (!dentro) return; const r = a.getBoundingClientRect(), x = e.clientX - r.left + 1, y = e.clientY - r.top + 3; if (!calmo) spingi(x, y, e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; };
+  zona.addEventListener('mouseenter', e => {
+    dentro = true; misura(); if (!raf) pulito(); svg.classList.add('on'); if (calmo) return;
+    // entrando: spinta nella direzione da cui arriva il mouse; se non c'è movimento, dal bordo più vicino verso il centro
+    const r = a.getBoundingClientRect(); let vx = e.movementX || 0, vy = e.movementY || 0;
+    if (Math.hypot(vx, vy) < 1) { vx = Math.sign(r.left + r.width / 2 - e.clientX) || 1; vy = Math.sign(r.top + r.height / 2 - e.clientY) || 1; }
+    const m = Math.hypot(vx, vy), k = Math.max(9, Math.min(16, m)) / m; lx = e.clientX; ly = e.clientY; spingi(e.clientX - r.left + 1, e.clientY - r.top + 3, vx * k, vy * k);
+  });
+  zona.addEventListener('mousemove', muove, { passive: true });
+  zona.addEventListener('mouseleave', e => { if (!calmo && dentro) muove(e); dentro = false; t0 = performance.now(); svg.classList.remove('on'); });
+});

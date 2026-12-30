@@ -103,7 +103,26 @@ body.is-home .hd .dd-pop { position: static; }
 .pop .lg:hover { background: var(--acc); }
 .pop .pl:has(.lg), .pop .pl:not(.sk):has(.lg) { align-items: center; max-width: none; width: 100%; }
 /* loghi tutti su una riga: le misure sono in em, così l'intera fila si rimpicciolisce con la finestra */
-.pop .lgs { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3.8em; font-size: min(10px, calc((100vw - 2 * var(--pad, 24px) - 16px) / 115)); }
+/* clienti su più righe centrate, quella di mezzo più lunga (richiesta dell'utente): 2-4-2 su computer, 1-2-2-2-1 su telefono */
+.pop .lgs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4em; row-gap: 1.7em; width: 100%; margin-top: 1.6em; font-size: 10px; }
+.pop .lgs .br { flex: 0 0 100%; height: 0; }
+.pop .lgs > :nth-child(1), .pop .lgs > :nth-child(3) { order: 1; }                             /* MCM, Roger Vivier */
+.pop .lgs > :nth-child(9) { order: 2; }
+.pop .lgs > :nth-child(2) { order: 3; } .pop .lgs > :nth-child(4) { order: 4; }               /* Charles & Keith, CASETiFY */
+.pop .lgs > :nth-child(6) { order: 5; } .pop .lgs > :nth-child(5) { order: 6; }               /* Kia, Sanlorenzo */
+.pop .lgs > :nth-child(10) { order: 7; }
+.pop .lgs > :nth-child(7), .pop .lgs > :nth-child(8) { order: 8; }                             /* Atelier Biagetti, Jägermeister */
+.pop .lgs > :nth-child(11), .pop .lgs > :nth-child(12) { display: none; }
+@media (max-width: 800px) {
+  .pop .lgs { font-size: 9px; column-gap: 3em; row-gap: 1em; margin-top: 1em; }
+  .pop .lgs > :nth-child(n) { display: block; }
+  .pop .lgs .lg { zoom: .75; }
+  .pop .lgs > :nth-child(1) { order: 1; } .pop .lgs > :nth-child(9) { order: 2; }
+  .pop .lgs > :nth-child(3), .pop .lgs > :nth-child(4) { order: 3; } .pop .lgs > :nth-child(11) { order: 4; }
+  .pop .lgs > :nth-child(2), .pop .lgs > :nth-child(5) { order: 5; } .pop .lgs > :nth-child(12) { order: 6; }
+  .pop .lgs > :nth-child(6), .pop .lgs > :nth-child(7) { order: 7; } .pop .lgs > :nth-child(10) { order: 8; }
+  .pop .lgs > :nth-child(8) { order: 9; }
+}
 .pop .lgs .lg { flex: none; }
 .pop .cl { font-size: 15px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
 .pop .pmail { font-size: clamp(22px, 3.2vw, 46px); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
@@ -125,7 +144,7 @@ body.is-home .hd .pop a:hover { color: var(--acc) !important; }
 .cur span { position: absolute; left: 12px; top: 10px; font: 400 10px/1 var(--mono); text-transform: uppercase; background: var(--acc); color: #fff; padding: 3px 5px; white-space: nowrap; clip-path: inset(0 100% 0 0); transition: clip-path .3s var(--ease); }
 .cur.on span { clip-path: inset(0 0 0 0); }
 .cur.on i { width: 22px; height: 22px; left: -11px; top: -11px; }
-@media (hover: none) { html:not(.th-on) .cur { display: none; } }  /* su telefono il mirino segue il dito solo col "tap and hold" */
+@media (hover: none) { html:not(.th-on) .cur { display: none; } }  /* su telefono il mirino segue il dito solo mentre si tocca */
 
 /* ---------- transizione fra pagine ---------- */
 /* cambio pagina: tutto il contenuto si richiude a tendina dal basso verso l'alto (nessun velo colorato) */
@@ -374,22 +393,17 @@ body.is-atelier .fd { display: none; }
 .aw-lb-a { color: var(--acc); cursor: pointer; }
 .aw-lb-x { position: absolute; top: 18px; right: var(--pad); font: 400 14px/1 var(--mono); color: var(--ink); background: none; border: 0; cursor: pointer; padding: 6px; }
 
-/* telefono: tasto "tap and hold" per avere gli effetti di hover trascinando il dito (home.js) */
-.tah { display: none; }
-@media (hover: none) {
-  body.is-home .tah { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; position: fixed; z-index: 40; left: 50%; top: 70%; translate: -50% -50%;
-    width: 108px; height: 108px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
-    background: color-mix(in srgb, var(--bg) 22%, transparent);
-    color: color-mix(in srgb, var(--ink) 72%, transparent); font: 400 9px/1.25 var(--mono); text-transform: uppercase; letter-spacing: .08em; text-align: center;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
-    transition: opacity .35s ease, filter .45s ease, scale .45s var(--ease); }
-  body.is-home .tah i { font: 400 15px/1 var(--sym); font-style: normal; display: block; transition: rotate .6s var(--ease); }
-  body.is-home .tah b { font-weight: 400; display: block; }
-  /* tenendo premuto: si sfoca, si allarga appena e svanisce */
-  html.th-on body.is-home .tah { opacity: 0; filter: blur(12px); scale: 1.18; pointer-events: none; transition: opacity .55s ease, filter .55s ease, scale .6s var(--ease); }
-  html.th-on body.is-home .tah i { rotate: 180deg; }
-  html.th-on body.is-home { -webkit-user-select: none; user-select: none; }
-}
+/* telefono: la home si tocca e si trascina col dito, senza selezionare i testi (home.js) */
+@media (hover: none) { body.is-home, body.is-home a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+
+/* home, prima apertura del sito: le quattro voci si formano una dopo l'altra (html.intro da lang.js, animazione in fx.js) */
+html.intro body.is-home .hd > *, html.intro body.is-home .hd > .dd > a { animation: none; -webkit-mask-image: none; mask-image: none; }
+html.intro:not(.intro-ok) body.is-home .hd > *, html.intro:not(.intro-ok) body.is-home .hud { opacity: 0; }
+html.intro body.is-home .hd > *, html.intro body.is-home .hud { transition: opacity .7s ease; }
+html.intro body.is-home .hd > .vis { opacity: 1; }
+.hd .let { display: inline-block; position: relative; opacity: 0; transition: opacity .35s ease; white-space: pre; text-align: center; }
+.hd .let.su { opacity: 1; }
+.hd .let.sy { font-family: var(--sym); color: var(--acc); }
 
 /* ---------- ATELIER a nodi (atelier.js): schermata fissa, ogni lavoro è un nodo quadrato; i testi sono nodi collegati
    con un cavo a una o più immagini. Posizioni libere da atelier_layout.json; con ?edit si spostano a mano ---------- */
@@ -589,7 +603,7 @@ html.w-out body.is-work { pointer-events: none; }
    Cliccando su Work sale insieme al menu fino al posto che ha nella pagina Work */
 #wpre { position: fixed; z-index: 2; display: block; animation: none; pointer-events: none; overflow: hidden; visibility: hidden; clip-path: inset(50% 0 50% 0); }   /* chiuso: se fosse aperto feed.js caricherebbe subito il video */
 #wpre.sh, #wpre.go { visibility: visible; clip-path: inset(0 0 0 0); }
-#wpre .wst { position: absolute; inset: 0; will-change: clip-path; }
+#wpre .wst { position: absolute; inset: 0; will-change: opacity; }
 #wpre video { width: 100%; height: 100%; object-fit: cover; display: block; }
 html.hd-slide body > #wpre.go { opacity: 1 !important; }
 /* arrivo in Work dalla home con l'anteprima: il riquadro è già al suo posto, entrano solo gli altri elementi */
@@ -605,14 +619,9 @@ body.is-home .hud.ivx b { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 100
 body.is-home .hd .ivx sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 80%), var(--muted)); }
 
 /* ---------- TELEFONO (solo hover: none) ----------
-   Home: all'apertura si vede solo "tap and hold"; il menu centrale (e gli angoli) compaiono tenendo premuto.
+   Home: menu sempre visibile, tolto il "tap and hold" (richiesta dell'utente).
    Effetti alleggeriti: niente filtro "goo", niente sfocature animate sul menu. */
 @media (hover: none) {
-  body.is-home .hd, body.is-home .hud, body.is-home .dgrow { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
-  html.th-on body.is-home .hd, html.th-on body.is-home .hud, html.th-on body.is-home .dgrow,
-  html.hd-slide body.is-home .hd { opacity: 1; }
-  html:not(.th-on) body.is-home .hud.insta a { pointer-events: none; }   /* invisibile finché non si tocca: nemmeno cliccabile */
-  html.th-on body.is-home .hd, html.th-on body.is-home .hud { pointer-events: auto; }
   .goo { display: none !important; }
   .hd a, .hd .dd > a, .ddl li { filter: none !important; }
   body.is-home .hd a::before, body.is-home .hd .dd > a::before { transition-duration: .15s; }
@@ -722,3 +731,66 @@ html.wly-on body.is-work .hd.hd-inv { display: none; }
 @media (max-width: 800px) { .wly-t { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; column-gap: 10px; padding-block: 15px; font-size: 11px; } .wly-t :is(.c1, .c2, .c4) { grid-column: auto; } .wly-t .c3 { display: none; } .wly-t .c2 { color: rgba(255, 255, 255, .7); } }
 html.w-out .wly { clip-path: inset(0 0 100% 0); transition: clip-path .45s cubic-bezier(.7, 0, .84, 0); }
 @media (prefers-reduced-motion: reduce) { .table.mini, .wt, .wt *, .wly-x i { transition: none !important; } }
+
+/* menu: passando su una voce, riquadro vuoto attorno al testo, stondato al massimo, con bordo blu di 1 px e scritta blu, al posto del rettangolo pieno (richiesta dell'utente) */
+html .hd > a:hover, html .hd > .dd:hover > a, html .hd .langs button:hover { background: none !important; color: var(--acc) !important; }
+html .hd > a:hover sup.n, html .hd > .dd:hover > a sup.n { color: var(--acc) !important; }
+/* il contorno (svg .pil, disegnato e animato da fx.js): ondeggia come il segnale di un oscillatore, si smorza e resta pulito */
+.hd .pil { position: absolute; left: -1px; top: -3px; width: calc(100% + 2px); height: calc(100% + 6px); overflow: visible; pointer-events: none; visibility: hidden; }
+.hd .pil { opacity: 0; transition: opacity .26s ease, visibility 0s .26s; }
+.hd .pil.on { visibility: visible; opacity: 1; transition: opacity .16s ease, visibility 0s; }
+.hd .pil path { fill: none; stroke: var(--acc); stroke-width: 1px; stroke-linejoin: round; }
+html.hd-slide .hd .pil { visibility: hidden; }
+
+/* ---------- WORK a schermo diviso (computer, sopra i 900 px; richiesta dell'utente) ----------
+   Il riquadro della lista (3/5) scorre da destra sopra il montaggio, che intanto si sposta e si centra nella parte che avanza a sinistra, appena in anticipo, senza cambiare grandezza.
+   Il menu sale in cima; "Work" è la prima cosa dentro il riquadro di destra (--wdx, calcolato da work.js / home.js), clauxdio resta sul video.
+   Dalla home non si cambia pagina: home.js monta qui la lista, così il video non si ferma mai. */
+@media (min-width: 901px) {
+  :root { --wl: 40vw; }
+  html:has(body.is-work) { scrollbar-width: none; }
+
+  body.is-work { display: flex; flex-direction: column; min-height: 100vh; }
+  body.is-work > :is(main, .fd) { position: relative; z-index: 3; margin-left: var(--wl); background: var(--bg); }
+  body.is-work > main { flex: 1; padding-top: calc(var(--hdh, 42px) + 20px); }
+  body.is-work .fd { padding-top: 24px; }
+  body.is-work .wstage { position: fixed; z-index: 2; left: 0; top: 0; width: 100vw; height: 100vh !important; margin: 0; pointer-events: auto !important; }
+  body.is-work .wstage .wbox { width: 100vw; height: 100vh; }
+  body.is-work .wbox :is(.wmont, .wfr) { transform: translateX(calc((var(--wl) - 100vw) / 2)); }   /* il video, senza cambiare grandezza, è centrato nella parte a sinistra */
+  body.is-work .work-head { padding: 14px var(--pad); }
+
+  body.is-work .hd { border-bottom: 0; }
+  body.is-work .hd.hd-inv { display: none; }
+  body.is-work .hd::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 var(--wl); background: var(--bg); }   /* scorrendo, la lista passa sotto il menu senza sovrapporsi */
+  html:is(.w-apre, .w-out) body.is-work .hd::before { opacity: 0; }
+  body.is-work .hd:not(.hd-inv) > .dd, body.is-work .hd:not(.hd-inv) > .dd > a { animation: none; -webkit-mask-image: none !important; mask-image: none !important; }
+  body.is-work .hd > .dd:nth-child(2) { left: var(--wdx, 0px); }
+  html:not(.wly-on, .w-out) body.is-work .hd > .dd:first-child > a { color: #fff; }
+
+  /* lista */
+  body.is-work .table > li > a { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 1.6fr) 3.4em; }
+  body.is-work .table .c4 { padding-right: 8px; }
+  body.is-work .table .c1 { grid-column: 1; } body.is-work .table .c2 { grid-column: 2; } body.is-work .table .c3 { grid-column: 3; } body.is-work .table .c4 { grid-column: 4; }
+  body.is-work .table :is(.c1, .c2, .c3) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wt-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.75fr) auto; column-gap: 16px; }
+  .wt-l .lg { zoom: 1; }
+
+  /* entrata (aprendo direttamente la pagina o da Atelier e Contact) e uscita: il riquadro scorre da e verso destra, sul video */
+  html.w-in body.is-work :is(.work-head > *, .table > li, .fd) { animation: none; }
+  html.w-in body.is-work > :is(main, .fd) { animation: w-lato .75s cubic-bezier(.65, 0, .3, 1) backwards; }
+  html.w-in body.is-work .wbox { animation: w-fade-in .6s ease backwards; }
+  html.w-in body.is-work .hd::before { animation: w-fade-in .01s .75s backwards; }
+  html.w-in body.is-work .hd > .dd:nth-child(2) { animation: w-lavori .75s cubic-bezier(.65, 0, .3, 1) backwards; }
+  @keyframes w-lato { from { transform: translateX(100%); } }
+  @keyframes w-lavori { from { left: 0; } }
+  html.w-out body.is-work :is(.work-head > *, .table > li, .fd, .wbox) { animation: none; }
+  html.w-out body.is-work > :is(main, .fd) { opacity: 1 !important; transform: translateX(100%); transition: transform .55s cubic-bezier(.65, 0, .3, 1); }
+  html.w-out.hd-slide body.is-work > :is(main, .fd) { transition-duration: .75s; }
+  html.w-out body.is-work > .wstage, html.w-out body.is-work > #wpre.go { opacity: 0 !important; transition: opacity .4s ease .15s; }
+  html.w-out.hd-slide body.is-work > .wstage, html.w-out.hd-slide body.is-work > #wpre.go { transition: opacity .45s ease .3s; }
+  html.w-out.hd-slide body.is-work .wbox :is(.wmont, .wfr) { transform: none; transition: transform .75s cubic-bezier(.65, 0, .3, 1); }
+  html.w-out body.is-work .hd > .dd:nth-child(2) { left: 0; transition: left .55s cubic-bezier(.65, 0, .3, 1); }
+  html.w-out.hd-slide body.is-work .hd > .dd:nth-child(2) { transition-duration: .75s; }
+}
+@media (min-width: 901px) and (max-width: 1270px) { .wt-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) auto; } .wt-i { display: none; } .wt-d { grid-column: 2; } .wt img { grid-column: 3; } }
+@media (min-width: 1700px) { .wt-l .lg { zoom: 1.4; } }

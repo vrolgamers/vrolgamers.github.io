@@ -25,7 +25,7 @@
     // la miniatura si apre solo quando il mouse si muove davvero, non perché era fermo lì durante il caricamento o la transizione
     const t0 = performance.now();
     table.addEventListener('pointermove', e => {
-      if (e.pointerType === 'touch' || cur || performance.now() - t0 < 1000) return;
+      if (e.pointerType === 'touch' || cur || performance.now() - t0 < (window.__spa ? 100 : 1000)) return;
       const li = e.target.closest('li.wp'); if (li && !li.classList.contains('hov')) { pics(); hov(li); }
     }, { passive: true });
     table.addEventListener('mouseleave', () => { if (!cur) hov(null); });
@@ -44,7 +44,7 @@
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
   const row = li => li.querySelector(':scope > a').getBoundingClientRect();
-  const band = r => `inset(${Math.max(0, r.top)}px 0px ${Math.max(0, innerHeight - r.bottom)}px 0px)`;
+  const band = r => `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px)`;
   const fill = li => {
     const a = li.querySelector(':scope > a');
     tit.replaceChildren(...[...a.querySelectorAll('.c1, .c2, .c3, .c4')].map(s => s.cloneNode(true)));
@@ -59,8 +59,8 @@
     li.querySelector('.wd').append(li._c);
   };
   const lock = on => {                                                 // la lista sotto resta ferma dov'era, senza saltare di lato quando sparisce la barra di scorrimento
-    if (on) root.style.setProperty('--sb', innerWidth - root.clientWidth + 'px');
-    root.classList.toggle('wly-on', on); lay.inert = !on; main.inert = on;
+    if (on) root.style.setProperty('--sb', (innerWidth > 900 ? lay.offsetWidth - lay.clientWidth : innerWidth - root.clientWidth) + 'px');
+    root.classList.toggle('wly-on', on); lay.inert = !on; main.inert = on; if (stage) stage.inert = on;
     if (stage) stage.classList.toggle('shut', on);
     if (mont) { if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused) mont.play().catch(() => {}); }
     dispatchEvent(new Event('wly'));                                   // il menu torna ai suoi colori normali (non c'è più il video dietro)
@@ -105,7 +105,8 @@
     li.querySelector('[data-close]')?.addEventListener('click', close);
   });
   bar.addEventListener('click', close);
-  document.querySelector('.hd a[aria-current="page"]')?.addEventListener('click', e => { if (cur && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); close(); } });
+  document.querySelector('.hd a[aria-current="page"]')?.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (cur) { e.preventDefault(); close(); } else if (innerWidth > 900) { e.preventDefault(); e.stopPropagation(); document.querySelector('.hd:not(.hd-inv) .brand').click(); } });   // schermo diviso: un altro clic su Work richiude la lista e torna alla home
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('dialog[open]')) close(); });
   const first = items.find(o => '#' + o.id === location.hash); if (first) show(first, true);
 })();
@@ -158,8 +159,12 @@
   if (!box) return;
   const hh = () => { const h = document.querySelector('.hd'); if (h) document.documentElement.style.setProperty('--hdh', h.offsetHeight + 'px'); };
   hh(); addEventListener('resize', hh); addEventListener('load', hh);
+  // schermo diviso: "Work" sta all'inizio del riquadro di destra, allineato alla lista (style5.css)
+  const wdx = () => { const w = document.querySelector('.hd:not(.hd-inv)')?.children[1]; if (!w || innerWidth <= 900) return; const R = document.documentElement; R.style.setProperty('--wdx', '0px');
+    R.style.setProperty('--wdx', innerWidth * .4 + (parseFloat(getComputedStyle(R).getPropertyValue('--pad')) || 18) - w.offsetLeft + 'px'); };
+  wdx(); addEventListener('resize', wdx); addEventListener('load', wdx);
   const save = () => { if (scrollY > 2) return; const r = box.getBoundingClientRect();
-    try { localStorage.setItem('wbox5:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
+    try { localStorage.setItem('wbox7:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };
   save(); addEventListener('load', save); addEventListener('resize', save);
   let from = null; try { const j = JSON.parse(sessionStorage.getItem('wpre-t')); if (j && typeof j.t === 'number' && Date.now() - j.at < 8000) from = { t: j.t, at: j.at }; } catch (e) {}
   try { sessionStorage.removeItem('wpre-t'); } catch (e) {}
@@ -171,6 +176,7 @@
     const pronto = () => { v.requestVideoFrameCallback ? v.requestVideoFrameCallback(via) : setTimeout(via, 80); };
     v.addEventListener('seeked', pronto, { once: true }); setTimeout(via, 4000);
   }
+  if (v && window.__spa) return;                                          // aperta dalla home senza cambiare pagina: il video è quello di prima e sta già andando
   if (v) { const z = () => { try { const d = v.duration || 0;                       // dalla home: riprende dal punto in cui era l'anteprima; altrimenti dall'inizio
       v.currentTime = from && d ? (from.t + (Date.now() - from.at) / 1000) % d : 0; } catch (e) {} if (!document.querySelector('.wstage.shut')) v.play().catch(() => {}); };
     if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true });
@@ -188,6 +194,8 @@
   if (!hd || !stage || !box || !document.body.classList.contains('is-work')) return;
   const c = hd.cloneNode(true); c.classList.add('hd-inv'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
   c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); hd.after(c);
+  // la voce sotto il mouse è un riquadro vuoto: la sua copia invertita si nasconde, altrimenti si vedrebbe attraverso
+  [...hd.children].forEach((d, i) => { const k = c.children[i]; d.addEventListener('mouseenter', () => { k.style.visibility = 'hidden'; }); d.addEventListener('mouseleave', () => { k.style.visibility = ''; }); });
   const items = [...hd.querySelectorAll(':scope > .dd')]; let last = null;
   const upd = () => {
     const b = document.documentElement.classList.contains('wly-on') ? 0 : Math.max(0, Math.min(stage.getBoundingClientRect().bottom, box.getBoundingClientRect().bottom)), v = Math.min(b, 400);

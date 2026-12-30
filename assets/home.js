@@ -122,15 +122,16 @@
   const closeAll = () => document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open'));
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hide(); if (document.activeElement) document.activeElement.blur(); } });
-  // touch: il primo tocco apre l'elenco, il secondo segue il link
+  // touch: clauxdio apre e chiude le sue scritte, le altre voci portano subito alla pagina
   document.querySelectorAll('.dd > a').forEach(a => a.addEventListener('click', e => {
     if (!matchMedia('(hover: none)').matches) return;
-    const d = a.parentElement;
-    if (!d.classList.contains('open')) { e.preventDefault(); document.querySelectorAll('.dd.open').forEach(x => x.classList.remove('open')); d.classList.add('open'); gooBuild(d); }
+    const d = a.parentElement, era = d.classList.contains('open');
+    if (!a.classList.contains('brand')) return;
+    e.preventDefault(); closeAll(); if (!era) d.classList.add('open');
   }));
 })();
 
-/* Telefono: tasto "tap and hold" in basso al centro. Tenendolo premuto e trascinando il dito, la home reagisce
+/* Telefono: toccando e trascinando il dito, la home reagisce
    come al passaggio del mouse: le regole CSS :hover sono copiate su .thv (che si accende sotto il dito)
    e gli script ricevono mouseenter / mouseleave / mousemove nel punto del dito. */
 (() => {
@@ -149,10 +150,7 @@
   for (const sh of document.styleSheets) { try { walk(sh.cssRules, x => out.push(x)); } catch (e) {} }
   const st = document.createElement('style'); st.textContent = out.join('\n'); document.head.appendChild(st);
 
-  // 2) il tasto
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'tah'; b.setAttribute('aria-hidden', 'true');
-  b.innerHTML = '<i>✶</i><b>tap and<br>hold</b>';
-  document.body.appendChild(b);
+  // 2) il dito
   let on = false, chain = [];
   const fire = (el, type, t, bubbles) => el.dispatchEvent(new MouseEvent(type, { bubbles, cancelable: true, clientX: t.clientX, clientY: t.clientY, view: window }));
   let last = null, start = null, moved = false, sticky = null;
@@ -177,24 +175,22 @@
     const scrolled = inList && !document.documentElement.classList.contains('th-on');
     if (moved && last && !scrolled && e.type === 'touchend') {
       const el = document.elementFromPoint(last.clientX, last.clientY), a = el && el.closest('a[href], button');
-      if (a && a !== b) setTimeout(() => a.click(), 0);
+      if (a) setTimeout(() => a.click(), 0);
     }
     start = null; moved = false; sticky = null;
     const t = { clientX: -9999, clientY: -9999 };
     for (const el of chain) { el.classList.remove('thv'); fire(el, 'mouseleave', t, false); }
     chain = []; fire(document.body, 'mousemove', t, true);
-    document.documentElement.classList.remove('th-on', 'th-touch');
+    document.documentElement.classList.remove('th-on');
   };
-  // tenendo il tasto: modalità completa (anche le tendine come su desktop); toccando ovunque sulla home: stelle e hover sotto il dito
-  b.addEventListener('touchstart', e => { document.dispatchEvent(new Event('wpre-prime')); e.preventDefault(); e.stopPropagation(); on = true; document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: false });
-  document.addEventListener('touchstart', e => { if (on || e.touches.length > 1) return; on = true; inList = !!(e.target.closest && e.target.closest('.ddl')); document.documentElement.classList.add('th-touch'); update(e.touches[0]); }, { passive: true });
+  document.addEventListener('touchstart', e => { if (on || e.touches.length > 1) return; on = true; inList = !!(e.target.closest && e.target.closest('.ddl')); document.dispatchEvent(new Event('wpre-prime')); document.documentElement.classList.add('th-on'); update(e.touches[0]); }, { passive: true });
   let inList = false;
   let pend = null, rq = 0;                                         // al massimo un aggiornamento per fotogramma (i telefoni mandano fino a 120 tocchi/s)
   const flush = () => { rq = 0; if (pend && on) update(pend); pend = null; };
   addEventListener('touchmove', e => { if (!on) return; if (!(inList && !document.documentElement.classList.contains('th-on'))) e.preventDefault();
     const t = e.touches[0]; pend = { clientX: t.clientX, clientY: t.clientY }; if (!rq) rq = requestAnimationFrame(flush); }, { passive: false });
   addEventListener('touchend', end); addEventListener('touchcancel', end);
-  b.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
 
@@ -267,9 +263,9 @@
   }, { passive: true });
 })();
 
-/* HOME, hover su Work: il montaggio si apre dalla parola Work a tutto schermo come un unico riquadro che si allarga, morbido (niente strisce, mosaico o dissolvenze);
-   uscendo si richiude su Work. Il riquadro è il clip-path di .wst; il video intanto si posa da 1.14 a 1.
-   Cliccando su Work il menu sale in cima (fx.js) e l'anteprima sale con lui fino al posto esatto che ha nella pagina Work;
+/* HOME, hover su Work: il montaggio compare a tutto schermo in dissolvenza, fermo al suo posto (niente zoom, riquadri che si allargano, strisce o mosaico: richiesta dell'utente);
+   uscendo sfuma via.
+   Cliccando su Work, su computer, la lista si apre qui sopra senza cambiare pagina (apri, più sotto). Sotto i 900 px invece il menu sale in cima (fx.js) e l'anteprima con lui, fino al posto esatto che ha nella pagina Work;
    lì la pagina completa la transizione facendo entrare il resto (lang.js + work.js, html.w-from-home). */
 (() => {
   if (!document.body.classList.contains('is-home')) return;
@@ -285,7 +281,7 @@
   // misure: quelle salvate dalla pagina Work per questa finestra (work.js); se mancano, le stesse regole del CSS di Work
   const geo = () => {
     const W = innerWidth, H = innerHeight, pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 18;
-    let t = null; try { t = JSON.parse(localStorage.getItem('wbox5:' + W + 'x' + H)); } catch (e) {}
+    let t = null; try { t = JSON.parse(localStorage.getItem('wbox7:' + W + 'x' + H)); } catch (e) {}
     if (SB === null) SB = sbw();
     const h = t ? t.h : W > 800 ? Math.min(H * .50, (W - 2 * pad) * .5) + 43 : (W - SB) * 9 / 16;
     return { pad, h, W, H, to: t || { x: 0, y: 0, w: W - SB, h } };
@@ -293,16 +289,10 @@
   const place = () => { if (box.classList.contains('go')) return;
     Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo
   place(); addEventListener('resize', place);
-  /* un solo riquadro che si allarga in modo continuo: p = 0 chiuso sulla parola Work, 1 a tutto schermo. p segue una molla senza rimbalzo: parte piano,
-     arriva piano e, entrando e uscendo in fretta, cambia direzione dolcemente da dove si trova. */
+  /* dissolvenza: p = opacità, 0 spento e 1 pieno. Segue una molla senza rimbalzo: parte e arriva piano e, entrando e uscendo in fretta, torna indietro da dove si trova */
   const SU = 8.5, GIU = 11;                                             // velocità di apertura e chiusura (più alto = più veloce)
-  let raf = 0, p = 0, vp = 0, verso = 0, prima = 0, o = { l: .5, r: .5, y: .5 };
-  const finestra = () => ({ l: o.l * (1 - p), r: o.r + (1 - o.r) * p, t: o.y * (1 - p), b: o.y + (1 - o.y) * p });   // bordi, in frazioni dello schermo
-  const disegna = () => {
-    const w = finestra(), c = k => (k * 100).toFixed(3) + '%';
-    st.style.clipPath = p >= 1 ? '' : `inset(${c(w.t)} ${c(1 - w.r)} ${c(1 - w.b)} ${c(w.l)})`;
-    v.style.scale = p >= 1 ? '' : (1 + .14 * (1 - p)).toFixed(4);
-  };
+  let raf = 0, p = 0, vp = 0, verso = 0, prima = 0;
+  const disegna = () => { st.style.opacity = p >= 1 ? '' : p.toFixed(4); };
   const chiuso = () => { box.classList.remove('sh'); v.pause(); try { v.currentTime = 0; } catch (e) {} };   // già pronto sul primo fotogramma per la prossima volta
   const passo = now => {
     let dt = Math.min(.05, Math.max(0, (now - prima) / 1000)); prima = now; const w = verso ? SU : GIU;
@@ -315,13 +305,14 @@
   };
   const muovi = a => {
     if (verso === a) return; verso = a;
-    if (a && !box.classList.contains('sh')) { const q = dd.getBoundingClientRect(); o = { l: q.left / innerWidth, r: q.right / innerWidth, y: (q.top + q.height / 2) / innerHeight }; p = vp = 0; disegna(); }
+    if (a && !box.classList.contains('sh')) { p = vp = 0; disegna(); }
     if (a) box.classList.add('sh');
     if (!raf) { prima = performance.now(); raf = requestAnimationFrame(passo); }
   };
   document.addEventListener('wpre-prime', () => { load(); v.muted = true; const p = v.play(); if (p && p.then) p.then(() => { if (!box.classList.contains('on')) v.pause(); }).catch(() => {}); });   // telefono: un tocco abilita il play
+  let aperta = false;                                                   // Work aperta da qui: da quel momento il video non si ferma più
   const on = () => { load(); if (!box.classList.contains('go')) place(); box.classList.add('on'); muovi(1); v.play().catch(() => {}); };
-  const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); muovi(0); };
+  const off = () => { if (aperta || box.classList.contains('go')) return; box.classList.remove('on'); muovi(0); };
   dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
   dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
   addEventListener('mousemove', load, { passive: true, once: true });     // al primo movimento del mouse: quando si arriva su Work il video è già pronto
@@ -341,13 +332,13 @@
     const V = vis(); let any = false;
     for (const e of txt) {
       let c = 0;
-      if (V) { const q = e.getBoundingClientRect(), W = innerWidth, H = innerHeight, f = finestra();   // quanto del testo è coperto dal riquadro
-        const w = Math.min(q.right, V.r, W * f.r) - Math.max(q.left, V.l, W * f.l), a = Math.min(q.bottom, V.b, H * f.b) - Math.max(q.top, V.t, H * f.t), ar = w > 0 && a > 0 ? w * a : 0;
+      if (V) { const q = e.getBoundingClientRect();                      // quanto del testo è coperto dal video, per quanto il video si vede
+        const w = Math.min(q.right, V.r) - Math.max(q.left, V.l), a = Math.min(q.bottom, V.b) - Math.max(q.top, V.t), ar = w > 0 && a > 0 ? w * a * p : 0;
         if (q.width * q.height > 0) c = Math.min(1, ar / (q.width * q.height) * 1.6); }
-      const p = +(e._iv || 0), n = p + (c - p) * (c > p ? .5 : .3);
+      const iv = +(e._iv || 0), n = iv + (c - iv) * (c > iv ? .5 : .3);
       e._iv = n < .01 ? 0 : n; e.style.setProperty('--iv', e._iv.toFixed(3)); if (e._iv) any = true;
     }
-    if (V || any) requestAnimationFrame(ivTick); else ivRun = false;
+    if ((V || any) && document.body.classList.contains('is-home')) requestAnimationFrame(ivTick); else ivRun = false;
   };
   const ivStart = () => { if (!ivRun) { ivRun = true; requestAnimationFrame(ivTick); } };
   new MutationObserver(ivStart).observe(box, { attributes: true, attributeFilter: ['class'] });
@@ -373,5 +364,46 @@
     box.animate([{ clipPath: getComputedStyle(box).clipPath }, { clipPath: 'inset(' + to.y + 'px ' + (W - to.x - to.w) + 'px ' + (H - to.y - to.h) + 'px ' + to.x + 'px)' }], opt);
     v.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], opt);
   });
+  /* clic su Work (computer): il documento resta questo e diventa la pagina Work. Il video è sempre lo stesso elemento, mai ricaricato, quindi non si ferma (si sposta solo con transform):
+     il menu sale in cima e il riquadro della lista gli scorre sopra da destra. L'indirizzo diventa work.html; "indietro" ricarica la home. */
+  let docP = null;
+  const prep = () => docP || (docP = fetch('work.html').then(r => r.ok ? r.text() : Promise.reject()).then(t => new DOMParser().parseFromString(t, 'text/html')).catch(() => { docP = null; return null; }));
+  dd.addEventListener('mouseenter', prep); dd.addEventListener('focusin', prep);
+  const apri = async (x, y) => {
+    if (aperta) return; aperta = true; on();
+    const d = await prep(); if (!d || !d.querySelector('main')) { location.href = 'work.html'; return; }
+    const body = document.body, root = document.documentElement, p0 = p, y0 = document.querySelector('.hd').getBoundingClientRect().top;
+    cancelAnimationFrame(raf); raf = 0; window.__svuota && window.__svuota(); window.__spa = true; window.__xy = { x, y };
+    const row = document.querySelector('.dgrow');                       // i simboli attorno alla voce sfumano via
+    if (row) { const r = row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); r.onfinish = () => row.remove(); }
+    [...body.children].forEach(n => { if (n !== box && n !== row && n.tagName !== 'SCRIPT') n.remove(); });
+    root.classList.remove('intro', 'intro-ok', 'th-on'); root.classList.add('w-apre'); body.className = 'is-work';
+    box.className = 'wstage go'; box.removeAttribute('style'); box.removeAttribute('aria-hidden');
+    st.className = 'wst wbox'; st.removeAttribute('style'); v.className = 'wmont';
+    const ob = d.querySelector('.wbox'); if (ob) { ['role', 'tabindex', 'aria-label'].forEach(k => st.setAttribute(k, ob.getAttribute(k))); st.append(...ob.querySelectorAll('.wk')); }
+    const hd = d.querySelector('.hd'), main = d.querySelector('main'), fd = d.querySelector('.fd');
+    body.prepend(hd); box.after(main, fd); document.title = d.title; history.pushState({ spa: 1 }, '', 'work.html');
+    addEventListener('popstate', () => { if (!/\/work\.html$/.test(location.pathname)) location.reload(); });
+    root.style.setProperty('--hdh', hd.offsetHeight + 'px');
+    const w = hd.children[1]; root.style.setProperty('--wdx', '0px');
+    root.style.setProperty('--wdx', innerWidth * .4 + (parseFloat(getComputedStyle(root).getPropertyValue('--pad')) || 18) - w.offsetLeft + 'px');
+    const o = { duration: 750, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'backwards' };
+    if (!calm) {
+      [main, fd].forEach(e => e.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], o));
+      hd.animate([{ top: y0 + 'px' }, { top: '0px' }], o);              // "top" e non transform: il testo resta uguale (vedi fx.js)
+      w.animate([{ left: '0px' }, {}], o);
+      [...hd.querySelectorAll('.dd > a:not(.brand, [aria-current])')].forEach(a => a.animate([{ color: '#fff' }, { color: '#fff', offset: .35 }, {}], o));
+      v.animate([{ transform: 'none' }, {}], { ...o, duration: 660 });   // il video si centra a sinistra, appena in anticipo sul riquadro della lista
+      if (p0 < 1) st.animate([{ opacity: p0 }, { opacity: 1 }], 350);
+    }
+    // gli script della pagina Work partono a movimento finito, così non lo fanno scattare
+    setTimeout(() => { root.classList.remove('w-apre');
+      d.querySelectorAll('body script[src]').forEach(z => { const n = document.createElement('script'); if (/site\.js/.test(z.getAttribute('src'))) n.type = 'module'; n.async = false; n.src = z.getAttribute('src'); body.append(n); }); }, calm ? 0 : 780);
+  };
+  addEventListener('click', e => {                                      // prima di fx.js (window, in cattura)
+    const a = e.target.closest && e.target.closest('.hd > .dd > a');
+    if (!a || a.parentElement !== dd || innerWidth <= 900 || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); e.stopImmediatePropagation(); apri(e.clientX, e.clientY);
+  }, true);
   addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); v.removeAttribute('style'); place(); cancelAnimationFrame(raf); raf = verso = p = vp = 0; disegna(); chiuso(); } });
 })();
