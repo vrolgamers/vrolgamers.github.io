@@ -290,3 +290,5 @@
   .sf-big { top: calc(50% - 40px); }
   .sf-lab { top: calc(50% - 40px + var(--bh, 0px) / 2); }
 }
+/* telefono: nella sfera i video non girano, e il loro riquadro grigio copriva l'immagine; al loro posto c'è un'immagine animata (sfera.js) */
+@media (hover: none) and (max-width: 900px) { .sf-c video { display: none; } }

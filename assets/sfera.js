@@ -389,6 +389,12 @@
     lab.querySelector('span').textContent = c.dataset.sub;
     const li = lab.querySelector('i'); if (c.dataset.txt) li.innerHTML = c.dataset.txt; else li.textContent = c.dataset.credit || '';   // txt: testo della serata (KIBAKORP), in due lingue
   };
+  // telefono: caricata la sfera, le opere video prendono una alla volta la loro immagine animata (primi 5 secondi, pochi KB)
+  if (matchMedia('(hover: none) and (max-width: 900px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const q = [...root.querySelectorAll('source[data-an]')];
+    const una = () => { const s = q.shift(); if (!s) return; const i = new Image(); i.onload = () => { s.srcset = s.dataset.an; una(); }; i.onerror = una; i.src = s.dataset.an; };
+    const via = () => setTimeout(() => { una(); una(); }, 600); if (document.readyState === 'complete') via(); else addEventListener('load', via);
+  }
   let out = 0, emp = 0;
   function show(c, now) {
     clearTimeout(out);
