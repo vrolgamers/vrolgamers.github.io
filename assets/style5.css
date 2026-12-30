@@ -859,31 +859,45 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .wstage .wbox { width: 100%; height: 100%; aspect-ratio: auto; }
   /* menu bianco su una sfumatura scura: coi colori invertiti, sui fotogrammi chiari spariva */
   body.is-work .hd.hd-inv { display: none; }
-  html:not(.wly-on, .hd-slide) body.is-work .hd > .dd > a { color: #fff !important; }
+  html:not(.hd-slide) body.is-work .hd > .dd > a { color: #fff !important; }
   body.is-work .hd:not(.hd-inv) > .dd.dd { -webkit-mask-image: none !important; mask-image: none !important; }
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
-  body.is-work > main { position: fixed; z-index: 3; inset: 12px 12px calc(var(--hdh, 42px) + 10px); margin: auto 0; height: fit-content; max-height: calc(100% - var(--hdh, 42px) - 22px); box-sizing: border-box;
-    display: flex; flex-direction: column; color: #fff; }
-  /* lastra di vetro: trasparente, sfoca e scurisce appena il video, coi bordi che sfumano (richiesta dell'utente: pulita e semplice, niente riquadro bianco né bordi) */
-  body.is-work > main::before { content: ""; position: absolute; z-index: -1; inset: -44px -12px; pointer-events: none; -webkit-backdrop-filter: blur(14px) brightness(.66); backdrop-filter: blur(14px) brightness(.66);
-    -webkit-mask-image: linear-gradient(transparent, #000 60px, #000 calc(100% - 60px), transparent); mask-image: linear-gradient(transparent, #000 60px, #000 calc(100% - 60px), transparent); }
-  body.is-work > main > .work-head { flex: none; padding: 14px 14px 12px; }
-  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0 14px 6px; overflow-y: auto; overscroll-behavior: contain; }
-  body.is-work > main :is(.work-head *, .table > li > a, .table > li > a *) { color: #fff !important; }
-  body.is-work > main .table, body.is-work > main .table > li, body.is-work > main .table > li > a { border-color: rgba(255, 255, 255, .22) !important; }
+  /* la lista è una finestra come quelle dei progetti: bianca, barra blu col titolo, appoggiata sopra il menu; il video dietro resta nitido (richiesta dell'utente, vale questo e non più la lastra di vetro) */
+  body.is-work > main { position: fixed; z-index: 3; inset: auto 12px calc(var(--hdh, 42px) + 10px); height: fit-content; max-height: min(62%, 460px); box-sizing: border-box; padding: 0; overflow: hidden;
+    display: flex; flex-direction: column; background: #fff; color: var(--ink); border: 1px solid var(--acc); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .5); }
+  body.is-work > main > .work-head { flex: none; display: block; padding: 0 14px; background: var(--acc); }
+  body.is-work > main > .work-head h1 { display: flex; justify-content: space-between; align-items: center; height: 38px; font-size: 12px; color: #fff; }
+  body.is-work > main > .work-head h1 sup { position: static; font: 400 10px/1 var(--mono); color: #fff; }
+  body.is-work > main > .table { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  body.is-work > main > .table > li > a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; padding: 11px 0 !important; border-top: 0; border-bottom: 1px solid rgba(0, 0, 0, .1) !important; background: none; color: var(--ink) !important; }
+  body.is-work > main > .table > li:last-child > a { border-bottom: 0 !important; }
+  body.is-work > main .table .c1 { grid-area: 1 / 1; font-size: 15px; line-height: 1.2; letter-spacing: -.01em; }
+  body.is-work > main .table .c2, body.is-work > main .table .uguale .c3 { display: block; grid-area: 2 / 1; font-size: 11px; line-height: 1.3; color: var(--muted) !important; }
+  body.is-work > main .table .uguale .c2 { display: none; }     /* titolo uguale al cliente: al suo posto il tipo di lavoro */
+  body.is-work > main .table .c4 { grid-area: 1 / 2; align-self: baseline; font-size: 10px; color: var(--muted); }
+  body.is-work > main > .table > li > a:active :is(.c1, .c4) { color: var(--acc); }
   html.w-in body.is-work .wbox { animation: w-fade-in .8s ease backwards; }
-  html.w-in body.is-work > main::before { animation: w-fade-in .8s ease .15s backwards; }
+  html.w-in body.is-work > main { animation: w-sale .6s cubic-bezier(.2, .7, .1, 1) .15s backwards; }
+  html.w-in body.is-work :is(.work-head > *, .table > li) { animation: none; }
   html.w-out body.is-work .wbox { animation: w-fade-out .4s ease .1s forwards; }
-  html.w-out body.is-work > main::before { animation: w-fade-out .4s ease .1s forwards; }
-  html.hd-slide body.is-work > main { opacity: 1 !important; }   /* sfumano il vetro e le righe, ognuno per conto suo: sfumando tutto insieme la sfocatura saltava */
+  html.w-out body.is-work > :is(main, .wly) { animation: w-scende .32s ease-in forwards; clip-path: none; }
+  html.w-out body.is-work :is(.work-head > *, .table > li) { animation: none; }
+  html.hd-slide body.is-work > main { opacity: 1 !important; }
 
-  html.wly-on body.is-work .hd { border-top-color: rgba(0, 0, 0, .08) !important; }
+  /* progetto: la stessa finestra, più alta. Scorre solo il contenuto (.wly-c): barra blu e menu stanno fuori e restano fermi */
+  html.wly-on body.is-work .hd { background: none !important; }
+  .wly { inset: 12px 12px calc(var(--hdh, 42px) + 10px); box-sizing: border-box; overflow: hidden; background: #fff; border: 1px solid var(--acc); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .5); }
   .wly.on { display: flex; flex-direction: column; }
-  .wly-c { flex: none; padding-top: 14px; padding-bottom: 24px; }
-  .wly-b { order: 2; flex: none; top: auto; bottom: calc(var(--hdh, 42px) + 6px); margin: auto var(--pad) calc(var(--hdh, 42px) + 6px); }
+  .wly-b { position: relative; top: auto; flex: none; margin: 0; }
+  .wly-c { flex: 1; min-height: 0; padding: 0 14px 24px; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+  /* pagine a schermo intero: il documento non scorre e non rimbalza, così la barra di Safari non si muove e il menu resta fermo */
+  html:has(> body:is(.is-home, .is-work, .is-atelier)), body:is(.is-home, .is-work, .is-atelier) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  html { overscroll-behavior-y: none; }
 }
+@keyframes w-sale { from { opacity: 0; transform: translateY(28px); } }
+@keyframes w-scende { to { opacity: 0; transform: translateY(18px); } }
 @keyframes arrive-giu { from { opacity: 0; translate: 0 -10px; } }
-@media (hover: none) and (max-width: 900px) and (prefers-reduced-motion: reduce) { html body.is-work > main::before { animation: none !important; } }
 
 /* clauxdio e Contact: chiusi con un clic, restano chiusi anche col mouse sopra (home.js) */
 html body.is-home .hd .dd-pop.chiusa:not(.open) .pop { visibility: hidden; transition: visibility 0s linear .45s; }

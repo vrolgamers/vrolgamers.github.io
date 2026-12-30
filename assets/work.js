@@ -48,14 +48,15 @@
   const vel = document.createElement('div'); vel.className = 'wly-v'; vel.setAttribute('aria-hidden', 'true');   // clic fuori dalla finestra
   document.body.append(vel, lay);
   lay.querySelector('.wly-x').setAttribute('aria-label', 'Back to the list');
-  const fin = () => innerWidth > 900;                                  // finestra (computer) o tutta pagina
+  const giu = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: menu in basso, lista e progetti in una finestra sopra il video
+  const fin = () => giu || innerWidth > 900;                           // finestra (computer e telefono) o tutta pagina (finestre strette del computer)
+  if (giu) items.forEach(li => { const q = c => li.querySelector('.' + c).textContent.trim(); li.classList.toggle('uguale', q('c1') === q('c2')); });
   const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
-  const giu = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: menu in basso, lista in una finestra sopra il video
   const row = li => li.querySelector(':scope > a').getBoundingClientRect();
-  const posto = () => giu ? bar.getBoundingClientRect().top : parseFloat(getComputedStyle(bar).top);
+  const posto = () => parseFloat(getComputedStyle(bar).top);
   const band = r => `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px)`;
   const fill = li => {
     const a = li.querySelector(':scope > a');
@@ -63,7 +64,7 @@
     lay.setAttribute('aria-label', a.querySelector('.c1').textContent);
     const c = li.querySelector('.wd-in'); box.replaceChildren(c); li._c = c;
     c.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
-    lay.scrollTop = 0;
+    lay.scrollTop = box.scrollTop = 0;
   };
   const empty = li => {                                                // il contenuto torna nella sua riga; video e film si fermano
     box.querySelectorAll('video').forEach(v => { if (!v.paused) { v._autoPause = true; v.pause(); } });
@@ -98,7 +99,7 @@
   const hide = () => {
     const li = cur; if (!li || closing) return; stop(); closing = true;
     const a = li.querySelector(':scope > a'); let r = row(li);
-    if (giu) { li.scrollIntoView({ block: 'nearest', behavior: 'instant' }); r = row(li); }
+    if (giu) li.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     else if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
     const end = () => {
       stop(); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
