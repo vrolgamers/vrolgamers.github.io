@@ -491,6 +491,7 @@
           if (d < .4) ctx.strokeRect(X - s / 2, Y - s / 2, s, s); else ctx.fillRect(X - s / 2, Y - s / 2, s, s); }
       }
       v.st += ((v.a.parentElement.classList.contains('open') ? 1 : 0) - v.st) * Math.min(1, dt * 6);
+      if (window.__stella && __stella(v.a) > .12) return;              // al tocco c'è la stella grande di fx.js: intanto questi simboli si fanno da parte
       if (v.st > .01) for (const g of v.stella) {
         const L = g.n * v.st * (.72 + .24 * Math.sin(t * (g.w + .5) + g.f) + .12 * Math.sin(t * g.w * 3 + g.f * 2));
         g.c.forEach((c, k) => {

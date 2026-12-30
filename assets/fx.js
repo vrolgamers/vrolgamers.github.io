@@ -505,3 +505,69 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
     const b = a.getBoundingClientRect(); if (dif >= 1) nasce(e.clientX - b.left + 1, e.clientY - b.top + 3); meta = 0; svg.classList.add('esce'); avvia(); });
   if (fisso) { svg.classList.add('fix'); if (window.__spa) svg.style.animation = 'none'; const m = () => { misura(); if (!raf) pulito(); }; m(); new ResizeObserver(m).observe(a); }
 });
+
+/* TELEFONO, tutte le pagine: stella di simboli intorno alle voci del menu (richiesta dell'utente, 31/12/2026).
+   Al tocco di una voce si apre in fretta e si ritrae, come al clic su computer; dentro una sezione resta piccola e viva intorno alla voce aperta.
+   Un canvas solo, fuori dal body: così il passaggio fra le pagine non lo trascina via. home.js chiede a __stella quanto è aperta, per spegnere intanto i suoi simboli. */
+(() => {
+  if (!matchMedia('(hover: none) and (max-width: 900px)').matches || window.__stella) return;
+  const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = document.createElement('canvas'); cv.id = 'stella'; cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);
+  const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = () => DG[(Math.random() * DG.length) | 0];
+  // [dx, dy, simboli da ferma, simboli in più al tocco]
+  const RAGGI = [[0, -1, 4.4, 6.5], [0, 1, 2, 6.5], [1, -1, 2.8, 4], [-1, -1, 2.8, 4], [1, 1, 1.2, 4], [-1, 1, 1.2, 4], [1, 0, 2, 3.5], [-1, 0, 2, 3.5]];
+  const SALE = 120, FERMA = 90, SCENDE = 560;                          // tempi del tocco, in ms
+  const stelle = new Map();
+  const di = a => { let v = stelle.get(a); if (!v) stelle.set(a, v = { t0: -1e9, q: 0, b: 0,
+    g: RAGGI.map(([dx, dy, n, m]) => ({ dx, dy, n, m, f: Math.random() * 6.3, w: .5 + Math.random() * .6, k: 1, c: Array.from({ length: Math.ceil((n + m) * 1.3) }, () => ({ s: pick(), t: 0, b: 0 })) })) }); return v; };
+  const colpo = t => { const d = t - SALE - FERMA; return t < 0 ? 0 : t < SALE ? Math.sin(t / SALE * Math.PI / 2) : d < 0 ? 1 : d < SCENDE ? Math.pow(1 - d / SCENDE, 2) : 0; };
+  let W = 0, H = 0, dpr = 1, sym = '', acc = '', gira = false, ultimo = 0, sporco = null;
+  const misura = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
+  const aperta = () => document.body.classList.contains('is-home') ? null : document.querySelector('.hd:not(.hd-inv) a[aria-current="page"]');
+  const frame = now => {
+    const sez = aperta(); if (sez) di(sez);
+    if (!stelle.size) { gira = false; return; }                         // niente da disegnare: il ciclo si ferma
+    requestAnimationFrame(frame);
+    const mosso = [...stelle.values()].some(v => now - v.t0 < SALE + FERMA + SCENDE);
+    if (now - ultimo < (mosso ? 15 : calmo ? 400 : 48)) return;         // da ferma bastano 20 fotogrammi al secondo
+    const dt = Math.min(.1, (now - ultimo) / 1000), t = calmo ? 3 : now / 1000; ultimo = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (sporco) ctx.clearRect(...sporco); sporco = null;
+    const o = cv.getBoundingClientRect(), piu = (r, x, y) => ({ l: r.left - x, r: r.right + x, t: r.top - o.top - y, b: r.bottom - o.top + y });
+    const vie = [...document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a')].filter(a => a.offsetWidth).map(a => piu(a.getBoundingClientRect(), 6, 5));
+    document.querySelectorAll('.hd .dd.open .pl').forEach(e => vie.push(piu(e.getBoundingClientRect(), 6, 8)));   // mai sopra le altre voci o le scritte aperte
+    const fin = document.querySelector('.wly.on'); if (fin) vie.push(piu(fin.getBoundingClientRect(), 0, 3));       // né sopra la finestra di un progetto
+    const scuro = document.body.classList.contains('is-work');
+    ctx.font = sym; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [a, v] of stelle) {
+      v.b = calmo ? 0 : colpo(now - v.t0); v.q += ((a === sez ? 1 : 0) - v.q) * (calmo ? 1 : Math.min(1, dt * 4));
+      if (!a.isConnected || (a !== sez && v.q < .02 && now - v.t0 > SALE + FERMA + SCENDE)) { stelle.delete(a); continue; }
+      const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
+      for (const g of v.g) {
+        const L = g.n * v.q * (.74 + .22 * Math.sin(t * (g.w + .5) + g.f) + .12 * Math.sin(t * g.w * 3 + g.f * 2)) + g.m * g.k * v.b;
+        for (let k = 0; k < g.c.length && k < L; k++) {
+          const c = g.c[k], x = g.dy ? cx + g.dx * (k + 2) * CW : (g.dx > 0 ? r.right + 7 : r.left - 7) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + 2.2) * CH;
+          if (x < 6 || x > W - 6 || y < 6 || y > H - 5 || vie.some(z => x > z.l && x < z.r && y > z.t && y < z.b)) continue;
+          if (now > c.t) { if (c.t && !calmo) c.s = pick(); c.t = now + (v.b > .05 ? 70 + Math.random() * 90 : 250 + Math.random() * 600); c.b = Math.random(); }
+          ctx.fillStyle = c.b < (v.b > .05 ? .45 : .28) ? acc : scuro || c.b > .9 ? '#fff' : '#000';
+          ctx.globalAlpha = Math.min(1, L - k) * Math.max(.35, 1 - .08 * k); ctx.fillText(c.s, x, y);
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+      }
+    }
+    ctx.globalAlpha = 1; if (x1 > -1) sporco = [x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24];
+  };
+  const via = () => { if (!gira) { gira = true; requestAnimationFrame(frame); } };
+  const tocca = e => {
+    const a = e.target.closest?.('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a'); if (!a || calmo) return;
+    const v = di(a), n = performance.now(); if (n - v.t0 < 500) return;  // il dito e poi il clic: un colpo solo
+    v.t0 = n; v.g.forEach(g => { g.k = .65 + Math.random() * .6; }); via();
+  };
+  window.__stella = a => stelle.get(a)?.b || 0;
+  misura(); addEventListener('resize', () => { misura(); sporco = null; });
+  addEventListener('pointerdown', tocca, { capture: true, passive: true }); addEventListener('click', tocca, true);
+  document.addEventListener('visibilitychange', via); addEventListener('pageshow', via);
+  new MutationObserver(() => setTimeout(via, 60)).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // da casa a Work la pagina può cambiare senza ricaricarsi
+  via();
+})();
