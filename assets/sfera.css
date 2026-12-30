@@ -284,3 +284,9 @@
 
 /* una sola sezione accesa: il menu delle categorie non c'è (SPENTE in sfera.py) */
 .sf-menu[hidden] { display: none; }
+
+/* telefono: il menu sta in basso, quindi opera aperta e dettagli salgono */
+@media (hover: none) and (max-width: 900px) {
+  .sf-big { top: calc(50% - 40px); }
+  .sf-lab { top: calc(50% - 40px + var(--bh, 0px) / 2); }
+}

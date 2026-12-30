@@ -53,7 +53,9 @@
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
+  const giu = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: menu in basso, lista in una finestra sopra il video
   const row = li => li.querySelector(':scope > a').getBoundingClientRect();
+  const posto = () => giu ? bar.getBoundingClientRect().top : parseFloat(getComputedStyle(bar).top);
   const band = r => `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px)`;
   const fill = li => {
     const a = li.querySelector(':scope > a');
@@ -90,13 +92,14 @@
     if (fin()) { anim = [lay.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .7, .1, 1)' })]; return; }
     const o = { duration: 620, easing: EASE };
     anim = [lay.animate([{ clipPath: band(r) }, { clipPath: 'inset(0px)' }], o),
-            bar.animate([{ transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }, { transform: 'none' }], o),
+            bar.animate([{ transform: `translateY(${r.top - posto()}px)` }, { transform: 'none' }], o),
             box.animate([{ transform: `translateY(${Math.min(r.top, innerHeight) * .5 + 60}px)` }, { transform: 'none' }], { duration: 780, easing: 'cubic-bezier(.3, .7, .1, 1)' })];
   };
   const hide = () => {
     const li = cur; if (!li || closing) return; stop(); closing = true;
     const a = li.querySelector(':scope > a'); let r = row(li);
-    if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
+    if (giu) { li.scrollIntoView({ block: 'nearest', behavior: 'instant' }); r = row(li); }
+    else if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
     const end = () => {
       stop(); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
       li.classList.remove('open'); a.setAttribute('aria-expanded', 'false');
@@ -108,7 +111,7 @@
     if (fin()) { anim = [lay.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(18px)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' })]; anim[0].onfinish = end; return; }
     const o = { duration: 480, easing: EASE, fill: 'forwards' };
     anim = [lay.animate([{ clipPath: 'inset(0px)' }, { clipPath: band(r) }], o),
-            bar.animate([{ transform: 'none' }, { transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }], o)];
+            bar.animate([{ transform: 'none' }, { transform: `translateY(${r.top - posto()}px)` }], o)];
     anim[0].onfinish = end;
   };
   // indirizzo: aprendo si aggiunge un passo alla cronologia, così anche il tasto "indietro" (e il gesto sul telefono) riporta alla lista
@@ -211,6 +214,7 @@
 (() => {
   const hd = document.querySelector('.hd'), stage = document.querySelector('.wstage'), box = document.querySelector('.wbox');
   if (!hd || !stage || !box || !document.body.classList.contains('is-work')) return;
+  if (matchMedia('(hover: none) and (max-width: 900px)').matches) return;   // telefono: menu in basso, bianco (style5.css)
   const c = hd.cloneNode(true); c.classList.add('hd-inv'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
   c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); hd.after(c);
   // la voce sotto il mouse è un riquadro vuoto: la sua copia invertita si nasconde, altrimenti si vedrebbe attraverso

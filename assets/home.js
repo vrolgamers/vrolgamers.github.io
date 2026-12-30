@@ -272,6 +272,7 @@
   const box = document.getElementById('wpre'), v = box && box.querySelector('video');
   const dd = document.querySelector('.hd .dd .wsc')?.parentElement;
   if (!box || !v || !dd) return;
+  if (matchMedia('(hover: none) and (max-width: 900px)').matches) return;   // telefono: in home nessun video dietro; compare solo dentro Work, come sfondo (richiesta dell'utente)
   document.body.appendChild(box);                                       // fuori da <main>: non sfuma col resto durante la salita del menu
   const st = document.createElement('div'); st.className = 'wst'; v.before(st); st.appendChild(v);
   const small = matchMedia('(hover: none), (max-width: 900px)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -416,7 +417,7 @@
 })();
 
 /* TELEFONO, home: senza mouse il menu non ha hover, quindi intorno alle voci c'è sempre una piccola animazione a riposo (richiesta dell'utente, 30/12/2026).
-   Riprende l'effetto che ogni voce ha su computer, molto più piccolo: pochi simboli in bianco e nero attaccati alle voci (Work qualcuno in più), Atelier una piccola sfera di pochi quadrati blu
+   Riprende l'effetto che ogni voce ha su computer, molto più piccolo: Work una stellina in bianco e nero con qualche simbolo blu, clauxdio e Contact solo due o tre segni in orizzontale di fianco alla scritta, Atelier una piccola sfera di pochi quadrati blu
    grande quanto la scritta. Ogni voce resta nel suo spazio, senza toccare le vicine (richiesta dell'utente, iPhone 13 mini).
    Un solo canvas, una striscia al centro dello schermo. Su telefono gli effetti grandi del computer (stella in fx.js, sfera qui sopra) sono spenti: toccando una voce si accende un po' di più questo. */
 (() => {
@@ -427,8 +428,8 @@
   const DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = () => DG[(Math.random() * DG.length) | 0];
   // raggi: [dx, dy, lunghezza in simboli]; forza: opacità
   const TIPI = {
-    brand:   { forza: .85, raggi: [[0, -1, 3], [0, 1, 3]] },
-    contact: { forza: .85, raggi: [[0, -1, 3], [0, 1, 3]] },
+    brand:   { forza: .5, raggi: [[1, 0, 3]] },
+    contact: { forza: .5, raggi: [[-1, 0, 3]] },
     work:    { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
     atelier: { forza: .8, raggi: [], sfera: 28 },
   };
@@ -442,7 +443,11 @@
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; cv.width = W * dpr; cv.height = HH * dpr;
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
   size(); addEventListener('resize', size);
-  const GIRO = 6.5, PASSO = .55, VEL = 13;                              // onda leggera che scurisce i simboli: ogni quanti secondi, ritardo fra una voce e l'altra, velocità (simboli al secondo)
+  const GIRO = 5, PASSO = .8, VEL = 13;                              // onda leggera che scurisce i simboli: ogni quanti secondi, ritardo fra una voce e l'altra, velocità (simboli al secondo)
+  // Work e Atelier: ogni tanto la scritta cresce appena e diventa blu, poi torna nera, una dopo l'altra: si capisce che si toccano (richiesta dell'utente)
+  const LAMPO = 1500;
+  const lampo = v => { const d = v.a.closest('.hd > *'); if (v.vis < .8 || d.classList.contains('thv') || document.querySelector('.hd .dd.open')) return;
+    v.a.classList.add('lampo'); setTimeout(() => v.a.classList.remove('lampo'), LAMPO * .55); };   // colore e grandezza: .lampo in style5.css
   const frame = now => {
     if (!document.body.classList.contains('is-home')) { cv.remove(); return; }   // aperto Work senza cambiare pagina
     requestAnimationFrame(frame);
@@ -457,6 +462,7 @@
       const r = RS[i], cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
       const pronta = !via && Math.abs(cy - HH / 2) < 12 && (!root.classList.contains('intro') || root.classList.contains('intro-ok') || v.a.closest('.hd > *').classList.contains('vis'));
       v.vis += ((pronta ? 1 : 0) - v.vis) * Math.min(1, dt * (pronta ? 1.8 : 14)); if (v.vis < .01) return;
+      if (!reduce && (v.tipo === 'work' || v.T.sfera)) { const giro = Math.floor((t - 1.5 - i * PASSO) / GIRO); if (giro !== v.giro) { if (giro >= 0) lampo(v); v.giro = giro; } }
       const onda = reduce ? -9 : ((t - 1.5 - i * PASSO + GIRO * 9) % GIRO) * VEL, F = v.T.forza * v.vis * (v.a.closest('.hd > *').classList.contains('thv') ? 1.4 : 1);
       if (v.T.sfera) {                                                  // Atelier: piccola sfera, quadrati pieni davanti e vuoti dietro, sulla griglia dei simboli
         const ry = t * .42, rx = -.32 + Math.sin(t * .3) * .12, c1 = Math.cos(ry), s1 = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx), R = v.T.sfera * (.55 + .45 * v.vis) * (1 + .04 * Math.sin(t * .9)), q = new Map();
@@ -473,11 +479,11 @@
         const m = Math.max(Math.abs(g.dx), Math.abs(g.dy)), L = g.n * (.62 + .26 * Math.sin(t * g.w + g.f) + .12 * Math.sin(t * g.w * 2.7 + g.f * 2)), da = v.T.sfera ? 4 : 0;   // il raggio respira; quelli di Atelier escono dalla sfera
         g.c.forEach((c, k) => {
           const a = Math.min(1, L - k); if (a <= 0) return;
-          const n = k + 2 + da, x = lato + Math.round(n * g.dx / m) * CW, y = cy + Math.round(n * g.dy / m) * CH;
-          if (x < 7 || x > W - 7 || !libero(x, y)) return;
+          const n = k + 2 + da, x = g.dy ? lato + Math.round(n * g.dx / m) * CW : (g.dx > 0 ? r.right - 11 : r.left + 11) + g.dx * (k + 1) * CW, y = cy + Math.round(n * g.dy / m) * CH;   // orizzontali: di fianco alla scritta
+          if (x < 7 || x > W - 7 || (g.dy && !libero(x, y))) return;
           if (!reduce && t > c.t) { if (c.t) c.s = pick(); c.t = t + .3 + Math.random() * .7; c.b = Math.random(); }
           const d = onda - k, su = d > -.7 && d < 2.5;
-          ctx.fillStyle = c.b < .3 ? '#fff' : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
+          ctx.fillStyle = c.b < .3 ? '#fff' : v.tipo === 'work' && (su || c.b > .8) ? acc : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
           ctx.fillText(c.s, x, y);
         });
       }

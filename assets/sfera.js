@@ -51,7 +51,7 @@
   const size = () => {
     all.forEach(c => { c._ow = 0; c._oh = 0; });                        // misure dei riquadri da rileggere
     W = root.clientWidth; H = root.clientHeight; cx = W / 2; side = W > 760 && matchMedia('(hover: hover)').matches; root.classList.toggle('side', side); root.classList.toggle('lat', W > 760); anchor();
-    pad = root.querySelector('.sf-head').offsetLeft; mt = side ? 84 : 56; const top = side || solo ? mt : mt + 34; cy = (H + top) / 2;   // sfera al centro dello spazio libero
+    pad = root.querySelector('.sf-head').offsetLeft; mt = side ? 84 : 56; const top = side || solo ? mt : mt + 34; cy = matchMedia('(hover: none) and (max-width: 900px)').matches ? (H - 46) / 2 : (H + top) / 2;   // sfera al centro dello spazio libero
     const f = Math.min(1, .55 + N / 120);                               // sfere con pochi lavori: più piccole
     const Q = Math.min(W * .38, (H - top) * .37, side ? (W / 2 - 115) * 1.08 : 1e4); R = Q * f; D = Q * 2.8;
     B = Math.max(32, Math.min(92, Math.min(W, H) * .07, R * Math.sqrt(4 * Math.PI / Math.max(N, 8)) * .55)) * (matchMedia('(hover: none)').matches ? .7 : 1);   // telefono: più piccoli

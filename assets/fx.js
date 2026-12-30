@@ -396,7 +396,8 @@
       e.preventDefault(); e.stopImmediatePropagation();
       const r = hd.getBoundingClientRect(), voci = [...hd.children].filter(c => c.offsetWidth), SU = 540, PS = 45;   // stessi tempi del passaggio a Work (home.js, apri)
       const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = Math.max(diviso ? 750 : 0, SU + PS * (voci.length - 1));   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
-      const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : -r.top;   // nella home il menu sta a metà altezza
+      const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : matchMedia('(hover: none) and (max-width: 900px)').matches ? innerHeight - r.bottom : -r.top;   // su telefono il menu scende in fondo allo schermo
+        // nella home il menu sta a metà altezza
       // si sposta cambiando "top", non con transform: con transform il browser lo disegna come livello a parte e il testo sembra in grassetto
       // a cascata: salendo da sinistra a destra, scendendo verso la home al contrario (richiesta dell'utente)
       de.classList.add('hd-slide');
