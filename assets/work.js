@@ -1,102 +1,113 @@
-/* Work: passando su un progetto si apre un'immagine del lavoro sotto la lista (croppato, dall'alto verso il basso).
-   Fra la lista e l'anteprima c'è una riga di simboli, cugina della stella della home: segue il mouse in orizzontale,
-   ha raggi a sinistra e a destra di lunghezza organica (nuovo "seed" ogni secondo), una piccola esplosione quando
-   si passa a un nuovo progetto, i caratteri che cambiano a ritmo fisso (~9,5 al secondo) e sfuma quando si esce. */
-/* Tendine: cliccando su un progetto si apre sotto la riga tutto il suo contenuto (testo, scheda, video, still).
-   Una aperta alla volta; l'indirizzo prende #slug, così i link della home (work.html#slug) aprono quella giusta. */
+/* Work, lista dei progetti.
+   1) Passando su una riga si apre sotto, a tendina, una miniatura del lavoro con descrizione, dati e logo del cliente (.wt). Una riga alla volta: quella che si chiude e quella che si apre
+      hanno la stessa durata e la stessa curva (style5.css), così la riga sotto il mouse non scappa.
+   2) Cliccando, il progetto prende tutta la pagina: un livello (.wly) sopra la lista, che si apre dalla riga cliccata. La freccia in alto, Esc,
+      il tasto "indietro" del browser o "Work" nel menu lo richiudono sulla sua riga. L'indirizzo prende #slug: i link work.html#slug lo aprono subito. */
 (() => {
-  const items = [...document.querySelectorAll('.table li.wp')];
-  if (!items.length) return;
+  const table = document.querySelector('.table'), items = [...document.querySelectorAll('.table li.wp')];
+  if (!table || !items.length) return;
+  const root = document.documentElement, main = document.querySelector('main');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const EASE = 'cubic-bezier(.7, 0, .2, 1)';                       // parte piano, scorre, si posa piano
-  // apre / chiude una tendina animando l'altezza vera del contenuto (niente scatti con le tendine molto lunghe)
-  const slide = (li, on, instant) => {
-    const d = li.querySelector('.wd'), inn = d.firstElementChild;
-    d._a?.cancel(); inn._a?.cancel();
-    const from = d.getBoundingClientRect().height, to = on ? inn.scrollHeight : 0;
-    const end = () => { d.style.height = on ? 'auto' : '0px'; };
-    if (instant || reduce || Math.abs(to - from) < 2) { end(); return; }
-    const ms = on ? Math.min(1100, 520 + to * .12) : Math.min(750, 380 + from * .08);
-    d.style.height = to + 'px';
-    d._a = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: ms, easing: EASE });
-    d._a.onfinish = () => { d._a = null; end(); };
-    inn._a = inn.animate(on ? [{ opacity: 0, transform: 'translateY(-28px)' }, { opacity: 1, transform: 'none' }]
-                            : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }],
-                         { duration: on ? ms * 1.1 : ms * .7, delay: on ? ms * .12 : 0, easing: on ? 'cubic-bezier(.2, .8, .2, 1)' : EASE, fill: 'backwards' });
-  };
-  const set = (o, on, instant) => {
-    if (o.classList.contains('open') === on) return;
-    const d = o.querySelector('.wd');
-    o.classList.toggle('open', on);
-    o.querySelector(':scope > a').setAttribute('aria-expanded', String(on));
-    d.inert = !on;
-    if (on) d.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
-    else d.querySelectorAll('video').forEach(v => { if (!v.paused) { v._autoPause = true; v.pause(); } });   // pausa del sito, non di chi guarda
-    if (!on) d.querySelectorAll('.yt iframe').forEach(f => f.remove());   // film YouTube: chiudendo la tendina si ferma e torna la copertina
-    slide(o, on, instant);
-  };
-  /* Montaggio in alto: aprendo un progetto si chiude a tendina e sotto il menu resta "Selected work" con la lista e il progetto aperto;
-     richiudendo il progetto si riapre e la pagina torna dov'era. Altezza del montaggio e posizione della riga vanno insieme, fotogramma per fotogramma. */
   const stage = document.querySelector('.wstage'), mont = stage && stage.querySelector('.wmont');
-  const hdh = () => { const h = document.querySelector('.hd'); return h ? h.getBoundingClientRect().bottom : 42; };
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const head = document.querySelector('.work-head h1');
-  // dove si ferma la riga aperta: con "Selected work" subito sotto il menu; se così finirebbe troppo in basso (telefono: righe alte) va lei sotto il menu
-  const goal = li => { const m = hdh(), y = head ? m + 16 + li.getBoundingClientRect().top - head.getBoundingClientRect().top : m; return y > innerHeight * .75 ? m : y; };
-  // con il montaggio chiuso sopra "Selected work" resta il posto per il menu, altrimenti il titolo ci finirebbe sotto
-  const hs = head && head.closest('.work-head'); let gap = 0;
-  const setGap = g => { gap = g; if (hs) { if (g) hs.style.marginTop = g + 'px'; else hs.style.removeProperty('margin-top'); } };
-  let run = 0, free = false, backY = 0;                             // free: chi guarda sta già scorrendo, la pagina non si muove più da sola
-  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => addEventListener(k, () => { free = true; }, { passive: true, capture: true }));
-  const stageH = () => stage.classList.contains('shut') || stage.style.height ? stage.scrollHeight : stage.offsetHeight;
-  const setH = h => { if (h === null) { stage.style.removeProperty('height'); stage.style.removeProperty('overflow'); }
-    else { stage.style.setProperty('height', h + 'px', 'important'); stage.style.overflow = 'hidden'; } };
-  const move = (li, to, shut, ms, before) => {                       // porta la riga a "to" px dall'alto mentre il montaggio si apre o si chiude
-    const my = ++run, full = stage ? stageH() : 0, h0 = stage ? stage.getBoundingClientRect().height : 0, h1 = shut ? 0 : full, g0 = gap, g1 = shut ? hdh() : 0;
-    free = false; document.documentElement.style.overflowAnchor = 'none';
-    if (stage) { stage.classList.toggle('shut', shut); stage.inert = shut; if (!shut && mont && !mont._userPaused) mont.play().catch(() => {}); }
-    const put = k => {
-      if (stage) { setH(h0 + (h1 - h0) * k); setGap(g0 + (g1 - g0) * k); }
-      if (!free) scrollBy({ top: li.getBoundingClientRect().top - (before + (to - before) * k), behavior: 'instant' });
-    };
-    const done = () => { put(1); if (stage && !shut) { setH(null); if (mont && !mont._userPaused) mont.play().catch(() => {}); } if (shut && mont && !mont.paused) { mont._autoPause = true; mont.pause(); } document.documentElement.style.overflowAnchor = ''; };
-    if (!ms || reduce) { done(); return; }
-    put(0); const t0 = performance.now();
-    const f = now => { if (my !== run) return; const k = Math.max(0, Math.min(1, (now - t0) / ms)); if (k < 1) { put(ease(k)); requestAnimationFrame(f); } else done(); };
-    requestAnimationFrame(f);
-  };
-  const toggle = (li, open, jump) => {
-    const before = li.getBoundingClientRect().top, k = items.indexOf(li);
-    if (open && !items.some(o => o.classList.contains('open'))) backY = scrollY;
-    // una tendina aperta più in alto si chiude di colpo (e la riga cliccata resta dov'era); una più in basso si chiude scorrendo
-    items.forEach((o, n) => { if (o !== li) set(o, false, n < k); });
-    set(li, open, jump);
-    if (open) move(li, goal(li), true, jump ? 0 : 850, before);
-    if (open && jump) {                                                // arrivo da un link: finché la pagina finisce di caricarsi la riga resta al suo posto
-      const fix = () => { if (!free && li.classList.contains('open')) scrollBy({ top: li.getBoundingClientRect().top - goal(li), behavior: 'instant' }); };
-      document.fonts && document.fonts.ready.then(fix); addEventListener('load', fix, { once: true }); [150, 500, 1000].forEach(ms => setTimeout(fix, ms));
-    }
-    if (!open) {                                                       // dove starà la riga con il montaggio riaperto e la pagina all'altezza di prima
-      const y = li.getBoundingClientRect().top + scrollY + (stage ? stageH() - stage.getBoundingClientRect().height : 0) - gap - backY;
-      move(li, Math.max(hdh() + 20, Math.min(innerHeight - 80, y)), false, 800, before);
-    }
-    history.replaceState(null, '', open ? '#' + li.id : location.pathname);
-  };
-  items.forEach(li => {
-    li.querySelector('.wd').style.height = '0px';
-    li.querySelector(':scope > a').addEventListener('click', e => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault();
-      toggle(li, !li.classList.contains('open'));
+
+  /* ---- 1) miniatura a tendina ---- */
+  if (matchMedia('(hover: hover)').matches) {
+    table.classList.add('mini');
+    const hov = li => items.forEach(o => o.classList.toggle('hov', o === li));
+    const pics = () => items.forEach(li => { const i = li.querySelector('.wt img'); if (!i.src) i.src = i.dataset.src; });
+    items.forEach(li => {
+      const a = li.querySelector(':scope > a'), w = li.querySelector('.wt'), im = new Image();
+      im.alt = ''; im.decoding = 'async'; im.dataset.src = a.dataset.wpv;
+      w.firstElementChild.prepend(im);          // descrizione, dati e logo sono già nella pagina (work_tip in build.py)
+      w.addEventListener('click', () => open(li));
+      a.addEventListener('focus', () => { if (a.matches(':focus-visible')) { pics(); hov(li); } });
     });
-    li.querySelector('[data-close]')?.addEventListener('click', () => toggle(li, false));
+    // la miniatura si apre solo quando il mouse si muove davvero, non perché era fermo lì durante il caricamento o la transizione
+    const t0 = performance.now();
+    table.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' || cur || performance.now() - t0 < 1000) return;
+      const li = e.target.closest('li.wp'); if (li && !li.classList.contains('hov')) { pics(); hov(li); }
+    }, { passive: true });
+    table.addEventListener('mouseleave', () => { if (!cur) hov(null); });
+    table.addEventListener('focusout', e => { if (!cur && !table.contains(e.relatedTarget) && !table.matches(':hover')) hov(null); });
+    addEventListener('load', () => setTimeout(pics, 1500));            // pronte prima che servano
+  }
+
+  /* ---- 2) il progetto a tutta pagina ---- */
+  const lay = document.createElement('div');
+  lay.className = 'wly'; lay.inert = true;
+  lay.setAttribute('role', 'dialog'); lay.setAttribute('aria-modal', 'true');
+  lay.innerHTML = '<div class="wly-b"><button type="button" class="wly-x"><i aria-hidden="true">←</i><span class="sr"><span lang="en">Back to the list</span><span lang="it">Torna alla lista</span></span></button><div class="wly-t"></div></div><div class="wly-c"></div>';
+  document.body.append(lay);
+  const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
+  const EASE = 'cubic-bezier(.76, 0, .18, 1)';
+  let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
+  const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
+  const row = li => li.querySelector(':scope > a').getBoundingClientRect();
+  const band = r => `inset(${Math.max(0, r.top)}px 0px ${Math.max(0, innerHeight - r.bottom)}px 0px)`;
+  const fill = li => {
+    const a = li.querySelector(':scope > a');
+    tit.replaceChildren(...[...a.querySelectorAll('.c1, .c2, .c3, .c4')].map(s => s.cloneNode(true)));
+    lay.setAttribute('aria-label', a.querySelector('.c1').textContent);
+    const c = li.querySelector('.wd-in'); box.replaceChildren(c); li._c = c;
+    c.querySelectorAll('[data-rv]').forEach(e => e.classList.add('in'));
+    lay.scrollTop = 0;
+  };
+  const empty = li => {                                                // il contenuto torna nella sua riga; video e film si fermano
+    box.querySelectorAll('video').forEach(v => { if (!v.paused) { v._autoPause = true; v.pause(); } });
+    box.querySelectorAll('.yt iframe').forEach(f => f.remove());
+    li.querySelector('.wd').append(li._c);
+  };
+  const lock = on => {                                                 // la lista sotto resta ferma dov'era, senza saltare di lato quando sparisce la barra di scorrimento
+    if (on) root.style.setProperty('--sb', innerWidth - root.clientWidth + 'px');
+    root.classList.toggle('wly-on', on); lay.inert = !on; main.inert = on;
+    if (stage) stage.classList.toggle('shut', on);
+    if (mont) { if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused) mont.play().catch(() => {}); }
+    dispatchEvent(new Event('wly'));                                   // il menu torna ai suoi colori normali (non c'è più il video dietro)
+  };
+  const show = (li, instant) => {
+    stop(); asked = false;
+    if (closing) { closing = false; if (cur === li) return; }          // riaperto mentre si chiudeva: torna intero
+    if (cur) { const o = cur; empty(o); o.classList.remove('open'); } else lock(true);
+    cur = li; li.classList.add('open'); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
+    const r = row(li); fill(li); lay.classList.add('on');
+    back.focus({ preventScroll: true });
+    if (instant || reduce) return;
+    const o = { duration: 620, easing: EASE };
+    anim = [lay.animate([{ clipPath: band(r) }, { clipPath: 'inset(0px)' }], o),
+            bar.animate([{ transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }, { transform: 'none' }], o),
+            box.animate([{ transform: `translateY(${Math.min(r.top, innerHeight) * .5 + 60}px)` }, { transform: 'none' }], { duration: 780, easing: 'cubic-bezier(.3, .7, .1, 1)' })];
+  };
+  const hide = () => {
+    const li = cur; if (!li || closing) return; stop(); closing = true;
+    const a = li.querySelector(':scope > a'); let r = row(li);
+    if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
+    const end = () => {
+      stop(); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
+      li.classList.remove('open'); a.setAttribute('aria-expanded', 'false');
+      a.focus({ preventScroll: true });
+      if (!li.matches(':hover')) li.classList.remove('hov');
+    };
+    if (reduce) { end(); return; }
+    const o = { duration: 480, easing: EASE, fill: 'forwards' };
+    anim = [lay.animate([{ clipPath: 'inset(0px)' }, { clipPath: band(r) }], o),
+            bar.animate([{ transform: 'none' }, { transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }], o)];
+    anim[0].onfinish = end;
+  };
+  // indirizzo: aprendo si aggiunge un passo alla cronologia, così anche il tasto "indietro" (e il gesto sul telefono) riporta alla lista
+  const open = li => { if (cur === li) return; history.pushState({ wly: 1 }, '', '#' + li.id); show(li); };
+  const close = () => { if (!cur || closing || asked) return; asked = true; if (history.state && history.state.wly) history.back(); else { history.replaceState(null, '', location.pathname); hide(); } };
+  const sync = () => { const li = items.find(o => '#' + o.id === location.hash); if (li) { if (li !== cur || closing) show(li); } else if (cur) hide(); };
+  addEventListener('popstate', sync); addEventListener('hashchange', sync);
+
+  items.forEach(li => {
+    li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(li); });
+    li.querySelector('[data-close]')?.addEventListener('click', close);
   });
-  addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { const li = items.find(o => o.classList.contains('open')); if (li) toggle(li, false); }
-  });
-  const fromHash = () => { const li = items.find(o => '#' + o.id === location.hash); if (li && !li.classList.contains('open')) toggle(li, true, true); };
-  addEventListener('hashchange', fromHash);
-  fromHash();
+  bar.addEventListener('click', close);
+  document.querySelector('.hd a[aria-current="page"]')?.addEventListener('click', e => { if (cur && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); close(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('dialog[open]')) close(); });
+  const first = items.find(o => '#' + o.id === location.hash); if (first) show(first, true);
 })();
 
 /* Montaggio a schermo intero: cliccando sul riquadro in alto il montaggio si apre su tutto lo schermo
@@ -139,48 +150,6 @@
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && lb) close(); });   // Esc del browser esce dallo schermo intero: si chiude anche il pannello
 })();
 
-(() => {
-  const stage = document.querySelector('.wstage'), wv = stage && stage.querySelector('.wv');
-  if (!stage || !wv || !matchMedia('(hover: hover)').matches) return;
-  let cur = null, token = 0;
-
-  /* ---- anteprima ---- */
-  const table = document.querySelector('.table');
-  const metas = [...stage.querySelectorAll('.wm')];
-  const clear = () => {
-    token++; cur = null; metas.forEach(m => m.classList.remove('on'));
-    stage.classList.remove('live'); wv.classList.remove('on'); wv.replaceChildren();
-  };
-  // all'arrivo in Work in alto c'è solo il video: l'anteprima di un progetto si apre (e si scarica) solo dopo che il mouse si muove sopra una riga,
-  // non perché il puntatore è rimasto fermo lì sotto durante il caricamento o la transizione
-  const t0 = performance.now(); let armed = false;
-  document.querySelectorAll('.table a[data-wpv]').forEach((a, n) => {
-    a.addEventListener('mouseenter', e => {
-      if (!armed || stage.classList.contains('shut')) return;             // montaggio chiuso: niente anteprima
-      if (cur === a) return;
-      metas.forEach((m, k) => m.classList.toggle('on', k === n));     // a sinistra: titolo, cliente, anno e logo del progetto
-      cur = a; const my = ++token;
-      const v = new Image(); v.alt = ''; v.decoding = 'async';            // anteprima: un'immagine grande, non il video
-      v.src = a.dataset.wpv;
-      wv.classList.remove('on'); wv.replaceChildren(v);
-      setTimeout(() => {
-        if (my !== token) return;
-        stage.classList.add('live');
-        setTimeout(() => wv.classList.add('on'), 20);
-      }, 90);
-    });
-  });
-  table.addEventListener('mouseleave', clear);
-  document.querySelectorAll('.table .wd').forEach(d => d.addEventListener('mouseenter', clear));   // dentro una tendina aperta niente anteprima
-  table.addEventListener('mousemove', function arm(e) {                // primo movimento vero (dopo l'entrata della pagina): da qui le anteprime funzionano
-    if (armed || performance.now() - t0 < 1200) return;
-    armed = true;
-    const a = e.target.closest && e.target.closest('.table a[data-wpv]');
-    if (a) a.dispatchEvent(new MouseEvent('mouseenter', { clientX: e.clientX, clientY: e.clientY }));
-  });
-  addEventListener('scroll', () => { if (cur) { const a = cur; cur = null; a.dispatchEvent(new MouseEvent('mouseenter')); } }, { passive: true });
-})();
-
 /* Work: misure del riquadro salvate per questa finestra (la home le usa per far arrivare l'anteprima nel posto esatto);
    il montaggio parte sempre dall'inizio */
 (() => {
@@ -221,12 +190,12 @@
   c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); hd.after(c);
   const items = [...hd.querySelectorAll(':scope > .dd')]; let last = null;
   const upd = () => {
-    const b = Math.max(0, Math.min(stage.getBoundingClientRect().bottom, box.getBoundingClientRect().bottom)), v = Math.min(b, 400);
+    const b = document.documentElement.classList.contains('wly-on') ? 0 : Math.max(0, Math.min(stage.getBoundingClientRect().bottom, box.getBoundingClientRect().bottom)), v = Math.min(b, 400);
     if (v === last) return; last = v;
     c.style.setProperty('--vb', v + 'px');
     items.forEach(d => d.style.setProperty('--vc', Math.max(0, v - d.getBoundingClientRect().top) + 'px'));
   };
-  upd(); addEventListener('scroll', upd, { passive: true }); addEventListener('load', () => { last = null; upd(); });
+  upd(); addEventListener('wly', upd); addEventListener('scroll', upd, { passive: true }); addEventListener('load', () => { last = null; upd(); });
   addEventListener('resize', () => { last = null; upd(); }); new ResizeObserver(upd).observe(stage);
 })();
 

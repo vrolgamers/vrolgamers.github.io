@@ -267,7 +267,8 @@
   }, { passive: true });
 })();
 
-/* HOME, hover su Work: al centro dello schermo compare l'anteprima del montaggio, larga quanto lo schermo e alta come il riquadro nella pagina Work.
+/* HOME, hover su Work: il montaggio si apre dalla parola Work a tutto schermo come un unico riquadro che si allarga, morbido (niente strisce, mosaico o dissolvenze);
+   uscendo si richiude su Work. Il riquadro è il clip-path di .wst; il video intanto si posa da 1.14 a 1.
    Cliccando su Work il menu sale in cima (fx.js) e l'anteprima sale con lui fino al posto esatto che ha nella pagina Work;
    lì la pagina completa la transizione facendo entrare il resto (lang.js + work.js, html.w-from-home). */
 (() => {
@@ -276,7 +277,8 @@
   const dd = document.querySelector('.hd .dd .wsc')?.parentElement;
   if (!box || !v || !dd) return;
   document.body.appendChild(box);                                       // fuori da <main>: non sfuma col resto durante la salita del menu
-  const small = matchMedia('(hover: none), (max-width: 900px)').matches;
+  const st = document.createElement('div'); st.className = 'wst'; v.before(st); st.appendChild(v);
+  const small = matchMedia('(hover: none), (max-width: 900px)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const load = () => { if (v.getAttribute('src')) return; v.src = (small && v.dataset.msrc) || v.dataset.src; v.preload = 'auto'; v.load(); };
   const sbw = () => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;top:-99px;width:60px;height:60px;overflow:scroll'; document.body.appendChild(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; };
   let SB = null;
@@ -291,19 +293,43 @@
   const place = () => { if (box.classList.contains('go')) return;
     Object.assign(box.style, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px' }); };   // in hover: a tutto schermo
   place(); addEventListener('resize', place);
-  let tOff = 0;
+  /* un solo riquadro che si allarga in modo continuo: p = 0 chiuso sulla parola Work, 1 a tutto schermo. p segue una molla senza rimbalzo: parte piano,
+     arriva piano e, entrando e uscendo in fretta, cambia direzione dolcemente da dove si trova. */
+  const SU = 8.5, GIU = 11;                                             // velocità di apertura e chiusura (più alto = più veloce)
+  let raf = 0, p = 0, vp = 0, verso = 0, prima = 0, o = { l: .5, r: .5, y: .5 };
+  const finestra = () => ({ l: o.l * (1 - p), r: o.r + (1 - o.r) * p, t: o.y * (1 - p), b: o.y + (1 - o.y) * p });   // bordi, in frazioni dello schermo
+  const disegna = () => {
+    const w = finestra(), c = k => (k * 100).toFixed(3) + '%';
+    st.style.clipPath = p >= 1 ? '' : `inset(${c(w.t)} ${c(1 - w.r)} ${c(1 - w.b)} ${c(w.l)})`;
+    v.style.scale = p >= 1 ? '' : (1 + .14 * (1 - p)).toFixed(4);
+  };
+  const chiuso = () => { box.classList.remove('sh'); v.pause(); try { v.currentTime = 0; } catch (e) {} };   // già pronto sul primo fotogramma per la prossima volta
+  const passo = now => {
+    let dt = Math.min(.05, Math.max(0, (now - prima) / 1000)); prima = now; const w = verso ? SU : GIU;
+    for (; dt > 0; dt -= .004) { const d = Math.min(dt, .004); vp += (w * w * (verso - p) - 2 * w * vp) * d; p += vp * d; }
+    p = Math.min(1, Math.max(0, p));
+    const fine = calm || (Math.abs(verso - p) < .0008 && Math.abs(vp) < .02);
+    if (fine) { p = verso; vp = 0; }
+    disegna();
+    if (!fine) raf = requestAnimationFrame(passo); else { raf = 0; if (!verso) chiuso(); }
+  };
+  const muovi = a => {
+    if (verso === a) return; verso = a;
+    if (a && !box.classList.contains('sh')) { const q = dd.getBoundingClientRect(); o = { l: q.left / innerWidth, r: q.right / innerWidth, y: (q.top + q.height / 2) / innerHeight }; p = vp = 0; disegna(); }
+    if (a) box.classList.add('sh');
+    if (!raf) { prima = performance.now(); raf = requestAnimationFrame(passo); }
+  };
   document.addEventListener('wpre-prime', () => { load(); v.muted = true; const p = v.play(); if (p && p.then) p.then(() => { if (!box.classList.contains('on')) v.pause(); }).catch(() => {}); });   // telefono: un tocco abilita il play
-  const on = () => { clearTimeout(tOff); load(); place(); if (!box.classList.contains('on') && !box.classList.contains('go')) { try { v.currentTime = 0; } catch (e) {} }   // il montaggio parte sempre dall'inizio
-    box.classList.add('on'); v.play().catch(() => {}); };
-  const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); clearTimeout(tOff); tOff = setTimeout(() => { if (!box.classList.contains('on')) v.pause(); }, 450); };
+  const on = () => { load(); if (!box.classList.contains('go')) place(); box.classList.add('on'); muovi(1); v.play().catch(() => {}); };
+  const off = () => { if (box.classList.contains('go')) return; box.classList.remove('on'); muovi(0); };
   dd.addEventListener('mouseenter', on); dd.addEventListener('mouseleave', off);
   dd.addEventListener('focusin', on); dd.addEventListener('focusout', off);
-  addEventListener('mousemove', function nearV(e) { if (Math.abs(e.clientY - innerHeight / 2) < 220) { load(); removeEventListener('mousemove', nearV); } }, { passive: true });
+  addEventListener('mousemove', load, { passive: true, once: true });     // al primo movimento del mouse: quando si arriva su Work il video è già pronto
   /* testi che invertono: dove il video passa dietro un testo (menu centrale e angoli) questo diventa bianco; la parte coperta dipende dal
      riquadro del video in quel momento (posizione, dimensione e apertura clip-path), calcolata a ogni fotogramma finché serve */
   const txt = [...document.querySelectorAll('.hd > a, .hd > .dd > a, .hd .langs button, .hud')]; txt.forEach(e => e.classList.add('ivx'));
   const vis = () => {
-    if (!box.classList.contains('on') && !box.classList.contains('go')) return null;
+    if (!box.classList.contains('sh') && !box.classList.contains('go')) return null;
     const r = box.getBoundingClientRect(); let t = 0, b = 0, l = 0, rr = 0;
     const cp = getComputedStyle(box).clipPath, m = /inset\(([^)]*)\)/.exec(cp || '');
     if (m) { const u = m[1].trim().split(/\s+/).map((x, i) => parseFloat(x) / (/%/.test(x) ? 100 : 1) * (/%/.test(x) ? (i % 2 ? r.width : r.height) : 1) || 0);
@@ -315,8 +341,9 @@
     const V = vis(); let any = false;
     for (const e of txt) {
       let c = 0;
-      if (V) { const q = e.getBoundingClientRect(), w = Math.min(q.right, V.r) - Math.max(q.left, V.l), h = Math.min(q.bottom, V.b) - Math.max(q.top, V.t);
-        if (w > 0 && h > 0 && q.width * q.height > 0) c = Math.min(1, (w * h) / (q.width * q.height) * 1.6); }
+      if (V) { const q = e.getBoundingClientRect(), W = innerWidth, H = innerHeight, f = finestra();   // quanto del testo è coperto dal riquadro
+        const w = Math.min(q.right, V.r, W * f.r) - Math.max(q.left, V.l, W * f.l), a = Math.min(q.bottom, V.b, H * f.b) - Math.max(q.top, V.t, H * f.t), ar = w > 0 && a > 0 ? w * a : 0;
+        if (q.width * q.height > 0) c = Math.min(1, ar / (q.width * q.height) * 1.6); }
       const p = +(e._iv || 0), n = p + (c - p) * (c > p ? .5 : .3);
       e._iv = n < .01 ? 0 : n; e.style.setProperty('--iv', e._iv.toFixed(3)); if (e._iv) any = true;
     }
@@ -346,5 +373,5 @@
     box.animate([{ clipPath: getComputedStyle(box).clipPath }, { clipPath: 'inset(' + to.y + 'px ' + (W - to.x - to.w) + 'px ' + (H - to.y - to.h) + 'px ' + to.x + 'px)' }], opt);
     v.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], opt);
   });
-  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); v.removeAttribute('style'); place(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { box.classList.remove('go', 'on'); box.getAnimations().forEach(a => a.cancel()); v.getAnimations().forEach(a => a.cancel()); v.removeAttribute('style'); place(); cancelAnimationFrame(raf); raf = verso = p = vp = 0; disegna(); chiuso(); } });
 })();

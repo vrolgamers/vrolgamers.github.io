@@ -302,7 +302,7 @@
     let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y;
     addEventListener('pointermove', e => {
       x = e.clientX; y = e.clientY;
-      const t = e.target.closest && e.target.closest('[data-open], .clip, .stack > div, .cs-next, .table a, .px');
+      const t = e.target.closest && e.target.closest('[data-open], .clip, .stack > div, .cs-next, .table a, .table .wt, .px');
       let word = '';
       if (t) {
         const v = t.matches('.clip, .stack > div') && t.querySelector('video');

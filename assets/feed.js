@@ -45,7 +45,7 @@
       v.removeAttribute('controls'); v.controls = false;                 // niente controlli del browser: play/pausa col clic sullo schermo (fx.js)
       if (v.matches('.clip video, .stack > div video')) timeline(v);       // passando sopra compare solo la timeline in basso
     }
-    io.observe(v);
+    if (!v.closest('#wpre')) io.observe(v);     // il montaggio della home lo carica e lo avvia solo home.js (versione leggera su telefono)
   });
   const feed = document.querySelector('[data-feed]');
   if (!feed) return;

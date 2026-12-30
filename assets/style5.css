@@ -202,25 +202,23 @@ body.is-work main { position: relative; }
 .table li { counter-increment: w; }
 .table > li > a { position: relative; border-top-color: rgba(0, 0, 0, .16) !important; transition: padding .5s var(--ease), background .3s; }
 .table li:last-child > a { border-bottom-color: rgba(0, 0, 0, .16) !important; }
-.table > li > a::before { content: counter(w, decimal-leading-zero); position: absolute; left: 8px; top: 50%; translate: 0 -50%; font: 400 10px/1 var(--mono); color: rgba(255, 255, 255, .7); clip-path: inset(0 100% 0 0); transition: clip-path .4s var(--ease); }
+/* niente numero a sinistra della riga (richiesta dell'utente, 30/12) */
 @media (hover: hover) {
   .table:hover > li > a:not(:hover) { color: var(--muted); }
-  .table > li > a:hover { padding-left: 34px; background: var(--acc); color: #fff !important; }
-  .table > li > a:hover::before { clip-path: inset(0 0 0 0); }
+  .table > li > a:hover { padding-left: 10px; background: var(--acc); color: #fff !important; }
   .table > li > a:hover .c3 { color: rgba(255, 255, 255, .7); }
 }
 .table .c4 { font-family: var(--mono); font-size: 10px; }
 /* tendina del progetto: si apre sotto la riga con tutti i contenuti */
-.table .wd { height: 0; overflow: hidden; }
+.table .wd { display: none; }   /* il contenuto si vede solo nel livello .wly (work.js) */
 .table .wd-in { overflow: hidden; }   /* altezza animata da work.js */
-.table .wd .cs-brief { padding: 30px 0 50px; }
-.table .wd .block, .table .wd .cs-lead { padding-inline: 0; }
-.table .wd .cs-lead { margin-bottom: clamp(50px, 9vh, 100px); }
-.table .wd .cs-lead img { max-height: 82vh; object-fit: contain; width: auto; max-width: 100%; margin-inline: auto; }
-.table .wd .block:last-of-type { margin-bottom: 30px; }
-.table .wd [data-rv] { clip-path: none; translate: none; }
-.table li.open > a { background: var(--acc); color: #fff !important; padding-left: 34px; }
-.table li.open > a::before { clip-path: inset(0 0 0 0); }
+:is(.table .wd, .wly) .cs-brief { padding: 30px 0 50px; }
+:is(.table .wd, .wly) .block, :is(.table .wd, .wly) .cs-lead { padding-inline: 0; }
+:is(.table .wd, .wly) .cs-lead { margin-bottom: clamp(50px, 9vh, 100px); }
+:is(.table .wd, .wly) .cs-lead img { max-height: 82vh; object-fit: contain; width: auto; max-width: 100%; margin-inline: auto; }
+:is(.table .wd, .wly) .block:last-of-type { margin-bottom: 30px; }
+:is(.table .wd, .wly) [data-rv] { clip-path: none; translate: none; }
+.table li.open > a { background: var(--acc); color: #fff !important; padding-left: 10px; }
 .table li.open > a .c3 { color: rgba(255, 255, 255, .7); }
 .table li.open > a .c4::after { content: " ×"; }
 .wd-x { all: unset; cursor: pointer; display: block; width: max-content; margin: 0 auto 50px; padding: 8px 16px 7px; font: 400 10px/1.2 var(--mono); text-transform: uppercase; border: 1px solid currentColor; }
@@ -587,16 +585,15 @@ html.w-out body.is-work { pointer-events: none; }
 .vtl:hover i, .vtl.drag i { background: var(--acc); }
 @media (hover: none) { .vtl { opacity: .8; } }
 
-/* HOME, hover su Work: al centro dello schermo compare l'anteprima del montaggio, larga quanto lo schermo e alta come il riquadro della pagina Work.
-   Si apre dal centro verso l'alto e il basso. Cliccando su Work sale insieme al menu fino al posto che ha nella pagina Work (home.js) */
-#wpre { position: fixed; z-index: 2; display: block; animation: none; pointer-events: none; overflow: hidden; background: #000; visibility: hidden;
-  clip-path: inset(50% 0 50% 0); transition: clip-path .4s cubic-bezier(.5, 0, .75, 0), visibility 0s linear .4s; }
-#wpre.on { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .6s cubic-bezier(.16, 1, .3, 1); }
+/* HOME, hover su Work: il montaggio si apre a tutto schermo in strisce verticali, a onda dalla parola Work (home.js).
+   Cliccando su Work sale insieme al menu fino al posto che ha nella pagina Work */
+#wpre { position: fixed; z-index: 2; display: block; animation: none; pointer-events: none; overflow: hidden; visibility: hidden; clip-path: inset(50% 0 50% 0); }   /* chiuso: se fosse aperto feed.js caricherebbe subito il video */
+#wpre.sh, #wpre.go { visibility: visible; clip-path: inset(0 0 0 0); }
+#wpre .wst { position: absolute; inset: 0; will-change: clip-path; }
 #wpre video { width: 100%; height: 100%; object-fit: cover; display: block; }
 html.hd-slide body > #wpre.go { opacity: 1 !important; }
 /* arrivo in Work dalla home con l'anteprima: il riquadro è già al suo posto, entrano solo gli altri elementi */
 html.w-from-home body.is-work .wbox { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { #wpre, #wpre.on { transition: none; } }
 
 /* mai il grassetto nel sito: ogni testo (titoli, <b>, <strong>, etichette) usa il peso normale, e il browser non lo "finge" */
 *, *::before, *::after { font-weight: 400 !important; font-synthesis: none; }
@@ -621,8 +618,6 @@ body.is-home .hd .ivx sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) *
   body.is-home .hd a::before, body.is-home .hd .dd > a::before { transition-duration: .15s; }
 }
 
-/* Work: la riga del progetto aperto resta attaccata sotto il menu mentre si scorre il suo contenuto */
-body.is-work .table li.open > a { position: sticky; top: var(--hdh, 42px); z-index: 6; }
 
 /* bacheca con ordine e grandezze scelti a mano (ordina.py, curatore/ordina.html): posizioni in frazioni, 8 px tra un contenuto e l'altro */
 .board { position: relative; flex: 0 0 100%; width: 100%; aspect-ratio: var(--ar); }
@@ -677,8 +672,53 @@ html.hd-slide body.is-work .hd > .dd { -webkit-mask-image: none !important; mask
 /* film completo (YouTube) in testa alla scheda del progetto */
 .yt { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; overflow: hidden; }
 .yt button { all: unset; cursor: pointer; position: absolute; inset: 0; display: block; }
-.table .wd .cs-lead .yt img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; }
+:is(.table .wd, .wly) .cs-lead .yt img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; }
 .yt .yt-p { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 9px 18px 8px; font: 400 11px/1.2 var(--mono); text-transform: uppercase; color: #fff; border: 1px solid currentColor; background: rgba(0, 0, 0, .35); }
 .yt button:hover .yt-p, .yt button:focus-visible .yt-p { background: var(--acc); border-color: var(--acc); }
 .yt button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* ---------- Work: miniatura a tendina sotto la riga e progetto a tutta pagina (work.js) ---------- */
+.table.mini { --wt: clamp(124px, 16vh, 150px); --wte: .42s cubic-bezier(.2, .8, .2, 1); padding-bottom: var(--wt); transition: padding-bottom var(--wte); }
+.table.mini:has(> li.hov) { padding-bottom: 0; }        /* lo spazio della tendina è sempre riservato: aprendola la pagina non si allunga */
+.wt { display: none; }
+.mini .wt { display: block; height: 0; overflow: hidden; cursor: pointer; transition: height var(--wte); }
+.mini .hov > .wt { height: var(--wt); }
+/* un box per ogni cosa: logo, dati, descrizione, miniatura; il contenuto è centrato nel suo box nei due sensi (richiesta dell'utente) */
+.wt-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto; grid-template-rows: minmax(0, 1fr); place-items: center; column-gap: 20px; height: calc(var(--wt) - 20px); margin: 10px 0; }
+.wt img { grid-row: 1; grid-column: 4; display: block; height: calc(var(--wt) - 20px); width: calc((var(--wt) - 20px) * 16 / 9); margin-right: 10px; object-fit: cover; }
+.wt-d { grid-row: 1; grid-column: 3; margin: 0; max-width: 44ch; font-size: 12px; line-height: 1.4; text-align: center; text-wrap: balance; }
+.wt-i { grid-row: 1; grid-column: 2; margin: 0; font: 400 10px/1.35 var(--mono); text-align: center; text-wrap: balance; }
+.wt-i div { padding-block: 2.5px; }
+.wt-i :is(dt, dd) { display: inline; margin: 0; } .wt-i dt { color: var(--muted); text-transform: uppercase; margin-right: 1ch; }
+.wt-l { grid-row: 1; grid-column: 1; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; font-size: 20px; text-transform: uppercase; }
+.wt-l .lg { display: block; zoom: 1.3; max-width: 100%; background: var(--ink); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.wt :is(.wt-d, .wt-i > div, .wt-l) { clip-path: inset(0 0 100% 0); translate: 0 8px; transition: clip-path .3s var(--ease), translate .3s var(--ease); }   /* i testi si scoprono dall'alto, uno dopo l'altro */
+.hov > .wt :is(.wt-d, .wt-i > div, .wt-l) { clip-path: inset(0); translate: 0 0; transition-duration: .5s; transition-delay: .06s; }
+.hov > .wt .wt-i > :nth-child(2) { transition-delay: .1s; } .hov > .wt .wt-i > :nth-child(3) { transition-delay: .14s; } .hov > .wt .wt-i > :nth-child(4) { transition-delay: .18s; } .hov > .wt .wt-l { transition-delay: .16s; }
+@media (max-width: 1000px) { .wt-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; } .wt-i { display: none; } .wt-d { grid-column: 2; } .wt img { grid-column: 3; } }
+@media (max-width: 1200px) { .wt-l .lg { zoom: 1; } }
+@media (min-width: 1500px) { .wt-l .lg { zoom: 1.6; } .wt-l { font-size: 24px; } }
+.table.table > li.hov > a { padding-left: 10px; background: var(--acc); color: #fff !important; }
+.table.table > li.hov > a .c3 { color: rgba(255, 255, 255, .7); }
+.table.mini:has(> li.hov) > li:not(.hov) > a { color: var(--muted); }
+
+.wly { position: fixed; inset: 0; z-index: 15; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; background: var(--bg); visibility: hidden; clip-path: inset(0px); }
+.wly.on { visibility: visible; }
+html.wly-on { overflow: hidden; }
+html.wly-on body.is-work main { padding-right: var(--sb, 0px); }
+html.wly-on body.is-work .hd { right: var(--sb, 0px); background: var(--bg) !important; }
+html.wly-on body.is-work .hd.hd-inv { display: none; }
+.wly-b { position: sticky; top: var(--hdh, 42px); z-index: 6; margin: var(--hdh, 42px) var(--pad) 0; display: flex; align-items: center; background: var(--acc); color: #fff; cursor: pointer; }
+.wly-x { all: unset; box-sizing: border-box; position: absolute; inset: 0 auto 0 0; display: grid; place-items: center; width: 44px; cursor: pointer; font-size: 17px; line-height: 1; }
+.wly-x:focus-visible { outline: 1px solid #fff; outline-offset: -4px; }
+.wly-x i { font-style: normal; transition: translate .35s var(--ease); }
+.wly-t { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; padding-block: 11px; }   /* stesse colonne della lista */
+.wly-t .c1 { grid-column: 1 / span 6; padding-left: 44px; } .wly-t .c2 { grid-column: 7 / span 2; } .wly-t .c3 { grid-column: 9 / span 3; } .wly-t .c4 { grid-column: 12; padding-right: 8px; }
+.wly-t .c3 { color: rgba(255, 255, 255, .7); }
+.wly-t .c4 { font: 400 10px/1 var(--mono); text-align: right; }
+.wly-c { padding: 0 var(--pad); }
+@media (hover: hover) { .wly-b:hover .wly-x i { translate: -5px 0; } }
+@media (max-width: 800px) { .wly-t { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; column-gap: 10px; padding-block: 15px; font-size: 11px; } .wly-t :is(.c1, .c2, .c4) { grid-column: auto; } .wly-t .c3 { display: none; } .wly-t .c2 { color: rgba(255, 255, 255, .7); } }
+html.w-out .wly { clip-path: inset(0 0 100% 0); transition: clip-path .45s cubic-bezier(.7, 0, .84, 0); }
+@media (prefers-reduced-motion: reduce) { .table.mini, .wt, .wt *, .wly-x i { transition: none !important; } }
