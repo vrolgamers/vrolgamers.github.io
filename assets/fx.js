@@ -371,7 +371,7 @@
      Tra due pagine interne resta la tendina qui sotto. ---- */
   if (!reduce) {
     const hd = document.querySelector('.hd'), home = document.body.classList.contains('is-home'), de = document.documentElement;
-    addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); hd.style.transition = hd.style.transform = hd.style.top = ''; } });
+    addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); [...hd.children].forEach(c => { c.style.position = ''; c.getAnimations().forEach(n => n.cancel()); }); } });
     if (hd) document.addEventListener('click', e => {
       const a = e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -394,16 +394,16 @@
       }
       if (home === toHome) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      const r = hd.getBoundingClientRect(), t0 = parseFloat(getComputedStyle(hd).top) || 0;
-      const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = diviso ? 750 : 850;   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
+      const r = hd.getBoundingClientRect(), voci = [...hd.children].filter(c => c.offsetWidth), SU = 540, PS = 45;   // stessi tempi del passaggio a Work (home.js, apri)
+      const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = Math.max(diviso ? 750 : 0, SU + PS * (voci.length - 1));   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
       const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : -r.top;   // nella home il menu sta a metà altezza
       // si sposta cambiando "top", non con transform: con transform il browser lo disegna come livello a parte e il testo sembra in grassetto
-      hd.style.transition = 'none'; hd.style.top = t0 + 'px'; hd.offsetWidth;
+      // a cascata: salendo da sinistra a destra, scendendo verso la home al contrario (richiesta dell'utente)
       de.classList.add('hd-slide');
-      hd.style.transition = `top ${ms}ms cubic-bezier(.65, 0, .3, 1), background-color .4s, border-color .4s`;
-      hd.style.top = (t0 + dy).toFixed(1) + 'px';
+      voci.forEach((c, n) => { if (getComputedStyle(c).position === 'static') c.style.position = 'relative';
+        c.animate([{ top: '0px' }, { top: dy.toFixed(1) + 'px' }], { duration: SU, delay: (toHome ? voci.length - 1 - n : n) * PS, easing: 'cubic-bezier(.5, 0, .1, 1)', fill: 'both' }); });
       try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
-      document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms } }));   // home.js: l'anteprima di Work sale insieme al menu
+      document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms, voce: toHome ? null : a } }));   // home.js: l'anteprima di Work sale insieme al menu
       setTimeout(() => { location.href = a.href; }, ms + 50);
     }, true);
   }
@@ -431,14 +431,22 @@
 /* Menu: contorno stondato delle voci, che reagisce al mouse (richiesta dell'utente). Il bordo è una corda chiusa: il movimento del mouse la spinge nel punto più vicino,
    nella sua direzione e in base alla velocità; da lì l'onda corre lungo il bordo, larga e morbida, si smorza e resta il riquadro pulito. Niente scatti. */
 document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd:not(.hd-inv) .langs button').forEach(a => {
+  a.querySelector('.pil')?.remove();                                   // quello portato qui dalla home (home.js, apri)
   a.insertAdjacentHTML('beforeend', '<svg class="pil" aria-hidden="true"><path/></svg>');
-  const svg = a.querySelector('.pil'), path = svg.firstElementChild, zona = a.parentElement.classList.contains('dd') ? a.parentElement : a;
+  const svg = a.querySelector('.pil'), path = svg.querySelector('path'), zona = a.parentElement.classList.contains('dd') ? a.parentElement : a;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let fisso = a.matches('[aria-current="page"]') && !document.body.classList.contains('is-home');   // la sezione in cui siamo: stesso contorno, sempre visibile e pieno di blu (style5.css)
   const ONDA = 190, RITORNO = 90, SMORZA = 4.6, LARGA = 24, FORZA = 4.5, MAX = 3.5;   // velocità dell'onda (px/s), richiamo, smorzamento, larghezza della spinta (px), forza, deformazione massima (px)
-  let W = 0, H = 0, N = 0, ds = 0, X, Y, NX, NY, U, V, raf = 0, t0 = 0, prima = 0, dentro = false, lx = 0, ly = 0, lt = 0;
+  let chiave = '', W = 0, H = 0, N = 0, ds = 0, X, Y, NX, NY, U, V, raf = 0, prima = 0, dentro = false, lx = 0, ly = 0, lt = 0;
+  // il contorno nasce nel punto in cui entra il mouse e allarga il proprio perimetro, netto, fino a circondare il testo; uscendo si richiude nel punto di uscita (dif 0..1, meta: dove va)
+  let dif = fisso ? 1 : 0, meta = dif, cx = 0, cy = 0, D = null, raggio = 0;
+  const resta = () => fisso || svg.classList.contains('fix');            // 'fix' lo mette anche home.js quando la voce passa alla pagina Work
+  const nasce = (x, y) => {                                              // centro tenuto dentro il riquadro, così il bordo resta tondo anche entrando dal margine
+    const R = H / 2, ax = Math.max(.5 + R, Math.min(.5 + W - R, x)), ay = .5 + R, m = Math.hypot(x - ax, y - ay), k = m > R * .5 ? R * .5 / m : 1;
+    cx = ax + (x - ax) * k; cy = ay + (y - ay) * k; D = X.map((q, i) => Math.hypot(q - cx, Y[i] - cy)); raggio = Math.max(...D) + 5; };
   const pulito = () => { const R = H / 2, cy = .5 + R, x0 = .5 + R, x1 = .5 + W - R; path.setAttribute('d', `M${x0} ${cy - R}H${x1}A${R} ${R} 0 0 1 ${x1} ${cy + R}H${x0}A${R} ${R} 0 0 1 ${x0} ${cy - R}Z`); };
   const misura = () => {
-    const w = a.offsetWidth + 1, h = a.offsetHeight + 5; if (w === W && h === H) return; W = w; H = h;
+    const w = a.offsetWidth + 1, h = a.offsetHeight + 5, k = w + ',' + h; if (k === chiave) return; chiave = k; W = w; H = h;
     const R = H / 2, cy = .5 + R, x0 = .5 + R, L = Math.max(0, W - 2 * R), x1 = x0 + L, C = Math.PI * R, P = 2 * (L + C);
     N = Math.max(40, Math.round(P / 2.5)); ds = P / N; X = []; Y = []; NX = []; NY = []; U = new Float64Array(N); V = new Float64Array(N);
     for (let i = 0; i < N; i++) { const s = i * ds; let x, y, nx = 0, ny;
@@ -452,25 +460,47 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
   const spingi = (px, py, vx, vy) => {
     const m = Math.hypot(vx, vy); if (!m) return; const k = Math.min(1, 16 / m) * FORZA;
     for (let i = 0; i < N; i++) { const q = Math.hypot(X[i] - px, Y[i] - py) / LARGA; if (q < 3) V[i] += (vx * NX[i] + vy * NY[i]) * k * Math.exp(-q * q); }
-    if (!raf) { prima = performance.now(); raf = requestAnimationFrame(passo); }
+    avvia();
   };
+  const avvia = () => { if (!raf) { prima = performance.now(); raf = requestAnimationFrame(passo); } };
   const passo = now => {
-    let dt = Math.min(.04, Math.max(0, (now - prima) / 1000)), e = 0; prima = now; const c = ONDA * ONDA / (ds * ds);
+    let dt = Math.min(.04, Math.max(0, (now - prima) / 1000)), e = 0; prima = now;
+    if (resta()) meta = 1;
+    if (dif < meta) dif = Math.min(1, dif + dt / .46); else if (dif > meta) dif = Math.max(0, dif - dt / .3);
+    const r = dif < 1 ? (1 - (1 - dif) ** 2) * raggio : 0;                // quanto è largo il tondo che cresce
+    const c = ONDA * ONDA / (ds * ds);
     for (; dt > 0; dt -= .004) { const h = Math.min(dt, .004);
       for (let i = 0; i < N; i++) V[i] += (c * (U[(i + 1) % N] - 2 * U[i] + U[(i + N - 1) % N]) - RITORNO * U[i] - SMORZA * V[i]) * h;
       for (let i = 0; i < N; i++) U[i] += V[i] * h; }
-    const p = []; for (let i = 0; i < N; i++) { const u = MAX * Math.tanh(U[i] / MAX); e = Math.max(e, Math.abs(u), Math.abs(V[i]) / 12); p.push((X[i] + NX[i] * u).toFixed(2) + ' ' + (Y[i] + NY[i] * u).toFixed(2)); }
-    if (e < .06 || (!dentro && now - t0 > 320)) { U.fill(0); V.fill(0); pulito(); raf = 0; return; }
+    const p = []; for (let i = 0; i < N; i++) { const u = MAX * Math.tanh(U[i] / MAX); e = Math.max(e, Math.abs(u), Math.abs(V[i]) / 12);
+      let x = X[i], y = Y[i], f = 1;
+      if (dif < 1) { const d = D[i], h = Math.max(4 - Math.abs(r - d), 0) / 4; f = Math.max(0, Math.min(r, d) - h * h) / d; x = cx + (x - cx) * f; y = cy + (y - cy) * f; }   // il bordo avanza finché tocca la forma finale, con un raccordo morbido
+      p.push((x + NX[i] * u * f).toFixed(2) + ' ' + (y + NY[i] * u * f).toFixed(2)); }
+    if (dif <= 0 && !meta) { U.fill(0); V.fill(0); path.removeAttribute('d'); svg.classList.remove('esce'); raf = 0; return; }
+    if (e < .06 && dif >= 1 && meta) { U.fill(0); V.fill(0); pulito(); raf = 0; return; }
     path.setAttribute('d', 'M' + p.join('L') + 'Z'); raf = requestAnimationFrame(passo);
   };
   const muove = e => { if (!dentro) return; const r = a.getBoundingClientRect(), x = e.clientX - r.left + 1, y = e.clientY - r.top + 3; if (!calmo) spingi(x, y, e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; };
   zona.addEventListener('mouseenter', e => {
-    dentro = true; misura(); if (!raf) pulito(); svg.classList.add('on'); if (calmo) return;
+    dentro = true; misura();
+    const b = a.getBoundingClientRect();
+    if (calmo) { dif = meta = 1; pulito(); }
+    else if (!resta()) { if (dif <= 0 || !D) nasce(e.clientX - b.left + 1, e.clientY - b.top + 3); meta = 1; }   // rientrando subito riprende da dov'era
+    svg.classList.remove('esce'); svg.classList.add('on'); if (calmo) return;
     // entrando: spinta nella direzione da cui arriva il mouse; se non c'è movimento, dal bordo più vicino verso il centro
     const r = a.getBoundingClientRect(); let vx = e.movementX || 0, vy = e.movementY || 0;
     if (Math.hypot(vx, vy) < 1) { vx = Math.sign(r.left + r.width / 2 - e.clientX) || 1; vy = Math.sign(r.top + r.height / 2 - e.clientY) || 1; }
     const m = Math.hypot(vx, vy), k = Math.max(9, Math.min(16, m)) / m; lx = e.clientX; ly = e.clientY; spingi(e.clientX - r.left + 1, e.clientY - r.top + 3, vx * k, vy * k);
   });
+  // il menu sale o scende: la voce cliccata resta nel tondo pieno di blu per tutto il tragitto, le altre lo richiudono
+  document.addEventListener('hd-slide', e => {
+    misura();
+    if (e.detail.voce === a) { if (dif <= 0 || !D) nasce(W / 2, H / 2); svg.style.animation = 'none'; svg.classList.add('fix'); meta = 1; avvia(); }
+    else if (dif > 0) { if (resta()) svg.classList.add('pien'); fisso = dentro = false; svg.classList.remove('fix', 'on'); svg.classList.add('esce'); if (dif >= 1 || !D) nasce(W / 2, H / 2); meta = 0; avvia(); }
+  });
   zona.addEventListener('mousemove', muove, { passive: true });
-  zona.addEventListener('mouseleave', e => { if (!calmo && dentro) muove(e); dentro = false; t0 = performance.now(); svg.classList.remove('on'); });
+  zona.addEventListener('mouseleave', e => { if (!calmo && dentro) muove(e); dentro = false; svg.classList.remove('on');
+    if (resta() || !meta) return; if (calmo) { dif = meta = 0; path.removeAttribute('d'); return; }
+    const b = a.getBoundingClientRect(); if (dif >= 1) nasce(e.clientX - b.left + 1, e.clientY - b.top + 3); meta = 0; svg.classList.add('esce'); avvia(); });
+  if (fisso) { svg.classList.add('fix'); if (window.__spa) svg.style.animation = 'none'; const m = () => { misura(); if (!raf) pulito(); }; m(); new ResizeObserver(m).observe(a); }
 });

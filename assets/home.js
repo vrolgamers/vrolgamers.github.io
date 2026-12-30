@@ -372,6 +372,8 @@
   const apri = async (x, y) => {
     if (aperta) return; aperta = true; on();
     const d = await prep(); if (!d || !d.querySelector('main')) { location.href = 'work.html'; return; }
+    const pil = dd.querySelector('.pil path[d]')?.parentNode;
+    dd.dispatchEvent(new MouseEvent('mouseleave', { clientX: x, clientY: y }));
     const body = document.body, root = document.documentElement, p0 = p, y0 = document.querySelector('.hd').getBoundingClientRect().top;
     cancelAnimationFrame(raf); raf = 0; window.__svuota && window.__svuota(); window.__spa = true; window.__xy = { x, y };
     const row = document.querySelector('.dgrow');                       // i simboli attorno alla voce sfumano via
@@ -385,20 +387,25 @@
     body.prepend(hd); box.after(main, fd); document.title = d.title; history.pushState({ spa: 1 }, '', 'work.html');
     addEventListener('popstate', () => { if (!/\/work\.html$/.test(location.pathname)) location.reload(); });
     root.style.setProperty('--hdh', hd.offsetHeight + 'px');
-    const w = hd.children[1]; root.style.setProperty('--wdx', '0px');
-    root.style.setProperty('--wdx', innerWidth * .4 + (parseFloat(getComputedStyle(root).getPropertyValue('--pad')) || 18) - w.offsetLeft + 'px');
-    const o = { duration: 750, easing: 'cubic-bezier(.65, 0, .3, 1)', fill: 'backwards' };
+    const w = hd.children[1]; root.style.setProperty('--wl', w.offsetLeft + w.offsetWidth + (parseFloat(getComputedStyle(root).getPropertyValue('--pad')) || 18) + 'px');   // il taglio sta subito a destra di Work (come in work.js)
+    if (pil) { pil.setAttribute('class', 'pil fix'); pil.style.animation = 'none'; w.querySelector('a').append(pil); }   // il contorno già pieno passa alla nuova voce, poi lo rifà fx.js
+    // un solo movimento fluido, a cascata (richiesta dell'utente): le voci del menu salgono una dopo l'altra, intanto entra da destra il riquadro e le righe della lista arrivano in scala, rapide
+    const E = 'cubic-bezier(.5, 0, .1, 1)', B = 'backwards', SU = 540, PS = 45, A = 130, T = 620, R0 = A + 290, PR = 22, TR = 480;   // SU/PS: salita del menu e scarto fra le voci; A/T: riquadro; R0/PR/TR: righe
+    const righe = [...main.querySelectorAll('.work-head, .table > li'), ...fd.children], fine = calm ? 0 : Math.max(A + T, R0 + (righe.length - 1) * PR + TR, SU + PS * 3) + 30;
     if (!calm) {
-      [main, fd].forEach(e => e.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], o));
-      hd.animate([{ top: y0 + 'px' }, { top: '0px' }], o);              // "top" e non transform: il testo resta uguale (vedi fx.js)
-      w.animate([{ left: '0px' }, {}], o);
-      [...hd.querySelectorAll('.dd > a:not(.brand, [aria-current])')].forEach(a => a.animate([{ color: '#fff' }, { color: '#fff', offset: .35 }, {}], o));
-      v.animate([{ transform: 'none' }, {}], { ...o, duration: 660 });   // il video si centra a sinistra, appena in anticipo sul riquadro della lista
+      const voci = [...hd.querySelectorAll(':scope > .dd')], x0 = main.getBoundingClientRect().left;
+      const quando = e => { for (let q = 0; q <= 1; q += .005) if (3 * q * q * (1 - q) + q * q * q >= e) return 1.5 * q * (1 - q) ** 2 + .3 * q * q * (1 - q) + q ** 3; return 1; };   // a che punto del tempo la curva E arriva a e
+      voci.forEach((c, n) => c.animate([{ top: y0 + 'px' }, { top: '0px' }], { duration: SU, delay: n * PS, easing: E, fill: B }));   // "top" e non transform: il testo resta uguale (vedi fx.js)
+      [main, fd].forEach(e => e.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: T, delay: A, easing: E, fill: B }));
+      v.animate([{ transform: 'none' }, {}], { duration: T - 60, delay: A, easing: E, fill: B });   // il video si centra a sinistra, appena in anticipo sul riquadro della lista
+      righe.forEach((r, n) => r.animate([{ opacity: 0, translate: '90px 0' }, { opacity: 1, translate: '0 0' }], { duration: TR, delay: R0 + n * PR, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: B }));
+      voci.slice(2).forEach(c => { const a = c.querySelector('a'), r = a.getBoundingClientRect(), e = 1 - (r.left + r.width / 2 - x0) / (innerWidth - x0);   // bianche finché dietro c'è il video, scure appena il riquadro le raggiunge
+        a.animate([{ color: '#fff' }, {}], { duration: 90, delay: Math.max(0, A + T * quando(e) - 45), fill: B }); });
       if (p0 < 1) st.animate([{ opacity: p0 }, { opacity: 1 }], 350);
     }
     // gli script della pagina Work partono a movimento finito, così non lo fanno scattare
     setTimeout(() => { root.classList.remove('w-apre');
-      d.querySelectorAll('body script[src]').forEach(z => { const n = document.createElement('script'); if (/site\.js/.test(z.getAttribute('src'))) n.type = 'module'; n.async = false; n.src = z.getAttribute('src'); body.append(n); }); }, calm ? 0 : 780);
+      d.querySelectorAll('body script[src]').forEach(z => { const n = document.createElement('script'); if (/site\.js/.test(z.getAttribute('src'))) n.type = 'module'; n.async = false; n.src = z.getAttribute('src'); body.append(n); }); }, fine);
   };
   addEventListener('click', e => {                                      // prima di fx.js (window, in cattura)
     const a = e.target.closest && e.target.closest('.hd > .dd > a');

@@ -1,8 +1,8 @@
 /* Work, lista dei progetti.
-   1) Passando su una riga si apre sotto, a tendina, una miniatura del lavoro con descrizione, dati e logo del cliente (.wt). Una riga alla volta: quella che si chiude e quella che si apre
+   1) Passando su una riga si apre sotto, a tendina, un riquadro con il video del lavoro come sfondo (data-wpm; l'immagine se non c'è) e sopra, in bianco, logo, dati e descrizione (.wt). Una riga alla volta: quella che si chiude e quella che si apre
       hanno la stessa durata e la stessa curva (style5.css), così la riga sotto il mouse non scappa.
-   2) Cliccando, il progetto prende tutta la pagina: un livello (.wly) sopra la lista, che si apre dalla riga cliccata. La freccia in alto, Esc,
-      il tasto "indietro" del browser o "Work" nel menu lo richiudono sulla sua riga. L'indirizzo prende #slug: i link work.html#slug lo aprono subito. */
+   2) Cliccando, il progetto si apre in una finestra (.wly) sopra la lista e il video, che restano visibili dietro; sotto i 900 px prende tutta la pagina. Nella barra blu, sempre visibile,
+      ci sono "Back" e "Next project" (il successivo della lista; dopo l'ultimo si riparte dal primo). La chiudono anche Esc, un clic fuori, "indietro" del browser o "Work" nel menu. L'indirizzo prende #slug: i link work.html#slug lo aprono subito. */
 (() => {
   const table = document.querySelector('.table'), items = [...document.querySelectorAll('.table li.wp')];
   if (!table || !items.length) return;
@@ -11,14 +11,21 @@
   const stage = document.querySelector('.wstage'), mont = stage && stage.querySelector('.wmont');
 
   /* ---- 1) miniatura a tendina ---- */
+  // il video della tendina va solo mentre la riga è aperta, e mai dietro la finestra del progetto
+  const gioca = () => items.forEach(li => { const v = li._v; if (!v) return;
+    if (li.classList.contains('hov') && !cur) { if (!v.src) v.src = v.dataset.film; v.play().catch(() => {}); } else if (!v.paused) v.pause(); });
   if (matchMedia('(hover: hover)').matches) {
     table.classList.add('mini');
-    const hov = li => items.forEach(o => o.classList.toggle('hov', o === li));
+    const hov = li => { items.forEach(o => o.classList.toggle('hov', o === li)); gioca(); };
     const pics = () => items.forEach(li => { const i = li.querySelector('.wt img'); if (!i.src) i.src = i.dataset.src; });
     items.forEach(li => {
       const a = li.querySelector(':scope > a'), w = li.querySelector('.wt'), im = new Image();
       im.alt = ''; im.decoding = 'async'; im.dataset.src = a.dataset.wpv;
-      w.firstElementChild.prepend(im);          // descrizione, dati e logo sono già nella pagina (work_tip in build.py)
+      if (a.dataset.wpm && !reduce) {
+        const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'none'; v.dataset.film = a.dataset.wpm; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+        v.addEventListener('playing', () => v.classList.add('va')); w.prepend(v); li._v = v;
+      }
+      w.prepend(im);          // descrizione, dati e logo sono già nella pagina (work_tip in build.py)
       w.addEventListener('click', () => open(li));
       a.addEventListener('focus', () => { if (a.matches(':focus-visible')) { pics(); hov(li); } });
     });
@@ -37,8 +44,11 @@
   const lay = document.createElement('div');
   lay.className = 'wly'; lay.inert = true;
   lay.setAttribute('role', 'dialog'); lay.setAttribute('aria-modal', 'true');
-  lay.innerHTML = '<div class="wly-b"><button type="button" class="wly-x"><i aria-hidden="true">←</i><span class="sr"><span lang="en">Back to the list</span><span lang="it">Torna alla lista</span></span></button><div class="wly-t"></div></div><div class="wly-c"></div>';
-  document.body.append(lay);
+  lay.innerHTML = '<div class="wly-b"><button type="button" class="wly-x"><i aria-hidden="true">←</i><span lang="en">Back</span><span lang="it">Indietro</span></button><div class="wly-t"></div><button type="button" class="wly-n"><span lang="en">Next project</span><span lang="it">Progetto successivo</span><i aria-hidden="true">→</i></button></div><div class="wly-c"></div>';
+  const vel = document.createElement('div'); vel.className = 'wly-v'; vel.setAttribute('aria-hidden', 'true');   // clic fuori dalla finestra
+  document.body.append(vel, lay);
+  lay.querySelector('.wly-x').setAttribute('aria-label', 'Back to the list');
+  const fin = () => innerWidth > 900;                                  // finestra (computer) o tutta pagina
   const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
@@ -59,20 +69,25 @@
     li.querySelector('.wd').append(li._c);
   };
   const lock = on => {                                                 // la lista sotto resta ferma dov'era, senza saltare di lato quando sparisce la barra di scorrimento
-    if (on) root.style.setProperty('--sb', (innerWidth > 900 ? lay.offsetWidth - lay.clientWidth : innerWidth - root.clientWidth) + 'px');
+    if (on) root.style.setProperty('--sb', (fin() ? 0 : innerWidth - root.clientWidth) + 'px');
     root.classList.toggle('wly-on', on); lay.inert = !on; main.inert = on; if (stage) stage.inert = on;
-    if (stage) stage.classList.toggle('shut', on);
-    if (mont) { if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused) mont.play().catch(() => {}); }
+    if (stage) stage.classList.toggle('shut', on && !fin());
+    if (mont && !(on && fin())) {                                      // dietro la finestra il montaggio si vede ancora: continua ad andare
+      if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused) mont.play().catch(() => {}); }
     dispatchEvent(new Event('wly'));                                   // il menu torna ai suoi colori normali (non c'è più il video dietro)
   };
-  const show = (li, instant) => {
+  const show = (li, instant, passo) => {                               // passo: da un progetto al successivo, la finestra resta ferma e cambia solo il contenuto
     stop(); asked = false;
     if (closing) { closing = false; if (cur === li) return; }          // riaperto mentre si chiudeva: torna intero
-    if (cur) { const o = cur; empty(o); o.classList.remove('open'); } else lock(true);
-    cur = li; li.classList.add('open'); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
+    const salto = !!cur;
+    if (cur) { const o = cur; empty(o); o.classList.remove('open'); o.querySelector(':scope > a').setAttribute('aria-expanded', 'false'); } else lock(true);
+    if (table.classList.contains('mini') && fin()) items.forEach(q => q.classList.toggle('hov', q === li));   // dietro la finestra resta aperta la riga di questo progetto
+    cur = li; gioca(); li.classList.add('open'); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
     const r = row(li); fill(li); lay.classList.add('on');
-    back.focus({ preventScroll: true });
+    if (!passo) back.focus({ preventScroll: true });
     if (instant || reduce) return;
+    if (salto) { anim = [box, tit].map(e => e.animate([{ opacity: 0, transform: 'translateX(36px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .7, .1, 1)' })); return; }
+    if (fin()) { anim = [lay.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .7, .1, 1)' })]; return; }
     const o = { duration: 620, easing: EASE };
     anim = [lay.animate([{ clipPath: band(r) }, { clipPath: 'inset(0px)' }], o),
             bar.animate([{ transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }, { transform: 'none' }], o),
@@ -87,8 +102,10 @@
       li.classList.remove('open'); a.setAttribute('aria-expanded', 'false');
       a.focus({ preventScroll: true });
       if (!li.matches(':hover')) li.classList.remove('hov');
+      gioca();
     };
     if (reduce) { end(); return; }
+    if (fin()) { anim = [lay.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(18px)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' })]; anim[0].onfinish = end; return; }
     const o = { duration: 480, easing: EASE, fill: 'forwards' };
     anim = [lay.animate([{ clipPath: 'inset(0px)' }, { clipPath: band(r) }], o),
             bar.animate([{ transform: 'none' }, { transform: `translateY(${r.top - parseFloat(getComputedStyle(bar).top)}px)` }], o)];
@@ -104,7 +121,9 @@
     li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(li); });
     li.querySelector('[data-close]')?.addEventListener('click', close);
   });
-  bar.addEventListener('click', close);
+  back.addEventListener('click', close); vel.addEventListener('click', close);
+  // successivo: prende il posto di questo nella cronologia, così "indietro" riporta sempre alla lista
+  lay.querySelector('.wly-n').addEventListener('click', () => { if (!cur || closing || asked) return; const li = items[(items.indexOf(cur) + 1) % items.length]; history.replaceState(history.state, '', '#' + li.id); show(li, false, true); });
   document.querySelector('.hd a[aria-current="page"]')?.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (cur) { e.preventDefault(); close(); } else if (innerWidth > 900) { e.preventDefault(); e.stopPropagation(); document.querySelector('.hd:not(.hd-inv) .brand').click(); } });   // schermo diviso: un altro clic su Work richiude la lista e torna alla home
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('dialog[open]')) close(); });
@@ -159,9 +178,9 @@
   if (!box) return;
   const hh = () => { const h = document.querySelector('.hd'); if (h) document.documentElement.style.setProperty('--hdh', h.offsetHeight + 'px'); };
   hh(); addEventListener('resize', hh); addEventListener('load', hh);
-  // schermo diviso: "Work" sta all'inizio del riquadro di destra, allineato alla lista (style5.css)
-  const wdx = () => { const w = document.querySelector('.hd:not(.hd-inv)')?.children[1]; if (!w || innerWidth <= 900) return; const R = document.documentElement; R.style.setProperty('--wdx', '0px');
-    R.style.setProperty('--wdx', innerWidth * .4 + (parseFloat(getComputedStyle(R).getPropertyValue('--pad')) || 18) - w.offsetLeft + 'px'); };
+  // schermo diviso: le voci del menu stanno dove sono nella home e il taglio fra video e lista è subito a destra di "Work" (style5.css)
+  const wdx = () => { const w = document.querySelector('.hd:not(.hd-inv)')?.children[1]; if (!w || innerWidth <= 900) return; const R = document.documentElement;
+    R.style.setProperty('--wl', w.offsetLeft + w.offsetWidth + (parseFloat(getComputedStyle(R).getPropertyValue('--pad')) || 18) + 'px'); };
   wdx(); addEventListener('resize', wdx); addEventListener('load', wdx);
   const save = () => { if (scrollY > 2) return; const r = box.getBoundingClientRect();
     try { localStorage.setItem('wbox7:' + innerWidth + 'x' + innerHeight, JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) {} };

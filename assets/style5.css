@@ -34,7 +34,9 @@ body:not(.is-home) main > *, .pp .stack > * { animation: none !important; -webki
 
 /* ---------- testata ---------- */
 body:not(.is-home) .hd { background: rgba(203, 203, 200, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0, 0, 0, .08); }
-.hd sup.n { font: 400 9px/1 var(--mono); color: var(--muted); margin-left: 3px; vertical-align: super; letter-spacing: 0; }
+.hd sup.n { font: 400 8px/1 var(--mono); text-transform: uppercase; color: var(--muted); letter-spacing: 0; white-space: nowrap; position: absolute; right: calc(100% - 3px); top: -6px; opacity: 0; transition: opacity .16s ease; }   /* (client): in alto a sinistra di Work, compare solo passandoci sopra, senza niente dietro */
+.hd .dd:hover > a:has(.pil.on) sup.n { opacity: 1; transition: opacity .25s ease .12s; }
+@media (max-width: 800px) { .hd sup.n { font-size: 7px; } }
 .hd a:hover sup.n, .hd .dd:hover > a sup.n { color: rgba(255, 255, 255, .7); }
 .fd { font-family: var(--mono); letter-spacing: 0; }
 
@@ -239,7 +241,6 @@ body.is-work main { position: relative; }
 :is(.table .wd, .wly) [data-rv] { clip-path: none; translate: none; }
 .table li.open > a { background: var(--acc); color: #fff !important; padding-left: 10px; }
 .table li.open > a .c3 { color: rgba(255, 255, 255, .7); }
-.table li.open > a .c4::after { content: " ×"; }
 .wd-x { all: unset; cursor: pointer; display: block; width: max-content; margin: 0 auto 50px; padding: 8px 16px 7px; font: 400 10px/1.2 var(--mono); text-transform: uppercase; border: 1px solid currentColor; }
 .wd-x:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
 
@@ -640,8 +641,10 @@ body.is-home .hd .ivx sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) *
   .board.board > * { left: calc((100% + 8px) * var(--mx)); top: calc(100% * var(--my)); width: calc((100% + 8px) * var(--mw) - 8px) !important; height: calc(100% * var(--mh) - 8px); }
 }
 
-/* menu in alto: la voce in cui siamo resta nel riquadro blu, come passandoci sopra (computer e telefono) */
-body:not(.is-home) .hd > .dd > a[aria-current="page"] { background: #316ac5; color: #fff; }
+/* menu in alto: la voce in cui siamo sta nello stesso contorno stondato del passaggio del mouse, ma pieno di blu e con la scritta bianca (.pil.fix, fx.js); ::before lo sostituisce finché fx.js non è partito */
+html body:not(.is-home) .hd > .dd > a[aria-current="page"] { position: relative; isolation: isolate; background: none !important; color: #fff !important; }
+html body:not(.is-home) .hd > .dd > a[aria-current="page"]:not(:has(.pil))::before { content: ""; display: block !important; opacity: 1; scale: 1; translate: none; filter: none; position: absolute; z-index: -1; inset: -3px -1px; border-radius: 99px; background: var(--acc); animation: pil-in .4s ease backwards; }
+@keyframes pil-in { from { opacity: 0; } }
 .hd a[aria-current="page"] sup.n { color: rgba(255, 255, 255, .7); }
 @media (max-width: 800px) {   /* telefono: la riga fissa del lavoro aperto resta bassa, senza miniatura */
   body.is-work .table li.open > a > :is(img, video, .th, .thumb) { display: none; }
@@ -688,24 +691,28 @@ html.hd-slide body.is-work .hd > .dd { -webkit-mask-image: none !important; mask
 .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 /* ---------- Work: miniatura a tendina sotto la riga e progetto a tutta pagina (work.js) ---------- */
-.table.mini { --wt: clamp(124px, 16vh, 150px); --wte: .42s cubic-bezier(.2, .8, .2, 1); padding-bottom: var(--wt); transition: padding-bottom var(--wte); }
+.table.mini { --wt: clamp(150px, 21vh, 200px); --wte: .42s cubic-bezier(.2, .8, .2, 1); padding-bottom: var(--wt); transition: padding-bottom var(--wte); }
 .table.mini:has(> li.hov) { padding-bottom: 0; }        /* lo spazio della tendina è sempre riservato: aprendola la pagina non si allunga */
 .wt { display: none; }
-.mini .wt { display: block; height: 0; overflow: hidden; cursor: pointer; transition: height var(--wte); }
+.mini .wt { display: block; position: relative; isolation: isolate; color: #fff; background: #1b1b1b; height: 0; overflow: hidden; cursor: pointer; transition: height var(--wte); }
 .mini .hov > .wt { height: var(--wt); }
 /* un box per ogni cosa: logo, dati, descrizione, miniatura; il contenuto è centrato nel suo box nei due sensi (richiesta dell'utente) */
-.wt-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto; grid-template-rows: minmax(0, 1fr); place-items: center; column-gap: 20px; height: calc(var(--wt) - 20px); margin: 10px 0; }
-.wt img { grid-row: 1; grid-column: 4; display: block; height: calc(var(--wt) - 20px); width: calc((var(--wt) - 20px) * 16 / 9); margin-right: 10px; object-fit: cover; }
+.wt-in { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr); place-items: center; column-gap: 20px; height: var(--wt); padding: 10px 14px; box-sizing: border-box; }
+/* sfondo: l'immagine e sopra il video, che appare appena parte; un velo scuro tiene leggibili i testi bianchi */
+.wt > :is(img, video) { position: absolute; z-index: -2; left: 0; top: 0; width: 100%; height: var(--wt); object-fit: cover; display: block; pointer-events: none; background: none !important; }
+.wt > video { opacity: 0; transition: opacity .35s ease; } .wt > video.va { opacity: 1; }
+.wt::after { content: ""; position: absolute; z-index: -1; inset: 0; background: rgba(0, 0, 0, .42); }
+
 .wt-d { grid-row: 1; grid-column: 3; margin: 0; max-width: 44ch; font-size: 12px; line-height: 1.4; text-align: center; text-wrap: balance; }
 .wt-i { grid-row: 1; grid-column: 2; margin: 0; font: 400 10px/1.35 var(--mono); text-align: center; text-wrap: balance; }
 .wt-i div { padding-block: 2.5px; }
-.wt-i :is(dt, dd) { display: inline; margin: 0; } .wt-i dt { color: var(--muted); text-transform: uppercase; margin-right: 1ch; }
+.wt-i :is(dt, dd) { display: inline; margin: 0; } .wt-i dt { color: rgba(255, 255, 255, .7); text-transform: uppercase; margin-right: 1ch; }
 .wt-l { grid-row: 1; grid-column: 1; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; font-size: 20px; text-transform: uppercase; }
-.wt-l .lg { display: block; zoom: 1.3; max-width: 100%; background: var(--ink); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.wt-l .lg { display: block; zoom: 1.3; max-width: 100%; background: #fff; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .wt :is(.wt-d, .wt-i > div, .wt-l) { clip-path: inset(0 0 100% 0); translate: 0 8px; transition: clip-path .3s var(--ease), translate .3s var(--ease); }   /* i testi si scoprono dall'alto, uno dopo l'altro */
 .hov > .wt :is(.wt-d, .wt-i > div, .wt-l) { clip-path: inset(0); translate: 0 0; transition-duration: .5s; transition-delay: .06s; }
 .hov > .wt .wt-i > :nth-child(2) { transition-delay: .1s; } .hov > .wt .wt-i > :nth-child(3) { transition-delay: .14s; } .hov > .wt .wt-i > :nth-child(4) { transition-delay: .18s; } .hov > .wt .wt-l { transition-delay: .16s; }
-@media (max-width: 1000px) { .wt-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; } .wt-i { display: none; } .wt-d { grid-column: 2; } .wt img { grid-column: 3; } }
+@media (max-width: 1000px) { .wt-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } .wt-i { display: none; } .wt-d { grid-column: 2; } }
 @media (max-width: 1200px) { .wt-l .lg { zoom: 1; } }
 @media (min-width: 1500px) { .wt-l .lg { zoom: 1.6; } .wt-l { font-size: 24px; } }
 .table.table > li.hov > a { padding-left: 10px; background: var(--acc); color: #fff !important; }
@@ -715,20 +722,24 @@ html.hd-slide body.is-work .hd > .dd { -webkit-mask-image: none !important; mask
 .wly { position: fixed; inset: 0; z-index: 15; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; background: var(--bg); visibility: hidden; clip-path: inset(0px); }
 .wly.on { visibility: visible; }
 html.wly-on { overflow: hidden; }
-html.wly-on body.is-work main { padding-right: var(--sb, 0px); }
-html.wly-on body.is-work .hd { right: var(--sb, 0px); background: var(--bg) !important; }
+@media (max-width: 900px) {
+  html.wly-on body.is-work main { padding-right: var(--sb, 0px); }
+  html.wly-on body.is-work .hd { right: var(--sb, 0px); background: var(--bg) !important; }
+}
 html.wly-on body.is-work .hd.hd-inv { display: none; }
-.wly-b { position: sticky; top: var(--hdh, 42px); z-index: 6; margin: var(--hdh, 42px) var(--pad) 0; display: flex; align-items: center; background: var(--acc); color: #fff; cursor: pointer; }
-.wly-x { all: unset; box-sizing: border-box; position: absolute; inset: 0 auto 0 0; display: grid; place-items: center; width: 44px; cursor: pointer; font-size: 17px; line-height: 1; }
-.wly-x:focus-visible { outline: 1px solid #fff; outline-offset: -4px; }
+.wly-b { position: sticky; top: var(--hdh, 42px); z-index: 6; margin: var(--hdh, 42px) var(--pad) 0; display: flex; align-items: center; gap: 14px; padding: 6px 8px; background: var(--acc); color: #fff; }
+/* tasti sempre visibili nella barra blu: indietro e progetto successivo */
+.wly-x, .wly-n { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, .65); border-radius: 99px; font: 400 11px/1.3 var(--sans); white-space: nowrap; cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.wly-n i { font-style: normal; transition: translate .35s var(--ease); }
+@media (hover: hover) { :is(.wly-x, .wly-n):hover { background: #fff; color: var(--acc); border-color: #fff; } .wly-x:hover i { translate: -3px 0; } .wly-n:hover i { translate: 3px 0; } }
+.wly-x:focus-visible, .wly-n:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
 .wly-x i { font-style: normal; transition: translate .35s var(--ease); }
-.wly-t { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; padding-block: 11px; }   /* stesse colonne della lista */
-.wly-t .c1 { grid-column: 1 / span 6; padding-left: 44px; } .wly-t .c2 { grid-column: 7 / span 2; } .wly-t .c3 { grid-column: 9 / span 3; } .wly-t .c4 { grid-column: 12; padding-right: 8px; }
+.wly-t { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) auto; column-gap: var(--gap); align-items: baseline; padding-block: 5px; }
+.wly-t > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wly-t .c3 { color: rgba(255, 255, 255, .7); }
 .wly-t .c4 { font: 400 10px/1 var(--mono); text-align: right; }
 .wly-c { padding: 0 var(--pad); }
-@media (hover: hover) { .wly-b:hover .wly-x i { translate: -5px 0; } }
-@media (max-width: 800px) { .wly-t { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; column-gap: 10px; padding-block: 15px; font-size: 11px; } .wly-t :is(.c1, .c2, .c4) { grid-column: auto; } .wly-t .c3 { display: none; } .wly-t .c2 { color: rgba(255, 255, 255, .7); } }
+@media (max-width: 800px) { .wly-t { grid-template-columns: minmax(0, 1fr); font-size: 11px; } .wly-t :is(.c2, .c3, .c4) { display: none; } .wly-b { gap: 10px; } :is(.wly-x, .wly-n) { padding-block: 8px; } .wly-x span { display: none !important; } }
 html.w-out .wly { clip-path: inset(0 0 100% 0); transition: clip-path .45s cubic-bezier(.7, 0, .84, 0); }
 @media (prefers-reduced-motion: reduce) { .table.mini, .wt, .wt *, .wly-x i { transition: none !important; } }
 
@@ -737,17 +748,33 @@ html .hd > a:hover, html .hd > .dd:hover > a, html .hd .langs button:hover { bac
 html .hd > a:hover sup.n, html .hd > .dd:hover > a sup.n { color: var(--acc) !important; }
 /* il contorno (svg .pil, disegnato e animato da fx.js): ondeggia come il segnale di un oscillatore, si smorza e resta pulito */
 .hd .pil { position: absolute; left: -1px; top: -3px; width: calc(100% + 2px); height: calc(100% + 6px); overflow: visible; pointer-events: none; visibility: hidden; }
-.hd .pil { opacity: 0; transition: opacity .26s ease, visibility 0s .26s; }
-.hd .pil.on { visibility: visible; opacity: 1; transition: opacity .16s ease, visibility 0s; }
+.hd .pil:is(.on, .esce) { visibility: visible; }   /* nasce e si richiude cambiando forma, netto, senza sfumature (fx.js) */
 .hd .pil path { fill: none; stroke: var(--acc); stroke-width: 1px; stroke-linejoin: round; }
-html.hd-slide .hd .pil { visibility: hidden; }
+.hd .pil.fix { z-index: -1; visibility: visible; opacity: 1; animation: pil-in .4s ease backwards; }
+.hd .pil.fix path { fill: var(--acc); }
+html body:not(.is-home) .hd > .dd > a[aria-current="page"] sup.n { color: var(--acc) !important; }
+html body.is-work .hd > .dd > a[aria-current="page"] sup.n { color: #fff !important; }   /* lì dietro c'è il video */
+.hd.hd-inv .pil { display: none; }
+/* home: passando sulle quattro voci il contorno è pieno di blu e la scritta bianca (richiesta dell'utente); nelle altre pagine resta vuoto */
+html body.is-home .hd > .dd > a:has(.pil) { isolation: isolate; }
+html body.is-home .hd > .dd > a .pil { z-index: -1; }
+html body.is-home .hd > .dd > a .pil path { fill: var(--acc); }
+html:not(.hd-slide) body.is-home .hd > .dd > a { transition: color .3s ease; }
+html:not(.hd-slide) body.is-home .hd > .dd > a:has(.pil.on) { color: #fff !important; transition: color .14s linear .1s !important; }
+html body.is-home .hd > .dd > a:has(.pil) sup.n { color: color-mix(in srgb, #fff calc(var(--iv, 0) * 100%), var(--acc)) !important; }   /* blu sul grigio, bianca quando dietro c'è il video */
+html.w-apre body .hd > .dd > a[aria-current="page"]::before { animation: none !important; }   /* cliccando Work in home il tondo è già pieno: non riparte da capo */
+html.hd-slide .hd .pil:not(.fix, .esce) { visibility: hidden; }
+.hd .pil.pien { z-index: -1; } .hd .pil.pien path { fill: var(--acc); }
+html.hd-slide body .hd > .dd > a:has(.pil.fix) { color: #fff !important; }   /* la voce cliccata sale già nel suo tondo pieno */
+html:is(.arrive, .w-in) .hd .pil.fix, html:is(.arrive, .w-in) body:not(.is-home) .hd > .dd > a[aria-current="page"]::before { animation: none !important; }   /* e nella pagina nuova c'è già, senza ricomparire */
+html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"] sup.n { color: var(--ink) !important; }
 
 /* ---------- WORK a schermo diviso (computer, sopra i 900 px; richiesta dell'utente) ----------
-   Il riquadro della lista (3/5) scorre da destra sopra il montaggio, che intanto si sposta e si centra nella parte che avanza a sinistra, appena in anticipo, senza cambiare grandezza.
-   Il menu sale in cima; "Work" è la prima cosa dentro il riquadro di destra (--wdx, calcolato da work.js / home.js), clauxdio resta sul video.
+   Il riquadro della lista (a destra di Work) scorre da destra sopra il montaggio, che intanto si sposta e si centra nella parte che avanza a sinistra, appena in anticipo, senza cambiare grandezza.
+   Il menu sale in cima e ogni voce resta dov'è nella home: clauxdio e Work sul video, Atelier e Contact dentro il riquadro.
    Dalla home non si cambia pagina: home.js monta qui la lista, così il video non si ferma mai. */
 @media (min-width: 901px) {
-  :root { --wl: 40vw; }
+  :root { --wl: 38.6vw; }   /* parte del video: arriva subito a destra di Work (misura esatta da work.js / home.js) */
   html:has(body.is-work) { scrollbar-width: none; }
 
   body.is-work { display: flex; flex-direction: column; min-height: 100vh; }
@@ -764,15 +791,14 @@ html.hd-slide .hd .pil { visibility: hidden; }
   body.is-work .hd::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 var(--wl); background: var(--bg); }   /* scorrendo, la lista passa sotto il menu senza sovrapporsi */
   html:is(.w-apre, .w-out) body.is-work .hd::before { opacity: 0; }
   body.is-work .hd:not(.hd-inv) > .dd, body.is-work .hd:not(.hd-inv) > .dd > a { animation: none; -webkit-mask-image: none !important; mask-image: none !important; }
-  body.is-work .hd > .dd:nth-child(2) { left: var(--wdx, 0px); }
-  html:not(.wly-on, .w-out) body.is-work .hd > .dd:first-child > a { color: #fff; }
+  html:not(.w-out) body.is-work .hd > .dd:first-child > a { color: #fff; }
 
   /* lista */
   body.is-work .table > li > a { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 1.6fr) 3.4em; }
   body.is-work .table .c4 { padding-right: 8px; }
   body.is-work .table .c1 { grid-column: 1; } body.is-work .table .c2 { grid-column: 2; } body.is-work .table .c3 { grid-column: 3; } body.is-work .table .c4 { grid-column: 4; }
   body.is-work .table :is(.c1, .c2, .c3) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wt-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.75fr) auto; column-gap: 16px; }
+  .wt-in { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.5fr); column-gap: 16px; }
   .wt-l .lg { zoom: 1; }
 
   /* entrata (aprendo direttamente la pagina o da Atelier e Contact) e uscita: il riquadro scorre da e verso destra, sul video */
@@ -780,17 +806,29 @@ html.hd-slide .hd .pil { visibility: hidden; }
   html.w-in body.is-work > :is(main, .fd) { animation: w-lato .75s cubic-bezier(.65, 0, .3, 1) backwards; }
   html.w-in body.is-work .wbox { animation: w-fade-in .6s ease backwards; }
   html.w-in body.is-work .hd::before { animation: w-fade-in .01s .75s backwards; }
-  html.w-in body.is-work .hd > .dd:nth-child(2) { animation: w-lavori .75s cubic-bezier(.65, 0, .3, 1) backwards; }
   @keyframes w-lato { from { transform: translateX(100%); } }
-  @keyframes w-lavori { from { left: 0; } }
   html.w-out body.is-work :is(.work-head > *, .table > li, .fd, .wbox) { animation: none; }
   html.w-out body.is-work > :is(main, .fd) { opacity: 1 !important; transform: translateX(100%); transition: transform .55s cubic-bezier(.65, 0, .3, 1); }
   html.w-out.hd-slide body.is-work > :is(main, .fd) { transition-duration: .75s; }
   html.w-out body.is-work > .wstage, html.w-out body.is-work > #wpre.go { opacity: 0 !important; transition: opacity .4s ease .15s; }
   html.w-out.hd-slide body.is-work > .wstage, html.w-out.hd-slide body.is-work > #wpre.go { transition: opacity .45s ease .3s; }
   html.w-out.hd-slide body.is-work .wbox :is(.wmont, .wfr) { transform: none; transition: transform .75s cubic-bezier(.65, 0, .3, 1); }
-  html.w-out body.is-work .hd > .dd:nth-child(2) { left: 0; transition: left .55s cubic-bezier(.65, 0, .3, 1); }
-  html.w-out.hd-slide body.is-work .hd > .dd:nth-child(2) { transition-duration: .75s; }
 }
-@media (min-width: 901px) and (max-width: 1270px) { .wt-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) auto; } .wt-i { display: none; } .wt-d { grid-column: 2; } .wt img { grid-column: 3; } }
-@media (min-width: 1700px) { .wt-l .lg { zoom: 1.4; } }
+@media (min-width: 901px) and (max-width: 980px) { body.is-work .table > li > a { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) 0 3.4em; } body.is-work .table .c3 { visibility: hidden; } }
+@media (min-width: 901px) and (max-width: 980px) { .wt-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } .wt-i { display: none; } .wt-d { grid-column: 2; } }
+@media (min-width: 2000px) { .wt-l .lg { zoom: 1.4; } }
+
+/* ---------- progetto di Work in una finestra sovrapposta (computer; richiesta dell'utente) ----------
+   Non copre tutto lo schermo: dietro restano visibili video e lista. Si chiude con Back, Esc o cliccando fuori (.wly-v). Sotto i 900 px resta a tutta pagina. */
+.wly-v { display: none; }
+@media (min-width: 901px) {
+  html.wly-on .wly-v { display: block; position: fixed; inset: 0; z-index: 14; cursor: pointer; }
+  .wly { inset: calc(var(--hdh, 42px) + 14px) auto 22px 50%; width: clamp(640px, 74vw, 1240px); margin-left: calc(clamp(640px, 74vw, 1240px) / -2); box-sizing: border-box; clip-path: none; border: 1px solid var(--acc); box-shadow: 0 22px 44px -8px rgba(0, 0, 0, .42); scrollbar-width: thin; scrollbar-color: var(--acc) transparent; }
+  .wly-b { top: 0; margin: 0; }
+  .wly-c { padding: 0 20px; }
+  html.w-out .wly { clip-path: none; opacity: 0; transition: opacity .3s ease; }
+}
+@media (min-width: 901px) and (max-width: 1270px) { .wly-t { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; } .wly-t .c3 { display: none; } }
+
+/* Atelier: anche la categoria aperta è stondata, come il menu */
+.sf-menu button.on::before { border-radius: 99px; inset: -2px -4px; }
