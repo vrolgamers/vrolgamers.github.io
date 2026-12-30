@@ -245,6 +245,7 @@
     btns.forEach(b => b.classList.toggle('on', b.dataset.g === g));
     cur = btns.findIndex(b => b.dataset.g === g); menuLayout(first);
     cards = lst ? [] : all.filter(c => c.dataset.g === g); N = cards.length;
+    for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; }   // opere mescolate a ogni apertura (richiesta dell'utente)
     hiDown(c => cards.includes(c)); if (flat) hiUp();                  // vista piatta: foto alte della nuova categoria; le altre tornano leggere
     all.forEach(c => {
       const on = cards.includes(c); c.hidden = !on;
@@ -338,9 +339,34 @@
   addEventListener('resize', () => menuLayout(true));
   document.fonts && document.fonts.ready.then(() => menuLayout(true));
 
+  // ---------- due dita (telefono): allargando la sfera si ingrandisce, ruotando le dita gira su se stessa, spostandole insieme rotola ----------
+  // ZM: ingrandimento attuale, zT: dove sta andando. Stringendo sotto la misura normale, al rilascio torna normale; vz: inerzia della rotazione
+  const dita = new Map(), ZMAX = 2.6; let pin = null, ZM = 1, zT = 1, vz = 0, nit = false;
+  const due = () => { const [a, b] = [...dita.values()]; return { d: Math.max(20, Math.hypot(b[0] - a[0], b[1] - a[1])), a: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  const nitide = () => { if (nit) return; nit = true; root.querySelectorAll('source:not([data-an])').forEach(s => { s.srcset = s.parentNode.querySelector('img').getAttribute('src'); }); };   // ingrandita: miniature più nitide, solo da qui in poi
+  root.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || flat || lst) return;
+    if (e.isPrimary) dita.clear();
+    dita.set(e.pointerId, [e.clientX, e.clientY]);
+    if (dita.size === 2) { pin = { ...due(), z: zT, t: performance.now() }; pin.d0 = pin.d; vel = vz = 0; moved = true; drag = null; root.classList.remove('grab'); show(null, true); }
+  });
+  addEventListener('pointermove', e => {
+    if (!dita.has(e.pointerId)) return; dita.set(e.pointerId, [e.clientX, e.clientY]); if (!pin || dita.size < 2) return;
+    const q = due(), now = performance.now(); let da = q.a - pin.a; if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+    zT = Math.max(.6, Math.min(ZMAX, pin.z * q.d / pin.d0)); if (zT > 1.5) nitide();
+    turn(mul(mul(Rx(-(q.y - pin.y) * .006 / zT), Ry((q.x - pin.x) * .006 / zT)), Rz(da)));
+    vz = vz * .7 + .3 * da / Math.max(.008, (now - pin.t) / 1000); Object.assign(pin, { a: q.a, x: q.x, y: q.y, t: now });
+  });
+  const giuDita = e => {
+    if (!dita.delete(e.pointerId) || !pin || dita.size > 1) return;
+    if (performance.now() - pin.t > 120) vz = 0; vz = Math.max(-6, Math.min(6, vz)); pin = null; if (zT < 1) zT = 1;
+    const r = [...dita.values()][0]; if (r) drag = { x: r[0], y: r[1], lx: r[0], t: performance.now() };   // resta un dito: continua a girare la sfera
+  };
+  addEventListener('pointerup', giuDita); addEventListener('pointercancel', giuDita);
+
   // ---------- trascinamento ----------
   root.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pin) return;
     swiped = false;
     if (inMenu(e.clientX, e.clientY)) {                                 // sul menu: trascinando si cambia categoria
       mdrag = { x: e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
@@ -351,11 +377,11 @@
   root.addEventListener('pointermove', e => {
     mx = e.clientX / W; my = e.clientY / H;
     if (mdrag) { const d = e.clientX - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
-    if (!drag) return;
-    const dx = e.clientX - drag.lx, now = performance.now();
+    if (!drag || pin) return;
+    const dx = (e.clientX - drag.lx) / Math.max(1, ZM), now = performance.now();
     if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { moved = true; if (!lat()) show(null); try { root.setPointerCapture(e.pointerId); } catch (_) {} }
     if (!moved) return;
-    turn(mul(Rx(-(e.movementY || 0) * .004), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
+    turn(mul(Rx(-(e.movementY || 0) * .004 / Math.max(1, ZM)), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
   const up = e => { if (mdrag) { const d = e.clientX - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
@@ -387,6 +413,10 @@
     big.replaceChildren(m); if (hov && L && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });   // da un'opera all'altra: dissolvenza
     lab.querySelector('b').textContent = c.dataset.title;
     lab.querySelector('span').textContent = c.dataset.sub;
+    // opere delle sezioni nascoste: tag cliccabile che porta alla loro pagina (PAGINE in sfera.py)
+    lab.querySelector('.sf-tag')?.remove();
+    if (c.dataset.tag) { const a = document.createElement('a'); a.className = 'sf-tag'; a.href = c.dataset.tagh; a.textContent = c.dataset.tag + ' →';
+      ['click', 'pointerdown', 'pointerup'].forEach(k => a.addEventListener(k, e => e.stopPropagation())); lab.append(a); }
     const li = lab.querySelector('i'); if (c.dataset.txt) li.innerHTML = c.dataset.txt; else li.textContent = c.dataset.credit || '';   // txt: testo della serata (KIBAKORP), in due lingue
   };
   // telefono: caricata la sfera, le opere video prendono una alla volta la loro immagine animata (primi 5 secondi, pochi KB)
@@ -398,10 +428,10 @@
   let out = 0, emp = 0;
   function show(c, now) {
     clearTimeout(out);
-    const off = () => { hov = null; root.classList.remove('hov'); all.forEach(x => x.classList.remove('on')); big.querySelectorAll('video').forEach(v => v.pause()); clearTimeout(emp); emp = setTimeout(() => { if (!hov) big.replaceChildren(); }, 320); };
+    const off = () => { hov = null; root.classList.remove('hov'); lab.setAttribute('aria-hidden', 'true'); lab.querySelector('.sf-tag')?.remove(); all.forEach(x => x.classList.remove('on')); big.querySelectorAll('video').forEach(v => v.pause()); clearTimeout(emp); emp = setTimeout(() => { if (!hov) big.replaceChildren(); }, 320); };
     if (!c) { if (now) off(); else out = setTimeout(off, 140); return; }   // tra un riquadro e l'altro non sfarfalla
     if (c !== hov) fill(c);
-    hov = c; root.classList.add('hov');
+    hov = c; root.classList.add('hov'); lab.removeAttribute('aria-hidden');
     all.forEach(x => x.classList.toggle('on', x === c));
   }
   // passando col mouse l'immagine si ingrandisce appena e viene davanti (c._z: da 0 a 1, animato nel ciclo di disegno)
@@ -492,7 +522,7 @@
     if (!v) return;
     const h = Math.ceil(R * .86), n = h * 2 + 1;
     if (n !== gn) { gn = n; glow.width = glow.height = n; glow.style.width = glow.style.height = n + 'px'; gim = gx.createImageData(n, n); gpx = new Uint32Array(gim.data.buffer); }
-    const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)`; if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
+    const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`); if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
     // esplosione: da una massa compatta al centro fino alla forma finale, sempre più lenta, ferma a T_PTS; i punti hanno ritmi un po' diversi
     for (let i = 0; i < 16; i++) gw[i] = Ri * v * (.05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
     const c = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], fr = ((255 << 24) | c) >>> 0, bk = ((150 << 24) | c) >>> 0, m = Math.min(PN, Math.round(R * R * .4));   // sfera piccola (telefono): meno punti
@@ -514,7 +544,7 @@
     if (!show) return;
     const n = Math.ceil(R * 1.12 / LPX) * 2 + 1, h = n >> 1;
     if (n !== lw) { lw = n; lay.forEach(l => { l.c.width = l.c.height = n * LPX; l.c.style.width = l.c.style.height = n * LPX + 'px'; l.x.fillStyle = lcol; }); }
-    const tf = `translate(${Math.round(cx - n * LPX / 2)}px, ${Math.round(cy - n * LPX / 2)}px)`;
+    const tf = `translate(${Math.round(cx - n * LPX / 2)}px, ${Math.round(cy - n * LPX / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`);
     lay.forEach(l => { l.x.clearRect(0, 0, n * LPX, n * LPX); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis, ks = KS;
@@ -550,10 +580,12 @@
     slideL(dt, reduce);
     spin += ((over && over !== hov && !fermo && cards.includes(over) ? 0 : 1) - spin) * Math.min(1, dt * 3);   // passando su un lavoro la sfera si ferma piano; aprendolo riprende a girare
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento
+    if (!pin && vz) { turn(Rz(vz * dt)); vz *= Math.pow(.05, dt); if (Math.abs(vz) < .02) vz = 0; }      // inerzia della rotazione a due dita
+    ZM += (zT - ZM) * Math.min(1, dt * (pin ? 22 : 9)); if (Math.abs(zT - ZM) < .001) ZM = zT; root.classList.toggle('zoom', ZM > 1.15);
     if (rvel) { turn(Ry(-rvel * dt)); rvel *= Math.pow(.08, dt); if (rvel < .01) rvel = 0; }               // inerzia della rotellina
     // giro automatico: lento, in senso orario sull'asse Y; parte da velocità zero
     if (!drag) amp = Math.min(1, amp + dt / 3.5);                       // da 0 a piena velocità in ~3,5 s
-    if (!drag && !reduce) turn(Ry(-dt * .1 * spin * amp * amp * (1 - fmT)));   // giro lento in senso orario sull'asse Y (visto dall'alto)
+    if (!drag && !pin && !reduce) turn(Ry(-dt * .1 * spin * amp * amp * (1 - fmT)));   // giro lento in senso orario sull'asse Y (visto dall'alto)
     oy += (0 - oy) * Math.min(1, dt * 2.5);                             // il solo passaggio del mouse non muove più la sfera (solo il trascinamento)
     op += (0 - op) * Math.min(1, dt * 2.5);
     pv += (pClose - pv) * Math.min(1, dt * 14); const pa = Math.abs(pv);
@@ -579,8 +611,8 @@
       } else if (c._cl) { c.style.clipPath = ''; c._cl = false; }
       // ogni riquadro parte con un piccolo ritardo suo (organico); e: 0 sfera, 1 piatta
       const ei = Math.max(0, Math.min(1, (fmT - seed[i] * .3) / .7)), e = ei < .5 ? 4 * ei * ei * ei : 1 - Math.pow(-2 * ei + 2, 3) / 2;
-      const sx = cx + x1 * Ri * s, sy = cy + y2 * Ri * s, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.sh + FL.p[i][1] : sy;
-      const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1)) * (1 + .16 * hz) * KS;
+      const sx = cx + x1 * Ri * s * ZM, sy = cy + y2 * Ri * s * ZM, fx = FL ? cx + FL.p[i][0] : sx, fy = FL ? cy + FL.sh + FL.p[i][1] : sy;
+      const k = ((1 - e) * s + e * (FL ? FL.s[i] : 1)) * (1 + .16 * hz) * KS * ZM;
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       const kb = Math.round(k * 12) / 12; if (c._kb !== kb) { c._kb = kb; c.style.setProperty('--bd', (1 / Math.max(.3, kb)).toFixed(3) + 'px'); }   // bordo blu: sempre 1 px sullo schermo, qualunque sia la scala

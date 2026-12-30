@@ -905,6 +905,6 @@ html body.is-home .hd .dd-pop.chiusa:not(.open) .pop { visibility: hidden; trans
 html body.is-home .hd .dd-pop.chiusa:not(.open) .pop .pl { clip-path: var(--from); translate: 0 var(--ty, 0); transition-duration: .4s; }
 /* telefono: dopo il tocco la voce non resta blu */
 @media (hover: none) { html:not(.hd-slide) body.is-home .hd > .dd:hover > a:not(.lampo):not(:has(.pil.on)) { color: var(--ink) !important; } }
-/* home, clauxdio: una riga grande come la mail di Contact e una piccola sotto */
-.pop .pr-t { flex-basis: 100%; font-size: clamp(22px, 3.2vw, 46px); font-weight: 400; letter-spacing: -.03em; line-height: 1.05; text-align: center; }
-.pop .pr-s { flex-basis: 100%; margin-top: 4px; font-size: 13px; line-height: 1.45; text-align: center; text-wrap: balance; }
+/* home, clauxdio: due righe piccole, col carattere normale del sito (richiesta dell'utente) */
+.pop .pr-t { flex-basis: 100%; font-size: 15px; font-weight: 400; line-height: 1.35; text-align: center; }
+.pop .pr-s { flex-basis: 100%; margin-top: -3px; font-size: 11px; line-height: 1.45; text-align: center; text-wrap: balance; color: var(--muted); }

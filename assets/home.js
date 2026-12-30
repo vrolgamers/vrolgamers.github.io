@@ -444,10 +444,13 @@
     work:    { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
     atelier: { forza: .8, raggi: [], sfera: 28 },
   };
+  // clauxdio e Contact aperti: intorno al loro ovale blu c'è la stella, viva finché le scritte restano aperte (richiesta dell'utente)
+  const STELLA = [[0, -1, 4.6], [0, 1, 4.6], [1, -1, 2.6], [-1, -1, 2.6], [1, 1, 2.6], [-1, 1, 2.6], [1, 0, 2.6], [-1, 0, 2.6]];
   const voci = [...document.querySelectorAll('.hd > a, .hd > .dd > a')].map((a, i) => {
     const h = a.getAttribute('href') || '', tipo = a.classList.contains('brand') ? 'brand' : /work/.test(h) ? 'work' : /personal/.test(h) ? 'atelier' : 'contact', T = TIPI[tipo];
-    return { a, i, tipo, T, vis: 0, raggi: T.raggi.map(([dx, dy, n]) => ({ dx, dy, n, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
-      c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(), t: 0, b: Math.random() })) })) };
+    const fai = R => R.map(([dx, dy, n]) => ({ dx, dy, n, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
+      c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(), t: 0, b: Math.random() })) }));
+    return { a, i, tipo, T, vis: 0, st: 0, raggi: fai(T.raggi), stella: tipo === 'brand' || tipo === 'contact' ? fai(STELLA) : [] };
   });
   const NP = 38, P = Array.from({ length: NP }, (_, i) => { const y = 1 - 2 * (i + .5) / NP, r = Math.sqrt(1 - y * y); return [Math.cos(GOLD * i) * r, y, Math.sin(GOLD * i) * r]; });
   let W = 0, dpr = 1, sym = '', acc = '', last = 0, giu = 1, t = reduce ? 3 : 0;
@@ -465,9 +468,11 @@
     if (now - last < (reduce ? 400 : 32)) return;                       // 30 fotogrammi al secondo bastano
     const dt = Math.min(.1, (now - last) / 1000); last = now; if (!reduce) t += dt;
     const via = root.classList.contains('hd-slide'), aperto = !!document.querySelector('.hd .dd.open');
-    giu += ((aperto ? 0 : 1) - giu) * Math.min(1, dt * 7);              // scritte di clauxdio aperte (sopra e sotto il menu): niente simboli
+    giu += ((aperto ? 0 : 1) - giu) * Math.min(1, dt * 7);              // scritte aperte sopra e sotto il menu: le altre voci si calmano, resta la stella di quella aperta
     const o = cv.getBoundingClientRect(), RS = voci.map(v => v.a.getBoundingClientRect());
     const libero = (x, y) => !RS.some(r => x > r.left - 5 && x < r.right + 5 && y + o.top > r.top - 6 && y + o.top < r.bottom + 6);   // mai sopra una voce
+    const TX = aperto ? [...document.querySelectorAll('.hd .dd.open .pl')].map(e => e.getBoundingClientRect()) : [];
+    const fuori = (x, y) => libero(x, y) && !TX.some(r => x > r.left - 6 && x < r.right + 6 && y + o.top > r.top - 8 && y + o.top < r.bottom + 8);   // la stella non copre mai le scritte
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, HH); ctx.font = sym; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
     voci.forEach((v, i) => {
       const r = RS[i], cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
@@ -484,6 +489,17 @@
           const d = (z + 1) / 2, s = 1.6 + 2.2 * d;
           ctx.globalAlpha = (.25 + .75 * d) * v.vis * giu;
           if (d < .4) ctx.strokeRect(X - s / 2, Y - s / 2, s, s); else ctx.fillRect(X - s / 2, Y - s / 2, s, s); }
+      }
+      v.st += ((v.a.parentElement.classList.contains('open') ? 1 : 0) - v.st) * Math.min(1, dt * 6);
+      if (v.st > .01) for (const g of v.stella) {
+        const L = g.n * v.st * (.72 + .24 * Math.sin(t * (g.w + .5) + g.f) + .12 * Math.sin(t * g.w * 3 + g.f * 2));
+        g.c.forEach((c, k) => {
+          const a = Math.min(1, L - k); if (a <= 0) return;
+          const x = g.dy ? cx + g.dx * (k + 2) * CW : (g.dx > 0 ? r.right + 5 : r.left - 5) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + 2.2) * CH;   // l'ovale sporge un po' dalla scritta
+          if (x < 7 || x > W - 7 || !fuori(x, y)) return;
+          if (!reduce && t > c.t) { if (c.t) c.s = pick(); c.t = t + .25 + Math.random() * .6; c.b = Math.random(); }
+          ctx.fillStyle = c.b < .25 ? '#fff' : c.b > .7 ? acc : '#000'; ctx.globalAlpha = a * v.st * v.vis * (1 - .1 * k); ctx.fillText(c.s, x, y);
+        });
       }
       const lato = v.tipo === 'brand' ? r.left + 11 + CW / 2 : v.tipo === 'contact' ? r.right - 11 - CW / 2 : cx;
       for (const g of v.raggi) {

@@ -292,3 +292,27 @@
 }
 /* telefono: nella sfera i video non girano, e il loro riquadro grigio copriva l'immagine; al loro posto c'è un'immagine animata (sfera.js) */
 @media (hover: none) and (max-width: 900px) { .sf-c video { display: none; } }
+
+/* tag della sezione (NFT, SanLevigo) sotto titolo e dettagli dell'opera aperta: porta alla sua pagina */
+.sf-lab .sf-tag { position: relative; margin-top: 2px; padding: 4px 11px; border: 1px solid var(--acc); border-radius: 99px; background: var(--bg); color: var(--acc); font: 400 11px/1.3 var(--sans); text-decoration: none; }
+.sf-lab .sf-tag::after { content: ""; position: absolute; inset: -9px; }   /* zona del tocco più grande */
+.sf.hov .sf-lab .sf-tag { pointer-events: auto; }
+@media (hover: hover) { .sf-lab .sf-tag:hover { background: var(--acc); color: #fff; } }
+/* pagine di NFT e SanLevigo, fuori dal menu */
+.sf-back { position: absolute; z-index: 3000; top: 52px; left: var(--pad); padding: 5px 12px; border: 1px solid var(--acc); border-radius: 99px; background: var(--bg); color: var(--acc); font: 400 11px/1.3 var(--sans); text-decoration: none; }
+@media (hover: hover) { .sf-back:hover { background: var(--acc); color: #fff; } }
+.solo-l .sf-head { left: auto; right: var(--pad); }
+.sf.solo-l { cursor: default; }
+@media (hover: none) and (max-width: 900px) {
+  .solo-l .sf-back { top: 14px; } .solo-l .sf-head { top: 20px; }
+  .solo-l .sl { inset: 56px 0 var(--hdh, 46px); }
+}
+/* sfera ingrandita con due dita: una sfumatura del fondo tiene leggibile il menu in basso */
+@media (hover: none) and (max-width: 900px) {
+  .sf::after { content: ""; position: absolute; z-index: 2400; inset: auto 0 0; height: 110px; background: linear-gradient(transparent, var(--bg) 58%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .sf.zoom::after { opacity: 1; }
+}
+/* pagine NFT e SanLevigo su computer: il menu delle categorie non c'è, quindi le colonne non partono da lui (--ax) */
+.sf.side.solo-l .sl { grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr); }
+.sf.side.solo-l .sl-in { margin-top: 0; }
+.sf.side.solo-l .sl-b { margin-top: 42px; }
