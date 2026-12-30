@@ -201,7 +201,7 @@
   if (!document.body.classList.contains('is-home')) return;
   document.querySelectorAll('.wlg > *').forEach((e, i) => e.style.setProperty('--i', i));   // loghi di Work: entrano uno dopo l'altro
   const dd = document.querySelector('.hd .dd .asf')?.parentElement, a = dd && dd.querySelector(':scope > a');
-  if (!a) return;
+  if (!a || matchMedia('(hover: none)').matches) return;               // telefono: c'è la sfera piccola in fondo a questo file
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.id = 'asf'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -416,39 +416,39 @@
 })();
 
 /* TELEFONO, home: senza mouse il menu non ha hover, quindi intorno alle voci c'è sempre una piccola animazione a riposo (richiesta dell'utente, 30/12/2026).
-   Riprende l'effetto che ogni voce ha su computer, più leggero: clauxdio e Contact pochi simboli sulla prima / ultima lettera, Work una stella di simboli
-   più forte, Atelier una piccola sfera di quadrati blu che gira. Ogni tanto un'onda blu attraversa il menu da sinistra a destra.
-   Un solo canvas, una striscia al centro dello schermo. Mentre si tocca lascia il posto agli effetti veri (fx.js e la sfera qui sopra). */
+   Riprende l'effetto che ogni voce ha su computer, molto più piccolo: pochi simboli in bianco e nero attaccati alle voci (Work qualcuno in più), Atelier una piccola sfera di pochi quadrati blu
+   grande quanto la scritta. Ogni voce resta nel suo spazio, senza toccare le vicine (richiesta dell'utente, iPhone 13 mini).
+   Un solo canvas, una striscia al centro dello schermo. Su telefono gli effetti grandi del computer (stella in fx.js, sfera qui sopra) sono spenti: toccando una voce si accende un po' di più questo. */
 (() => {
   if (!document.body.classList.contains('is-home') || !matchMedia('(hover: none)').matches) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
   const cv = document.createElement('canvas'); cv.id = 'riposo'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'), CW = 11, CH = 12, HH = 380, GOLD = Math.PI * (3 - Math.sqrt(5));
+  const ctx = cv.getContext('2d'), CW = 9, CH = 10, HH = 140, GOLD = Math.PI * (3 - Math.sqrt(5));
   const DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = () => DG[(Math.random() * DG.length) | 0];
   // raggi: [dx, dy, lunghezza in simboli]; forza: opacità
   const TIPI = {
-    brand:   { forza: .5, raggi: [[0, -1, 7], [0, 1, 7], [1, -1, 3], [1, 1, 3]] },
-    contact: { forza: .5, raggi: [[0, -1, 7], [0, 1, 7], [-1, -1, 3], [-1, 1, 3]] },
-    work:    { forza: .9, raggi: [[0, -1, 13], [0, 1, 13], [1, -1, 5], [-1, -1, 5], [1, 1, 5], [-1, 1, 5], [1, -2, 9], [-1, -2, 9], [1, 2, 9], [-1, 2, 9]] },
-    atelier: { forza: .55, raggi: [[0, -1, 8], [0, 1, 8]], sfera: 46 },
+    brand:   { forza: .85, raggi: [[0, -1, 3], [0, 1, 3]] },
+    contact: { forza: .85, raggi: [[0, -1, 3], [0, 1, 3]] },
+    work:    { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
+    atelier: { forza: .8, raggi: [], sfera: 28 },
   };
   const voci = [...document.querySelectorAll('.hd > a, .hd > .dd > a')].map((a, i) => {
     const h = a.getAttribute('href') || '', tipo = a.classList.contains('brand') ? 'brand' : /work/.test(h) ? 'work' : /personal/.test(h) ? 'atelier' : 'contact', T = TIPI[tipo];
     return { a, i, tipo, T, vis: 0, raggi: T.raggi.map(([dx, dy, n]) => ({ dx, dy, n, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
       c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(), t: 0, b: Math.random() })) })) };
   });
-  const NP = 90, P = Array.from({ length: NP }, (_, i) => { const y = 1 - 2 * (i + .5) / NP, r = Math.sqrt(1 - y * y); return [Math.cos(GOLD * i) * r, y, Math.sin(GOLD * i) * r]; });
-  let W = 0, dpr = 1, sym = '', acc = '', mut = '', last = 0, giu = 1, t = reduce ? 3 : 0;
+  const NP = 38, P = Array.from({ length: NP }, (_, i) => { const y = 1 - 2 * (i + .5) / NP, r = Math.sqrt(1 - y * y); return [Math.cos(GOLD * i) * r, y, Math.sin(GOLD * i) * r]; });
+  let W = 0, dpr = 1, sym = '', acc = '', last = 0, giu = 1, t = reduce ? 3 : 0;
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; cv.width = W * dpr; cv.height = HH * dpr;
-    const s = getComputedStyle(root); sym = '400 11px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); mut = s.getPropertyValue('--muted').trim(); };
+    const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
   size(); addEventListener('resize', size);
-  const GIRO = 6.5, PASSO = .55, VEL = 13;                              // onda blu: ogni quanti secondi, ritardo fra una voce e l'altra, velocità (simboli al secondo)
+  const GIRO = 6.5, PASSO = .55, VEL = 13;                              // onda leggera che scurisce i simboli: ogni quanti secondi, ritardo fra una voce e l'altra, velocità (simboli al secondo)
   const frame = now => {
     if (!document.body.classList.contains('is-home')) { cv.remove(); return; }   // aperto Work senza cambiare pagina
     requestAnimationFrame(frame);
     if (now - last < (reduce ? 400 : 32)) return;                       // 30 fotogrammi al secondo bastano
     const dt = Math.min(.1, (now - last) / 1000); last = now; if (!reduce) t += dt;
-    const via = root.classList.contains('th-on') || root.classList.contains('hd-slide'), aperto = !!document.querySelector('.hd .dd.open');
+    const via = root.classList.contains('hd-slide'), aperto = !!document.querySelector('.hd .dd.open');
     giu += ((aperto ? 0 : 1) - giu) * Math.min(1, dt * 7);              // scritte di clauxdio aperte (sopra e sotto il menu): niente simboli
     const o = cv.getBoundingClientRect(), RS = voci.map(v => v.a.getBoundingClientRect());
     const libero = (x, y) => !RS.some(r => x > r.left - 5 && x < r.right + 5 && y + o.top > r.top - 6 && y + o.top < r.bottom + 6);   // mai sopra una voce
@@ -457,14 +457,15 @@
       const r = RS[i], cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
       const pronta = !via && Math.abs(cy - HH / 2) < 12 && (!root.classList.contains('intro') || root.classList.contains('intro-ok') || v.a.closest('.hd > *').classList.contains('vis'));
       v.vis += ((pronta ? 1 : 0) - v.vis) * Math.min(1, dt * (pronta ? 1.8 : 14)); if (v.vis < .01) return;
-      const onda = reduce ? -9 : ((t - 1.5 - i * PASSO + GIRO * 9) % GIRO) * VEL, F = v.T.forza * v.vis;
+      const onda = reduce ? -9 : ((t - 1.5 - i * PASSO + GIRO * 9) % GIRO) * VEL, F = v.T.forza * v.vis * (v.a.closest('.hd > *').classList.contains('thv') ? 1.4 : 1);
       if (v.T.sfera) {                                                  // Atelier: piccola sfera, quadrati pieni davanti e vuoti dietro, sulla griglia dei simboli
         const ry = t * .42, rx = -.32 + Math.sin(t * .3) * .12, c1 = Math.cos(ry), s1 = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx), R = v.T.sfera * (.55 + .45 * v.vis) * (1 + .04 * Math.sin(t * .9)), q = new Map();
         for (const [x, y, z] of P) { const x1 = x * c1 + z * s1, z1 = z * c1 - x * s1, y1 = y * c2 - z1 * s2, z2 = y * s2 + z1 * c2, pf = 3.4 / (3.4 - z2);
-          const X = cx + x1 * R * pf, Y = cy + y1 * R * pf, k = Math.round((X - cx) / 8) + ',' + Math.round((Y - cy) / 8), p = q.get(k); if (!p || p[2] < z2) q.set(k, [X, Y, z2]); }
+          const X = cx + x1 * R * pf, Y = cy + y1 * R * pf, k = Math.round((X - cx) / 6) + ',' + Math.round((Y - cy) / 6), p = q.get(k); if (!p || p[2] < z2) q.set(k, [X, Y, z2]); }
         ctx.fillStyle = ctx.strokeStyle = acc;
-        for (const [X, Y, z] of q.values()) { if (!libero(X, Y)) continue; const d = (z + 1) / 2, s = 1.8 + 3 * d;
-          ctx.globalAlpha = (.12 + .6 * d) * v.vis * giu;
+        for (const [X, Y, z] of q.values()) { if (Math.abs(Y - cy) < 9 && Math.abs(X - cx) < r.width / 2 - 6) continue;   // passa vicino alla scritta senza coprirla
+          const d = (z + 1) / 2, s = 1.6 + 2.2 * d;
+          ctx.globalAlpha = (.25 + .75 * d) * v.vis * giu;
           if (d < .4) ctx.strokeRect(X - s / 2, Y - s / 2, s, s); else ctx.fillRect(X - s / 2, Y - s / 2, s, s); }
       }
       const lato = v.tipo === 'brand' ? r.left + 11 + CW / 2 : v.tipo === 'contact' ? r.right - 11 - CW / 2 : cx;
@@ -475,8 +476,8 @@
           const n = k + 2 + da, x = lato + Math.round(n * g.dx / m) * CW, y = cy + Math.round(n * g.dy / m) * CH;
           if (x < 7 || x > W - 7 || !libero(x, y)) return;
           if (!reduce && t > c.t) { if (c.t) c.s = pick(); c.t = t + .3 + Math.random() * .7; c.b = Math.random(); }
-          const d = onda - k, su = d > -.7 && d < 2.5, blu = su || c.b < .8 * Math.exp(-k / 7) * (v.tipo === 'work' ? 1 : .6);
-          ctx.fillStyle = blu ? acc : mut; ctx.globalAlpha = a * Math.min(1, F * (1 - .55 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
+          const d = onda - k, su = d > -.7 && d < 2.5;
+          ctx.fillStyle = c.b < .3 ? '#fff' : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
           ctx.fillText(c.s, x, y);
         });
       }

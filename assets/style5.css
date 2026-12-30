@@ -834,4 +834,4 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
 .sf-menu button.on::before { border-radius: 99px; inset: -2px -4px; }
 
 /* telefono, home: animazione a riposo intorno alle voci del menu (fine di home.js) */
-#riposo { position: fixed; left: 0; top: 50%; width: 100%; height: 380px; margin-top: -190px; z-index: 3; pointer-events: none; }
+#riposo { position: fixed; left: 0; top: 50%; width: 100%; height: 140px; margin-top: -70px; z-index: 3; pointer-events: none; }

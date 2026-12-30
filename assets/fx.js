@@ -231,7 +231,7 @@
     // effetto matrix continuo: i caratteri cambiano a ritmo costante, anche durante l'esplosione e mentre sfumano
     if (!reduce) setInterval(() => { for (const e of row.children) if (!e.classList.contains('hid')) { e.textContent = pick(); if (e._pb && Math.random() < .25) e.classList.toggle('bl', Math.random() < e._pb); } }, MOB ? 280 : 105);   // solo quelli visibili   // ritmo fisso: ~9,5 cambi al secondo per ogni simbolo, sempre uguale
     if (!reduce) {
-      addEventListener('mousemove', track, { passive: true });
+      if (!MOB) addEventListener('mousemove', track, { passive: true });   // telefono: niente stella grande, ci sono i simboli piccoli sempre accesi (fine di home.js)
       document.documentElement.addEventListener('mouseleave', () => { if (cur) { fade(cur); cur = null; } });
     }
 
