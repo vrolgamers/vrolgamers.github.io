@@ -524,7 +524,7 @@
     if (n !== gn) { gn = n; glow.width = glow.height = n; glow.style.width = glow.style.height = n + 'px'; gim = gx.createImageData(n, n); gpx = new Uint32Array(gim.data.buffer); }
     const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`); if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
     // esplosione: da una massa compatta al centro fino alla forma finale, sempre più lenta, ferma a T_PTS; i punti hanno ritmi un po' diversi
-    for (let i = 0; i < 16; i++) gw[i] = Ri * v * (.05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
+    for (let i = 0; i < 16; i++) gw[i] = Ri * v * (via ? viaK * viaK : .05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
     const c = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], fr = ((255 << 24) | c) >>> 0, bk = ((150 << 24) | c) >>> 0, m = Math.min(PN, Math.round(R * R * .4));   // sfera piccola (telefono): meno punti
     gpx.fill(0);
     for (let i = 0; i < m; i++) {
@@ -574,9 +574,15 @@
 
   // ---------- animazione ----------
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // uscendo verso Work da telefono la sfera si ritrae su se stessa, come quando compare ma al contrario (richiesta dell'utente; chiamata da fx.js, che aspetta i ms restituiti)
+  const VIA = 760; let via = 0, viaK = 1;
+  window.__sferaVia = () => { if (!via) { via = performance.now(); vel = vz = rvel = 0; zT = 1; } return VIA; };
+  addEventListener('pageshow', e => { if (e.persisted) { via = 0; viaK = 1; T = 0; } });
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    T = reduce ? T_PTS : Math.min(T_PTS, T + dt);
+    if (via) {                                                          // uscita verso Work (telefono): la comparsa al contrario, a tempo reale
+      const u = Math.min(1, (now - via) / VIA), q = u * u * (3 - 2 * u); T = T_IMG * (1 - q); viaK = 1 - q;
+    } else T = reduce ? T_PTS : Math.min(T_PTS, T + dt);
     slideL(dt, reduce);
     spin += ((over && over !== hov && !fermo && cards.includes(over) ? 0 : 1) - spin) * Math.min(1, dt * 3);   // passando su un lavoro la sfera si ferma piano; aprendolo riprende a girare
     if (!drag && vel) { turn(Ry(vel * dt)); vel *= Math.pow(.04, dt); if (Math.abs(vel) < .01) vel = 0; }   // inerzia dopo il trascinamento

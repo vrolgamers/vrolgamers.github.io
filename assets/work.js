@@ -51,9 +51,41 @@
   const giu = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: menu in basso, lista e progetti in una finestra sopra il video
   const fin = () => giu || innerWidth > 900;                           // finestra (computer e telefono) o tutta pagina (finestre strette del computer)
   if (giu) items.forEach(li => { const q = c => li.querySelector('.' + c).textContent.trim(); li.classList.toggle('uguale', q('c1') === q('c2')); });
+  if (giu) { const sf = () => { const s = table.scrollTop, r = table.scrollHeight - table.clientHeight - s;    // le righe sfumano dove la lista continua
+      table.style.setProperty('--su', Math.min(44, Math.max(0, s)) + 'px'); table.style.setProperty('--gi', Math.min(44, Math.max(0, r)) + 'px'); };
+    table.addEventListener('scroll', sf, { passive: true }); addEventListener('resize', sf); addEventListener('load', sf); sf(); }
   const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
   if (giu) lay.prepend(tit);                                           // telefono: titolo in alto, tasti nella barra in basso (style5.css)
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
+  /* comparse, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): al tocco il rettangolo della riga si riempie di blu; la finestra del progetto si allarga dalla sua riga, i testi arrivano parola per parola, i dati riga per riga, video e immagini si scoprono quando entrano nella vista. */
+  const vive = () => giu && !reduce, LISCIA = 'cubic-bezier(.16, 1, .3, 1)';
+  let attesa = [], dentro = [], chiesto = 0, cambia = false, tocco = false;
+  const fuori = () => { attesa.forEach(e => e.classList.remove('wa')); attesa = []; dentro.forEach(a => a.cancel()); dentro = []; clearInterval(chiesto); chiesto = 0; };
+  const entra = (e, da, durata, ritardo) => { e.classList.remove('wa'); dentro.push(e.animate([da, {}], { duration: durata, delay: ritardo, easing: LISCIA, fill: 'backwards' })); };
+  const parole = p => { if (!p._p) { p._p = [...p.querySelectorAll(':scope > span')].map(l => { const w = l.textContent.trim().split(/\s+/);
+      l.replaceChildren(...w.flatMap((x, i) => { const b = document.createElement('span'); b.className = 'pa'; b.textContent = x; return i ? [' ', b] : [b]; })); return [...l.children]; }); } return p._p.find(w => w[0] && w[0].offsetWidth) || []; };
+  const guarda = () => {                                               // video e immagini: si aprono dall'alto quando entrano nella vista, uno dopo l'altro
+    if (!attesa.length) { clearInterval(chiesto); chiesto = 0; return; }
+    const V = box.getBoundingClientRect(), ora = [];
+    attesa = attesa.filter(e => { const q = e.getBoundingClientRect(); if (q.top > V.bottom - Math.min(60, q.height * .2)) return true; ora.push([q.top, q.left, e]); return false; });
+    ora.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , e], i) => {
+      const n = Math.min(i, 8) * 130; entra(e, { clipPath: 'inset(0 0 100% 0)', translate: '0 30px' }, 1100, n);
+      const m = e.querySelector('img, video'); if (m) dentro.push(m.animate([{ scale: '1.18' }, {}], { duration: 1500, delay: n, easing: LISCIA, fill: 'backwards' })); });
+  };
+  const comparse = da => {                                             // da: quanto aspettare che la finestra sia abbastanza aperta
+    fuori(); if (!vive()) return;
+    [...tit.children].filter(e => e.offsetWidth).forEach((e, i) => entra(e, { opacity: 0, translate: '0 12px' }, 700, da + i * 60));
+    box.querySelectorAll('.cs-text .lab').forEach(e => entra(e, { opacity: 0, translate: '-14px 0' }, 700, da + 60));
+    let t = da + 120;
+    box.querySelectorAll('.cs-text .big').forEach(p => { const w = parole(p), passo = Math.min(22, 620 / (w.length || 1)); w.forEach((b, i) => entra(b, { opacity: 0, translate: '0 .7em' }, 760, t + i * passo)); t += Math.min(620, w.length * 22) * .55; });
+    box.querySelectorAll('.pinfo > div').forEach((e, i) => entra(e, { opacity: 0, clipPath: 'inset(0 100% 0 0)', translate: '0 14px' }, 900, t + i * 90)); t += box.querySelectorAll('.pinfo > div').length * 90;
+    attesa = [...box.querySelectorAll('.board > *, .cs-lead > .clip')]; attesa.forEach(e => e.classList.add('wa'));
+    const c = cur; setTimeout(() => { if (cur === c && !closing && !chiesto) { guarda(); chiesto = setInterval(guarda, 300); } }, t);
+  };
+  box.addEventListener('scroll', () => { if (chiesto) guarda(); }, { passive: true });
+  const riga = li => { const q = row(li), t = new DOMMatrix(getComputedStyle(li).transform), L = lay.getBoundingClientRect();   // dov'è la riga, vista dalla finestra (senza lo scorrimento in corso)
+    return `inset(${Math.max(0, q.top - t.m42 - L.top)}px ${Math.max(0, L.right - q.right + t.m41)}px ${Math.max(0, L.bottom - q.bottom + t.m42)}px ${Math.max(0, q.left - t.m41 - L.left)}px)`; };
+  const INTERA = 'inset(-70px -70px -70px -70px)';                     // oltre i bordi: lascia vedere l'ombra
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
   const row = li => li.querySelector(':scope > a').getBoundingClientRect();
@@ -81,15 +113,22 @@
     dispatchEvent(new Event('wly'));                                   // il menu torna ai suoi colori normali (non c'è più il video dietro)
   };
   const show = (li, instant, passo) => {                               // passo: da un progetto al successivo, la finestra resta ferma e cambia solo il contenuto
-    stop(); asked = false;
-    if (closing) { closing = false; if (cur === li) return; }          // riaperto mentre si chiudeva: torna intero
+    stop(); asked = false; root.classList.remove('wly-via');
+    if (closing) { closing = false; if (cur === li) { if (vive()) box.animate([{ opacity: 0 }, { opacity: 1 }], 300); return; } }          // riaperto mentre si chiudeva: torna intero
     const salto = !!cur;
     if (cur) { const o = cur; empty(o); o.classList.remove('open'); o.querySelector(':scope > a').setAttribute('aria-expanded', 'false'); } else lock(true);
     if (table.classList.contains('mini') && fin()) items.forEach(q => q.classList.toggle('hov', q === li));   // dietro la finestra resta aperta la riga di questo progetto
-    cur = li; gioca(); li.classList.add('open'); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
-    const r = row(li); fill(li); lay.classList.add('on');
+    cur = li; gioca(); li.classList.add('open'); if (giu) items.forEach(q => q.classList.toggle('blu', q === li)); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
+    const r = row(li); fuori(); fill(li); lay.classList.add('on');
     if (!passo) back.focus({ preventScroll: true });
-    if (instant || reduce) return;
+    if (reduce) return;
+    if (instant) { comparse(200); return; }
+    if (vive()) {
+      if (salto) { comparse(0); return; }
+      const cs = getComputedStyle(lay), blu = cs.borderTopColor, o = { duration: 820, easing: 'cubic-bezier(.6, 0, .1, 1)' };
+      anim = [lay.animate([{ clipPath: riga(li) }, { clipPath: INTERA }], o), lay.animate([{ backgroundColor: blu }, { backgroundColor: blu, offset: .25 }, { backgroundColor: cs.backgroundColor }], o)];   // parte blu dalla riga e schiarisce aprendosi
+      comparse(480); return;
+    }
     if (salto) { anim = [box, tit].map(e => e.animate([{ opacity: 0, transform: 'translateX(36px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .7, .1, 1)' })); return; }
     if (fin()) { anim = [lay.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .7, .1, 1)' })]; return; }
     const o = { duration: 620, easing: EASE };
@@ -98,18 +137,25 @@
             box.animate([{ transform: `translateY(${Math.min(r.top, innerHeight) * .5 + 60}px)` }, { transform: 'none' }], { duration: 780, easing: 'cubic-bezier(.3, .7, .1, 1)' })];
   };
   const hide = () => {
-    const li = cur; if (!li || closing) return; stop(); closing = true;
+    const li = cur; if (!li || closing) return; const k0 = getComputedStyle(lay).clipPath; stop(); closing = true;
     const a = li.querySelector(':scope > a'); let r = row(li);
     if (giu) li.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     else if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
     const end = () => {
-      stop(); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
-      li.classList.remove('open'); a.setAttribute('aria-expanded', 'false');
+      stop(); fuori(); box.style.opacity = ''; root.classList.remove('wly-via'); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
+      li.classList.remove('open', 'blu'); a.setAttribute('aria-expanded', 'false');
       a.focus({ preventScroll: true });
       if (!li.matches(':hover')) li.classList.remove('hov');
       gioca();
     };
     if (reduce) { end(); return; }
+    if (vive()) {                                                      // si richiude nella sua riga, intanto la lista torna
+      root.classList.add('wly-via'); const o = { duration: 560, easing: 'cubic-bezier(.6, 0, .1, 1)', fill: 'forwards' };
+      anim = [lay.animate([{ clipPath: /^inset/.test(k0) && k0 !== 'inset(0px)' ? k0 : INTERA }, { clipPath: riga(li) }], o),
+              ...[box, tit].map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' })),
+              lay.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], o)];
+      anim[0].onfinish = end; return;
+    }
     if (fin()) { anim = [lay.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(18px)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' })]; anim[0].onfinish = end; return; }
     const o = { duration: 480, easing: EASE, fill: 'forwards' };
     anim = [lay.animate([{ clipPath: 'inset(0px)' }, { clipPath: band(r) }], o),
@@ -123,12 +169,18 @@
   addEventListener('popstate', sync); addEventListener('hashchange', sync);
 
   items.forEach(li => {
-    li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(li); });
+    li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+      if (!vive()) { open(li); return; }
+      if (cur || tocco) return; tocco = true; li.classList.add('blu'); setTimeout(() => { tocco = false; if (!cur) open(li); }, 300); });   // prima il rettangolo diventa blu, poi si apre
     li.querySelector('[data-close]')?.addEventListener('click', close);
   });
   back.addEventListener('click', close); vel.addEventListener('click', close);
   // successivo: prende il posto di questo nella cronologia, così "indietro" riporta sempre alla lista
-  lay.querySelector('.wly-n').addEventListener('click', () => { if (!cur || closing || asked) return; const li = items[(items.indexOf(cur) + 1) % items.length]; history.replaceState(history.state, '', '#' + li.id); show(li, false, true); });
+  lay.querySelector('.wly-n').addEventListener('click', () => { if (!cur || closing || asked || cambia) return; const li = items[(items.indexOf(cur) + 1) % items.length];
+    const vai = () => { history.replaceState(history.state, '', '#' + li.id); show(li, false, true); };
+    if (!vive()) { vai(); return; }
+    cambia = true; const c = cur, via = [box, tit].map(e => e.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -18px' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }));   // il progetto di prima esce verso l'alto, poi entra il nuovo
+    setTimeout(() => { cambia = false; if (cur === c && !closing && !asked) vai(); via.forEach(x => x.cancel()); }, 250); });
   document.querySelector('.hd a[aria-current="page"]')?.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (cur) { e.preventDefault(); close(); } else if (innerWidth > 900) { e.preventDefault(); e.stopPropagation(); document.querySelector('.hd:not(.hd-inv) .brand').click(); } });   // schermo diviso: un altro clic su Work richiude la lista e torna alla home
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !document.querySelector('dialog[open]')) close(); });
@@ -204,8 +256,16 @@
   if (v) { const z = () => { try { const d = v.duration || 0;                       // dalla home: riprende dal punto in cui era l'anteprima; altrimenti dall'inizio
       v.currentTime = from && d ? (from.t + (Date.now() - from.at) / 1000) % d : 0; } catch (e) {} if (!document.querySelector('.wstage.shut')) v.play().catch(() => {}); };
     if (v.readyState >= 1) z(); else v.addEventListener('loadedmetadata', z, { once: true });
+    // telefono: qui il video è solo sfondo e nessuno può fermarlo, quindi ogni pausa viene dal browser e si riparte sempre. Se il browser rifiuta di farlo partire
+    // (iPhone in risparmio energetico) al suo posto va la stessa sequenza come immagine animata, finché il video non parte davvero, al primo tocco.
+    const tel = matchMedia('(hover: none) and (max-width: 900px)').matches; let mos = null;
+    const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.src = v.dataset.mosso; v.after(mos); };
+    const parti = () => { if (!v.paused || document.hidden) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
+    if (tel) { v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
+      ['loadeddata', 'canplaythrough', 'stalled'].forEach(t => v.addEventListener(t, parti)); ['touchend', 'click'].forEach(t => addEventListener(t, parti, { passive: true, capture: true }));
+      addEventListener('pageshow', parti); setInterval(parti, 1200); }
     // telefono: se il browser blocca l'avvio automatico, riprova appena possibile e al primo tocco
-    const kick = () => { if (v.paused && !v._userPaused && !document.querySelector('.wstage.shut')) v.play().catch(() => {}); };
+    const kick = () => { if (tel) { parti(); return; } if (v.paused && !v._userPaused && !document.querySelector('.wstage.shut')) v.play().catch(() => {}); };
     v.addEventListener('canplay', kick); setTimeout(kick, 500); setTimeout(kick, 1500);
     ['touchstart', 'pointerdown', 'scroll'].forEach(t => addEventListener(t, kick, { passive: true, once: true }));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); }); }

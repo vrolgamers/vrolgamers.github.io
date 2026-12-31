@@ -387,6 +387,8 @@
         if (i0 < 0 || i1 < 0 || i0 === i1) return;                       // altre pagine: resta la tendina
         e.preventDefault(); e.stopImmediatePropagation();
         const d = i1 > i0 ? 1 : -1;
+        if (i1 === 0 && window.__sferaVia && matchMedia('(hover: none) and (max-width: 900px)').matches) {   // telefono, da Atelier a Work: la sfera si richiude su se stessa (sfera.js), poi compare Work
+          de.classList.add('sf-via'); setTimeout(() => { location.href = a.href; }, window.__sferaVia() + 40); return; }
         de.style.setProperty('--sd', d); de.classList.add('slide-out');
         try { sessionStorage.setItem('slidein', String(d)); } catch (err) {}
         setTimeout(() => { location.href = a.href; }, 460);
@@ -396,7 +398,7 @@
       e.preventDefault(); e.stopImmediatePropagation();
       const r = hd.getBoundingClientRect(), voci = [...hd.children].filter(c => c.offsetWidth), SU = 540, PS = 45;   // stessi tempi del passaggio a Work (home.js, apri)
       const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = Math.max(diviso ? 750 : 0, SU + PS * (voci.length - 1));   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
-      const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : matchMedia('(hover: none) and (max-width: 900px)').matches ? innerHeight - r.bottom : -r.top;   // su telefono il menu scende in fondo allo schermo
+      const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : matchMedia('(hover: none) and (max-width: 900px)').matches ? innerHeight - r.bottom - 16 : -r.top;   // su telefono il menu scende in fondo allo schermo
         // nella home il menu sta a metà altezza
       // si sposta cambiando "top", non con transform: con transform il browser lo disegna come livello a parte e il testo sembra in grassetto
       // a cascata: salendo da sinistra a destra, scendendo verso la home al contrario (richiesta dell'utente)
@@ -412,7 +414,7 @@
   /* ---- transizione fra pagine (solo link interni): i contenuti si richiudono a tendina verso l'alto, senza colore ---- */
   if (!reduce) {
     const root = document.documentElement;
-    addEventListener('pageshow', e => { if (e.persisted) root.classList.remove('leaving'); });   // tornando indietro la pagina è di nuovo intera
+    addEventListener('pageshow', e => { if (e.persisted) root.classList.remove('leaving', 'sf-via'); });   // tornando indietro la pagina è di nuovo intera
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -506,6 +508,24 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
   if (fisso) { svg.classList.add('fix'); if (window.__spa) svg.style.animation = 'none'; const m = () => { misura(); if (!raf) pulito(); }; m(); new ResizeObserver(m).observe(a); }
 });
 
+/* TELEFONO: la piccola sfera blu intorno ad "Atelier". La disegnano home.js nel menu iniziale e la stella qui sotto, durante la discesa del menu e dentro Atelier: stesso disegno e stesso orologio,
+   così passando da una pagina all'altra è sempre la stessa sfera, senza stacchi (richiesta dell'utente, 31/12/2026). Quadrati pieni davanti e vuoti dietro. */
+window.__sferetta = (() => {
+  const NP = 38, RG = 28, GOLD = Math.PI * (3 - Math.sqrt(5)), P = Array.from({ length: NP }, (_, i) => { const y = 1 - 2 * (i + .5) / NP, r = Math.sqrt(1 - y * y); return [Math.cos(GOLD * i) * r, y, Math.sin(GOLD * i) * r]; });
+  return (ctx, cx, cy, w, t, vis, alfa, acc) => {
+    if (t === null) t = Date.now() / 1000 % 86400;                      // l'ora vera: uguale in tutte le pagine
+    const ry = t * .42, rx = -.32 + Math.sin(t * .3) * .12, c1 = Math.cos(ry), s1 = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx), R = RG * (.55 + .45 * vis) * (1 + .04 * Math.sin(t * .9)), q = new Map();
+    for (const [x, y, z] of P) { const x1 = x * c1 + z * s1, z1 = z * c1 - x * s1, y1 = y * c2 - z1 * s2, z2 = y * s2 + z1 * c2, pf = 3.4 / (3.4 - z2);
+      const X = cx + x1 * R * pf, Y = cy + y1 * R * pf, k = Math.round((X - cx) / 6) + ',' + Math.round((Y - cy) / 6), p = q.get(k); if (!p || p[2] < z2) q.set(k, [X, Y, z2]); }
+    ctx.fillStyle = ctx.strokeStyle = acc; ctx.lineWidth = 1;
+    for (const [X, Y, z] of q.values()) { if (Math.abs(Y - cy) < 9 && Math.abs(X - cx) < w / 2 - 6) continue;   // passa vicino alla scritta senza coprirla
+      const d = (z + 1) / 2, s = 1.6 + 2.2 * d;
+      ctx.globalAlpha = (.25 + .75 * d) * alfa;
+      if (d < .4) ctx.strokeRect(X - s / 2, Y - s / 2, s, s); else ctx.fillRect(X - s / 2, Y - s / 2, s, s); }
+    ctx.globalAlpha = 1;
+  };
+})();
+
 /* TELEFONO, tutte le pagine: stella di simboli intorno alle voci del menu (richiesta dell'utente, 31/12/2026).
    Al tocco di una voce si apre in fretta e si ritrae, come al clic su computer; dentro una sezione resta piccola e viva intorno alla voce aperta.
    Un canvas solo, fuori dal body: così il passaggio fra le pagine non lo trascina via. home.js chiede a __stella quanto è aperta, per spegnere intanto i suoi simboli. */
@@ -513,24 +533,31 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
   if (!matchMedia('(hover: none) and (max-width: 900px)').matches || window.__stella) return;
   const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.id = 'stella'; cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);
-  const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = () => DG[(Math.random() * DG.length) | 0];
+  const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
+  const segni = (a, dx, dy) => a.classList.contains('brand') ? Array.from('✶⋆✦✧✷⋆') : a.parentElement.classList.contains('dd-pop') ? Array.from(!dx ? (dy < 0 ? '↑⇡↑' : '↓⇣↓') : dx > 0 ? '→⇢→' : '←⇠←') : null;   // clauxdio stelline, Contact freccette, come nella home (home.js)
   // [dx, dy, simboli da ferma, simboli in più al tocco]
   const RAGGI = [[0, -1, 4.4, 6.5], [0, 1, 2, 6.5], [1, -1, 2.8, 4], [-1, -1, 2.8, 4], [1, 1, 1.2, 4], [-1, 1, 1.2, 4], [1, 0, 2, 3.5], [-1, 0, 2, 3.5]];
   const SALE = 120, FERMA = 90, SCENDE = 560;                          // tempi del tocco, in ms
   const stelle = new Map();
   const di = a => { let v = stelle.get(a); if (!v) stelle.set(a, v = { t0: -1e9, q: 0, b: 0,
-    g: RAGGI.map(([dx, dy, n, m]) => ({ dx, dy, n, m, f: Math.random() * 6.3, w: .5 + Math.random() * .6, k: 1, c: Array.from({ length: Math.ceil((n + m) * 1.3) }, () => ({ s: pick(), t: 0, b: 0 })) })) }); return v; };
+    g: RAGGI.map(([dx, dy, n, m]) => ({ dx, dy, n, m, D: segni(a, dx, dy), f: Math.random() * 6.3, w: .5 + Math.random() * .6, k: 1, c: Array.from({ length: Math.ceil((n + m) * 1.3) }, () => ({ s: pick(segni(a, dx, dy)), t: 0, b: 0 })) })) }); return v; };
   const colpo = t => { const d = t - SALE - FERMA; return t < 0 ? 0 : t < SALE ? Math.sin(t / SALE * Math.PI / 2) : d < 0 ? 1 : d < SCENDE ? Math.pow(1 - d / SCENDE, 2) : 0; };
   let W = 0, H = 0, dpr = 1, sym = '', acc = '', gira = false, ultimo = 0, sporco = null;
   const misura = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
+  // sfera di Atelier: qui mentre il menu scende dalla home e dentro Atelier; arrivando dalla home c'è già, altrimenti cresce
+  const casa = document.body.classList.contains('is-home'), daCasa = root.classList.contains('arrive');
+  let palla = casa ? null : [...document.querySelectorAll('.hd:not(.hd-inv) a[aria-current="page"]')].find(a => /personal/.test(a.getAttribute('href') || '')) || null, pk = palla && daCasa ? 1 : 0;
+  if (casa) document.addEventListener('hd-slide', e => { const a = e.detail.voce; if (a && /personal/.test(a.getAttribute('href') || '')) { palla = a; pk = window.__sferaK || 0; via(); } });
+  window.__sferaMia = () => !!palla;
+  addEventListener('pageshow', e => { if (e.persisted && casa) palla = null; });
   const aperta = () => document.body.classList.contains('is-home') ? null : document.querySelector('.hd:not(.hd-inv) a[aria-current="page"]');
   const frame = now => {
     const sez = aperta(); if (sez) di(sez);
-    if (!stelle.size) { gira = false; return; }                         // niente da disegnare: il ciclo si ferma
+    if (!stelle.size && !palla) { gira = false; return; }                         // niente da disegnare: il ciclo si ferma
     requestAnimationFrame(frame);
     const mosso = [...stelle.values()].some(v => now - v.t0 < SALE + FERMA + SCENDE);
-    if (now - ultimo < (mosso ? 15 : calmo ? 400 : 48)) return;         // da ferma bastano 20 fotogrammi al secondo
+    if (now - ultimo < (mosso ? 15 : calmo ? 400 : palla ? 30 : 48)) return;         // da ferma bastano 20 fotogrammi al secondo
     const dt = Math.min(.1, (now - ultimo) / 1000), t = calmo ? 3 : now / 1000; ultimo = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (sporco) ctx.clearRect(...sporco); sporco = null;
     const o = cv.getBoundingClientRect(), piu = (r, x, y) => ({ l: r.left - x, r: r.right + x, t: r.top - o.top - y, b: r.bottom - o.top + y });
@@ -540,6 +567,9 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
     const scuro = document.body.classList.contains('is-work');
     ctx.font = sym; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    if (palla) { const r = palla.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top, esce = root.classList.contains('sf-via') || root.classList.contains('slide-out');
+      pk += ((esce ? 0 : 1) - pk) * Math.min(1, dt * (esce ? 7 : 5)); window.__sferetta(ctx, cx, cy, r.width, calmo ? 3 : null, pk, pk, acc);
+      x0 = cx - 46; x1 = cx + 46; y0 = cy - 46; y1 = cy + 46; }
     for (const [a, v] of stelle) {
       v.b = calmo ? 0 : colpo(now - v.t0); v.q += ((a === sez ? 1 : 0) - v.q) * (calmo ? 1 : Math.min(1, dt * 4));
       if (!a.isConnected || (a !== sez && v.q < .02 && now - v.t0 > SALE + FERMA + SCENDE)) { stelle.delete(a); continue; }
@@ -547,9 +577,9 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
       for (const g of v.g) {
         const L = g.n * v.q * (.74 + .22 * Math.sin(t * (g.w + .5) + g.f) + .12 * Math.sin(t * g.w * 3 + g.f * 2)) + g.m * g.k * v.b;
         for (let k = 0; k < g.c.length && k < L; k++) {
-          const c = g.c[k], x = g.dy ? cx + g.dx * (k + 2) * CW : (g.dx > 0 ? r.right + 7 : r.left - 7) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + 2.2) * CH;
+          const c = g.c[k], x = g.dy ? cx + g.dx * (k + (a === palla ? 4 : 2)) * CW : (g.dx > 0 ? r.right + 7 : r.left - 7) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + (a === palla ? 4 : 2.2)) * CH;   // intorno ad Atelier parte da fuori la sfera
           if (x < 6 || x > W - 6 || y < 6 || y > H - 5 || vie.some(z => x > z.l && x < z.r && y > z.t && y < z.b)) continue;
-          if (now > c.t) { if (c.t && !calmo) c.s = pick(); c.t = now + (v.b > .05 ? 70 + Math.random() * 90 : 250 + Math.random() * 600); c.b = Math.random(); }
+          if (now > c.t) { if (c.t && !calmo) c.s = pick(g.D); c.t = now + (v.b > .05 ? 70 + Math.random() * 90 : 250 + Math.random() * 600); c.b = Math.random(); }
           ctx.fillStyle = c.b < (v.b > .05 ? .45 : .28) ? acc : scuro || c.b > .9 ? '#fff' : '#000';
           ctx.globalAlpha = Math.min(1, L - k) * Math.max(.35, 1 - .08 * k); ctx.fillText(c.s, x, y);
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);

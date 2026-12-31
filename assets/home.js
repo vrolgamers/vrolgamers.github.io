@@ -428,19 +428,21 @@
 })();
 
 /* TELEFONO, home: senza mouse il menu non ha hover, quindi intorno alle voci c'è sempre una piccola animazione a riposo (richiesta dell'utente, 30/12/2026).
-   Riprende l'effetto che ogni voce ha su computer, molto più piccolo: Work una stellina in bianco e nero con qualche simbolo blu, clauxdio e Contact solo due o tre segni in orizzontale di fianco alla scritta, Atelier una piccola sfera di pochi quadrati blu
+   Riprende l'effetto che ogni voce ha su computer, molto più piccolo: Work una stellina di simboli in bianco e nero con qualche blu, clauxdio la stessa ma di sole stelline, Contact di sole freccette, Atelier una piccola sfera di pochi quadrati blu
    grande quanto la scritta. Ogni voce resta nel suo spazio, senza toccare le vicine (richiesta dell'utente, iPhone 13 mini).
    Un solo canvas, una striscia al centro dello schermo. Su telefono gli effetti grandi del computer (stella in fx.js, sfera qui sopra) sono spenti: toccando una voce si accende un po' di più questo. */
 (() => {
   if (!document.body.classList.contains('is-home') || !matchMedia('(hover: none)').matches) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
   const cv = document.createElement('canvas'); cv.id = 'riposo'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'), CW = 9, CH = 10, HH = 140, GOLD = Math.PI * (3 - Math.sqrt(5));
-  const DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = () => DG[(Math.random() * DG.length) | 0];
+  const ctx = cv.getContext('2d'), CW = 9, CH = 10, HH = 140;
+  const DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
+  // clauxdio solo stelline, Contact solo freccette (richiesta dell'utente, 31/12/2026); niente ↗ ↔ ✴ ✳: su iPhone diventano emoji
+  const STELLINE = Array.from('✶⋆✦✧✷⋆'), FRECCE = (dx, dy) => Array.from(!dx ? (dy < 0 ? '↑⇡↑' : '↓⇣↓') : dx > 0 ? '→⇢→' : '←⇠←');
   // raggi: [dx, dy, lunghezza in simboli]; forza: opacità
   const TIPI = {
-    brand:   { forza: .5, raggi: [[1, 0, 3]] },
-    contact: { forza: .5, raggi: [[-1, 0, 3]] },
+    brand:   { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
+    contact: { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
     work:    { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
     atelier: { forza: .8, raggi: [], sfera: 28 },
   };
@@ -448,11 +450,10 @@
   const STELLA = [[0, -1, 4.6], [0, 1, 4.6], [1, -1, 2.6], [-1, -1, 2.6], [1, 1, 2.6], [-1, 1, 2.6], [1, 0, 2.6], [-1, 0, 2.6]];
   const voci = [...document.querySelectorAll('.hd > a, .hd > .dd > a')].map((a, i) => {
     const h = a.getAttribute('href') || '', tipo = a.classList.contains('brand') ? 'brand' : /work/.test(h) ? 'work' : /personal/.test(h) ? 'atelier' : 'contact', T = TIPI[tipo];
-    const fai = R => R.map(([dx, dy, n]) => ({ dx, dy, n, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
-      c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(), t: 0, b: Math.random() })) }));
-    return { a, i, tipo, T, vis: 0, st: 0, raggi: fai(T.raggi), stella: tipo === 'brand' || tipo === 'contact' ? fai(STELLA) : [] };
+    const fai = R => R.map(([dx, dy, n]) => ({ dx, dy, n, D: tipo === 'brand' ? STELLINE : tipo === 'contact' ? FRECCE(dx, dy) : null, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
+      c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(tipo === 'brand' ? STELLINE : tipo === 'contact' ? FRECCE(dx, dy) : null), t: 0, b: Math.random() })) }));
+    return { a, i, tipo, T, vis: T.sfera && root.classList.contains('arrive') ? 1 : 0, st: 0, raggi: fai(T.raggi), stella: tipo === 'brand' || tipo === 'contact' ? fai(STELLA) : [] };
   });
-  const NP = 38, P = Array.from({ length: NP }, (_, i) => { const y = 1 - 2 * (i + .5) / NP, r = Math.sqrt(1 - y * y); return [Math.cos(GOLD * i) * r, y, Math.sin(GOLD * i) * r]; });
   let W = 0, dpr = 1, sym = '', acc = '', last = 0, giu = 1, t = reduce ? 3 : 0;
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; cv.width = W * dpr; cv.height = HH * dpr;
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
@@ -480,15 +481,8 @@
       v.vis += ((pronta ? 1 : 0) - v.vis) * Math.min(1, dt * (pronta ? 1.8 : 14)); if (v.vis < .01) return;
       if (!reduce && (v.tipo === 'work' || v.T.sfera)) { const giro = Math.floor((t - 1.5 - i * PASSO) / GIRO); if (giro !== v.giro) { if (giro >= 0) lampo(v); v.giro = giro; } }
       const onda = reduce ? -9 : ((t - 1.5 - i * PASSO + GIRO * 9) % GIRO) * VEL, F = v.T.forza * v.vis * (v.a.closest('.hd > *').classList.contains('thv') ? 1.4 : 1);
-      if (v.T.sfera) {                                                  // Atelier: piccola sfera, quadrati pieni davanti e vuoti dietro, sulla griglia dei simboli
-        const ry = t * .42, rx = -.32 + Math.sin(t * .3) * .12, c1 = Math.cos(ry), s1 = Math.sin(ry), c2 = Math.cos(rx), s2 = Math.sin(rx), R = v.T.sfera * (.55 + .45 * v.vis) * (1 + .04 * Math.sin(t * .9)), q = new Map();
-        for (const [x, y, z] of P) { const x1 = x * c1 + z * s1, z1 = z * c1 - x * s1, y1 = y * c2 - z1 * s2, z2 = y * s2 + z1 * c2, pf = 3.4 / (3.4 - z2);
-          const X = cx + x1 * R * pf, Y = cy + y1 * R * pf, k = Math.round((X - cx) / 6) + ',' + Math.round((Y - cy) / 6), p = q.get(k); if (!p || p[2] < z2) q.set(k, [X, Y, z2]); }
-        ctx.fillStyle = ctx.strokeStyle = acc;
-        for (const [X, Y, z] of q.values()) { if (Math.abs(Y - cy) < 9 && Math.abs(X - cx) < r.width / 2 - 6) continue;   // passa vicino alla scritta senza coprirla
-          const d = (z + 1) / 2, s = 1.6 + 2.2 * d;
-          ctx.globalAlpha = (.25 + .75 * d) * v.vis * giu;
-          if (d < .4) ctx.strokeRect(X - s / 2, Y - s / 2, s, s); else ctx.fillRect(X - s / 2, Y - s / 2, s, s); }
+      if (v.T.sfera) {                                                  // Atelier: piccola sfera di quadrati (sferetta, in fx.js: è la stessa che resta intorno alla voce dentro Atelier)
+        window.__sferaK = v.vis * giu; if (window.__sferetta && !(window.__sferaMia && __sferaMia())) __sferetta(ctx, cx, cy, r.width, reduce ? 3 : null, v.vis, v.vis * giu, acc);
       }
       v.st += ((v.a.parentElement.classList.contains('open') ? 1 : 0) - v.st) * Math.min(1, dt * 6);
       if (window.__stella && __stella(v.a) > .12) return;              // al tocco c'è la stella grande di fx.js: intanto questi simboli si fanno da parte
@@ -498,20 +492,20 @@
           const a = Math.min(1, L - k); if (a <= 0) return;
           const x = g.dy ? cx + g.dx * (k + 2) * CW : (g.dx > 0 ? r.right + 5 : r.left - 5) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + 2.2) * CH;   // l'ovale sporge un po' dalla scritta
           if (x < 7 || x > W - 7 || !fuori(x, y)) return;
-          if (!reduce && t > c.t) { if (c.t) c.s = pick(); c.t = t + .25 + Math.random() * .6; c.b = Math.random(); }
+          if (!reduce && t > c.t) { if (c.t) c.s = pick(g.D); c.t = t + .25 + Math.random() * .6; c.b = Math.random(); }
           ctx.fillStyle = c.b < .25 ? '#fff' : c.b > .7 ? acc : '#000'; ctx.globalAlpha = a * v.st * v.vis * (1 - .1 * k); ctx.fillText(c.s, x, y);
         });
       }
-      const lato = v.tipo === 'brand' ? r.left + 11 + CW / 2 : v.tipo === 'contact' ? r.right - 11 - CW / 2 : cx;
+      const lato = cx;
       for (const g of v.raggi) {
         const m = Math.max(Math.abs(g.dx), Math.abs(g.dy)), L = g.n * (.62 + .26 * Math.sin(t * g.w + g.f) + .12 * Math.sin(t * g.w * 2.7 + g.f * 2)), da = v.T.sfera ? 4 : 0;   // il raggio respira; quelli di Atelier escono dalla sfera
         g.c.forEach((c, k) => {
           const a = Math.min(1, L - k); if (a <= 0) return;
           const n = k + 2 + da, x = g.dy ? lato + Math.round(n * g.dx / m) * CW : (g.dx > 0 ? r.right - 11 : r.left + 11) + g.dx * (k + 1) * CW, y = cy + Math.round(n * g.dy / m) * CH;   // orizzontali: di fianco alla scritta
           if (x < 7 || x > W - 7 || (g.dy && !libero(x, y))) return;
-          if (!reduce && t > c.t) { if (c.t) c.s = pick(); c.t = t + .3 + Math.random() * .7; c.b = Math.random(); }
+          if (!reduce && t > c.t) { if (c.t) c.s = pick(g.D); c.t = t + .3 + Math.random() * .7; c.b = Math.random(); }
           const d = onda - k, su = d > -.7 && d < 2.5;
-          ctx.fillStyle = c.b < .3 ? '#fff' : v.tipo === 'work' && (su || c.b > .8) ? acc : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
+          ctx.fillStyle = c.b < .3 ? '#fff' : !v.T.sfera && (su || c.b > .8) ? acc : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
           ctx.fillText(c.s, x, y);
         });
       }
