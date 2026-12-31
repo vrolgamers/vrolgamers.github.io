@@ -320,8 +320,19 @@
     document.body.appendChild(c);
     const lab = c.querySelector('span');
     let x = window.__xy ? window.__xy.x : innerWidth / 2, y = window.__xy ? window.__xy.y : innerHeight / 2, cx = x, cy = y;
+    // sopra il player di YouTube (o fuori dalla finestra) il browser non dice più dov'è il mouse: il mirino sparisce e torna quando si esce
+    const via = () => c.classList.add('via');
+    document.addEventListener('pointerover', e => { if (e.target.tagName === 'IFRAME') via(); });
+    if (fine) document.documentElement.addEventListener('mouseleave', via);
+    // entrando nel player a volte non arriva nessun segnale: con il film aperto il mirino sparisce appena smette di ricevere movimenti
+    let fermo = 0;
+    addEventListener('blur', () => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') via(); });
     addEventListener('pointermove', e => {
+      clearTimeout(fermo);
+      if (e.target.tagName === 'IFRAME') { via(); return; }
+      if (document.querySelector('.yt iframe')) fermo = setTimeout(via, 200);
       x = e.clientX; y = e.clientY;
+      if (c.classList.contains('via')) { c.classList.remove('via'); cx = x; cy = y; }
       const t = e.target.closest && e.target.closest('[data-open], .clip, .stack > div, .cs-next, .table a, .table .wt, .px');
       let word = '';
       if (t) {
@@ -508,6 +519,10 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
   if (fisso) { svg.classList.add('fix'); if (window.__spa) svg.style.animation = 'none'; const m = () => { misura(); if (!raf) pulito(); }; m(); new ResizeObserver(m).observe(a); }
 });
 
+/* TELEFONO, Contact: frecce che puntano verso la scritta e, in mezzo, quadratini (▪, disegnati a mano: come carattere cambierebbero da un telefono all'altro) */
+window.__frecce = (dx, dy) => Array.from((!dx ? (dy < 0 ? '↓⇣' : '↑⇡') : dx > 0 ? '←⇠' : '→⇢') + '▪▪');
+window.__segno = (ctx, s, x, y) => { if (s === '▪') ctx.fillRect(x - 2.25, y - 2.25, 4.5, 4.5); else ctx.fillText(s, x, y); };
+
 /* TELEFONO: la piccola sfera blu intorno ad "Atelier". La disegnano home.js nel menu iniziale e la stella qui sotto, durante la discesa del menu e dentro Atelier: stesso disegno e stesso orologio,
    così passando da una pagina all'altra è sempre la stessa sfera, senza stacchi (richiesta dell'utente, 31/12/2026). Quadrati pieni davanti e vuoti dietro. */
 window.__sferetta = (() => {
@@ -534,7 +549,7 @@ window.__sferetta = (() => {
   const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.id = 'stella'; cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);
   const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
-  const segni = (a, dx, dy) => a.classList.contains('brand') ? Array.from('✶⋆✦✧✷⋆') : a.parentElement.classList.contains('dd-pop') ? Array.from(!dx ? (dy < 0 ? '↑⇡↑' : '↓⇣↓') : dx > 0 ? '→⇢→' : '←⇠←') : null;   // clauxdio stelline, Contact freccette, come nella home (home.js)
+  const segni = (a, dx, dy) => a.classList.contains('brand') ? Array.from('✶⋆✦✧✷⋆') : a.parentElement.classList.contains('dd-pop') ? window.__frecce(dx, dy) : null;   // clauxdio stelline, Contact freccette e quadratini, come nella home (home.js)
   // [dx, dy, simboli da ferma, simboli in più al tocco]
   const RAGGI = [[0, -1, 4.4, 6.5], [0, 1, 2, 6.5], [1, -1, 2.8, 4], [-1, -1, 2.8, 4], [1, 1, 1.2, 4], [-1, 1, 1.2, 4], [1, 0, 2, 3.5], [-1, 0, 2, 3.5]];
   const SALE = 120, FERMA = 90, SCENDE = 560;                          // tempi del tocco, in ms
@@ -580,8 +595,8 @@ window.__sferetta = (() => {
           const c = g.c[k], x = g.dy ? cx + g.dx * (k + (a === palla ? 4 : 2)) * CW : (g.dx > 0 ? r.right + 7 : r.left - 7) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + (a === palla ? 4 : 2.2)) * CH;   // intorno ad Atelier parte da fuori la sfera
           if (x < 6 || x > W - 6 || y < 6 || y > H - 5 || vie.some(z => x > z.l && x < z.r && y > z.t && y < z.b)) continue;
           if (now > c.t) { if (c.t && !calmo) c.s = pick(g.D); c.t = now + (v.b > .05 ? 70 + Math.random() * 90 : 250 + Math.random() * 600); c.b = Math.random(); }
-          ctx.fillStyle = c.b < (v.b > .05 ? .45 : .28) ? acc : scuro || c.b > .9 ? '#fff' : '#000';
-          ctx.globalAlpha = Math.min(1, L - k) * Math.max(.35, 1 - .08 * k); ctx.fillText(c.s, x, y);
+          ctx.fillStyle = c.b < (v.b > .05 ? .45 : .28) ? acc : scuro || c.b > (c.s === '▪' ? .62 : .9) ? '#fff' : '#000';
+          ctx.globalAlpha = Math.min(1, L - k) * Math.max(.35, 1 - .08 * k); __segno(ctx, c.s, x, y);
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
       }

@@ -136,6 +136,11 @@
     new MutationObserver(stato).observe(d, { attributes: true, attributeFilter: ['class'] }); });
   stato();
   if (matchMedia('(hover: hover)').matches) document.querySelectorAll('.hd > .dd').forEach(d => d.addEventListener('mouseenter', () => { if (!d.classList.contains('open')) closeAll(); }));   // passando su un'altra voce le scritte lasciano il posto
+  // tasto "copy" sotto la mail (telefono): copia l'indirizzo e lo conferma per un attimo
+  document.querySelectorAll('.copia').forEach(b => { let t = 0; b.addEventListener('click', async () => {
+    const m = b.parentElement.querySelector('.pmail').getAttribute('href').replace('mailto:', ''); let ok = true;
+    try { await navigator.clipboard.writeText(m); } catch (e) { const i = document.createElement('textarea'); i.value = m; i.readOnly = true; i.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(i); i.select(); i.setSelectionRange(0, 99); ok = document.execCommand('copy'); i.remove(); }
+    if (!ok) return; b.textContent = 'copied'; b.classList.add('ok'); clearTimeout(t); t = setTimeout(() => { b.textContent = 'copy'; b.classList.remove('ok'); }, 1600); }); });
   // da Work e Atelier, "Contact" porta qui con le scritte già aperte
   const daFuori = () => { if (location.hash !== '#contact') return; const d = sw.find(x => /#contact/.test(x.querySelector(':scope > a').getAttribute('href')));
     history.replaceState(history.state, '', location.pathname); if (d) setTimeout(() => apri(d, true), 350); };
@@ -437,12 +442,12 @@
   const cv = document.createElement('canvas'); cv.id = 'riposo'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
   const ctx = cv.getContext('2d'), CW = 9, CH = 10, HH = 140;
   const DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
-  // clauxdio solo stelline, Contact solo freccette (richiesta dell'utente, 31/12/2026); niente ↗ ↔ ✴ ✳: su iPhone diventano emoji
-  const STELLINE = Array.from('✶⋆✦✧✷⋆'), FRECCE = (dx, dy) => Array.from(!dx ? (dy < 0 ? '↑⇡↑' : '↓⇣↓') : dx > 0 ? '→⇢→' : '←⇠←');
+  // clauxdio solo stelline, Contact freccette che vanno verso la scritta e quadratini chiari e scuri (richiesta dell'utente, 31/12/2026; __frecce e __segno in fx.js); niente ↗ ↔ ✴ ✳: su iPhone diventano emoji
+  const STELLINE = Array.from('✶⋆✦✧✷⋆'), FRECCE = (dx, dy) => window.__frecce(dx, dy);
   // raggi: [dx, dy, lunghezza in simboli]; forza: opacità
   const TIPI = {
     brand:   { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
-    contact: { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
+    contact: { forza: 1.2, raggi: [[0, -1, 4.4], [0, 1, 4.4], [1, -1, 2.4], [-1, -1, 2.4], [1, 1, 2.4], [-1, 1, 2.4]], entra: 1.1 },   // entra: simboli al secondo verso la scritta
     work:    { forza: 1.2, raggi: [[0, -1, 4], [0, 1, 4], [1, -1, 1.6], [-1, -1, 1.6], [1, 1, 1.6], [-1, 1, 1.6]] },
     atelier: { forza: .8, raggi: [], sfera: 28 },
   };
@@ -493,20 +498,21 @@
           const x = g.dy ? cx + g.dx * (k + 2) * CW : (g.dx > 0 ? r.right + 5 : r.left - 5) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + 2.2) * CH;   // l'ovale sporge un po' dalla scritta
           if (x < 7 || x > W - 7 || !fuori(x, y)) return;
           if (!reduce && t > c.t) { if (c.t) c.s = pick(g.D); c.t = t + .25 + Math.random() * .6; c.b = Math.random(); }
-          ctx.fillStyle = c.b < .25 ? '#fff' : c.b > .7 ? acc : '#000'; ctx.globalAlpha = a * v.st * v.vis * (1 - .1 * k); ctx.fillText(c.s, x, y);
+          ctx.fillStyle = c.b < .25 ? '#fff' : c.b > .7 ? acc : '#000'; ctx.globalAlpha = a * v.st * v.vis * (1 - .1 * k); __segno(ctx, c.s, x, y);
         });
       }
       const lato = cx;
       for (const g of v.raggi) {
         const m = Math.max(Math.abs(g.dx), Math.abs(g.dy)), L = g.n * (.62 + .26 * Math.sin(t * g.w + g.f) + .12 * Math.sin(t * g.w * 2.7 + g.f * 2)), da = v.T.sfera ? 4 : 0;   // il raggio respira; quelli di Atelier escono dalla sfera
-        g.c.forEach((c, k) => {
-          const a = Math.min(1, L - k); if (a <= 0) return;
-          const n = k + 2 + da, x = g.dy ? lato + Math.round(n * g.dx / m) * CW : (g.dx > 0 ? r.right - 11 : r.left + 11) + g.dx * (k + 1) * CW, y = cy + Math.round(n * g.dy / m) * CH;   // orizzontali: di fianco alla scritta
+        let va = 0; if (v.T.entra && !reduce) { g.va = (g.va ?? Math.random()) + dt * v.T.entra; if (g.va >= 1) { g.va -= 1; g.c.shift(); g.c.push({ s: pick(g.D), t: 1e9, b: Math.random() }); } va = g.va; }   // scorrono verso la scritta
+        g.c.forEach((c, k0) => {
+          const k = v.T.entra ? k0 + 1 - va : k0, a = Math.min(1, L - k0 + (v.T.entra ? va - .5 : 0)) * (v.T.entra && !k0 ? 1 - va : 1); if (a <= 0) return;
+          const n = k + 2 + da - (v.T.entra ? .6 : 0), x = g.dy ? lato + (v.T.entra ? n * g.dx / m : Math.round(n * g.dx / m)) * CW : (g.dx > 0 ? r.right - 11 : r.left + 11) + g.dx * (k + 1) * CW, y = cy + (v.T.entra ? n * g.dy / m : Math.round(n * g.dy / m)) * CH;   // orizzontali: di fianco alla scritta
           if (x < 7 || x > W - 7 || (g.dy && !libero(x, y))) return;
           if (!reduce && t > c.t) { if (c.t) c.s = pick(g.D); c.t = t + .3 + Math.random() * .7; c.b = Math.random(); }
           const d = onda - k, su = d > -.7 && d < 2.5;
           ctx.fillStyle = c.b < .3 ? '#fff' : !v.T.sfera && (su || c.b > .8) ? acc : '#000'; ctx.globalAlpha = a * Math.min(1, F * (1 - .5 * k / g.n) + (su ? .3 * v.vis : 0)) * giu;
-          ctx.fillText(c.s, x, y);
+          __segno(ctx, c.s, x, y);
         });
       }
     });

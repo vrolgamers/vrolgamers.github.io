@@ -83,6 +83,30 @@
   const riga = li => { const q = row(li), t = new DOMMatrix(getComputedStyle(li).transform), L = lay.getBoundingClientRect();   // dov'è la riga, vista dalla finestra (senza lo scorrimento in corso)
     return `inset(${Math.max(0, q.top - t.m42 - L.top)}px ${Math.max(0, L.right - q.right + t.m41)}px ${Math.max(0, L.bottom - q.bottom + t.m42)}px ${Math.max(0, q.left - t.m41 - L.left)}px)`; };
   const INTERA = 'inset(-70px -70px -70px -70px)';                     // oltre i bordi: lascia vedere l'ombra
+  /* scalinata 3D, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): main scorre a scatti, un progetto ogni PS px. Il gradino in cima è quello scelto (.su, blu e ingrandito); gli altri scendono verso il fondo,
+     un po' più piccoli e più a sinistra. Quello che passa si ribalta sopra il bordo e ricompare in fondo alla scala, così è sempre completa. */
+  const scala = giu && (() => {
+    const N = items.length, PS = 46, G = 1.55, H = 21, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
+    for (let i = 0; i < N; i++) { const s = document.createElement('i'); s.className = 'wsn'; s.style.top = i * PS + 'px'; s.setAttribute('aria-hidden', 'true'); table.append(s); }
+    const S = d => d < 1 ? G - (G - 1) * d : 1 - .02 * (d - 1);                    // grandezza alla distanza d dalla cima
+    const Y = d => d < 1 ? d * (H * G + 9) : H * G + 9 + (d - 1) * 27 - .2 * (d - 1) * (d - 1);
+    const X = d => -9 - (d < 1 ? d * 6 : 6 + (d - 1) * 8.5);
+    const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p);
+      A.forEach((a, i) => { let d = i - p, x, y, s, rot = 0;
+        if (d >= 0) { x = X(d); y = Y(d); s = S(d); }
+        else if (d > -.5) { x = X(0); y = Y(0) + d * 24; s = G; rot = -d * 180; }          // si ribalta all'indietro sopra la cima
+        else { const w = d + N; x = X(Math.min(w, N - 1)); y = Y(Math.min(w, N - 1)); s = S(Math.min(w, N - 1)); rot = Math.max(0, 1 + d) * 180; if (d <= -1) { x = X(w); y = Y(w); s = S(w); rot = 0; } }
+        a.style.transform = `translate(${x.toFixed(2)}px, ${(top + y).toFixed(2)}px)${rot ? ` perspective(420px) rotateX(${rot.toFixed(1)}deg)` : ''} scale(${s.toFixed(4)})`;
+        a.style.visibility = rot > 88 ? 'hidden' : '';
+        items[i].style.zIndex = 30 - Math.round(d < -.5 ? d + N : Math.max(0, d)); });
+      if (su !== chi) { chi = su; items.forEach((li, i) => li.classList.toggle('su', i === su)); } };
+    const misura = () => { const h = main.clientHeight, tot = 26 + 22 + Y(N - 1) + H, y0 = Math.max(12, (h - tot) / 2); top = y0 + 26 + 22;
+      main.style.setProperty('--sy', y0 + 'px'); main.style.setProperty('--sh', h + (N - 1) * PS + 'px'); disegna(); };
+    main.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(disegna); }, { passive: true });
+    misura(); addEventListener('resize', misura); addEventListener('load', misura); new ResizeObserver(misura).observe(main);
+    return { cima: li => Math.abs(main.scrollTop / PS - items.indexOf(li)) < .06,
+      vai: (li, subito) => { main.scrollTo({ top: items.indexOf(li) * PS, behavior: subito || reduce ? 'instant' : 'smooth' }); if (subito) disegna(); } };
+  })();
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
   const row = li => li.querySelector(':scope > a').getBoundingClientRect();
@@ -115,6 +139,7 @@
     const salto = !!cur;
     if (cur) { const o = cur; empty(o); o.classList.remove('open'); o.querySelector(':scope > a').setAttribute('aria-expanded', 'false'); } else lock(true);
     if (table.classList.contains('mini') && fin()) items.forEach(q => q.classList.toggle('hov', q === li));   // dietro la finestra resta aperta la riga di questo progetto
+    if (scala) scala.vai(li, true);
     cur = li; gioca(); li.classList.add('open'); if (giu) items.forEach(q => q.classList.toggle('blu', q === li)); li.querySelector(':scope > a').setAttribute('aria-expanded', 'true');
     const r = row(li); fuori(); fill(li); lay.classList.add('on');
     if (!passo) back.focus({ preventScroll: true });
@@ -135,8 +160,8 @@
   };
   const hide = () => {
     const li = cur; if (!li || closing) return; const k0 = getComputedStyle(lay).clipPath; stop(); closing = true;
-    const a = li.querySelector(':scope > a'); let r = row(li);
-    if (giu) li.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const a = li.querySelector(':scope > a'); if (scala) scala.vai(li, true); let r = row(li);
+    if (giu) {}
     else if (r.top < 60 || r.bottom > innerHeight - 20) { scrollTo({ top: scrollY + r.top - innerHeight * .5, behavior: 'instant' }); r = row(li); }   // la riga era fuori schermo
     const end = () => {
       stop(); fuori(); box.style.opacity = ''; root.classList.remove('wly-via'); empty(li); cur = null; closing = asked = false; lay.classList.remove('on'); lock(false);
@@ -168,7 +193,8 @@
   items.forEach(li => {
     li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
       if (!vive()) { open(li); return; }
-      if (cur || tocco) return; tocco = true; li.classList.add('blu'); setTimeout(() => { tocco = false; if (!cur) open(li); }, 300); });   // prima il rettangolo diventa blu, poi si apre
+      if (cur || tocco) return; tocco = true; li.classList.add('blu'); const t0 = performance.now(), su = scala.cima(li); if (!su) scala.vai(li);
+      const pronto = () => { if (!scala.cima(li) && performance.now() - t0 < 1100) { requestAnimationFrame(pronto); return; } setTimeout(() => { tocco = false; if (!cur) open(li); }, su ? 260 : 140); }; pronto(); });   // il gradino diventa blu, sale in cima alla scala e poi si apre
     li.querySelector('[data-close]')?.addEventListener('click', close);
   });
   back.addEventListener('click', close); vel.addEventListener('click', close);
@@ -256,23 +282,23 @@
     // telefono: qui il video è solo sfondo e nessuno può fermarlo, quindi ogni pausa viene dal browser e si riparte sempre. Se il browser rifiuta di farlo partire
     // (iPhone in risparmio energetico) al suo posto va la stessa sequenza come immagine animata, finché il video non parte davvero, al primo tocco.
     const tel = matchMedia('(hover: none) and (max-width: 900px)').matches; let mos = null;
-    // telefono: il video si scarica tutto (barra verticale) e parte da solo appena è pronto, così non si vede mai a scatti o a bassa qualità (richiesta dell'utente)
-    const stage = document.querySelector('.wstage'), car = document.createElement('i'); car.className = 'wcar'; car.innerHTML = '<b></b>'; car.setAttribute('aria-hidden', 'true');
-    const pronto = () => { car.style.setProperty('--car', 1); stage.classList.add('pronto'); };
+    // telefono: il primo fotogramma appare piano (2,6 s) mentre il video si scarica tutto; il video parte sopra appena è pronto, mai prima che il fotogramma sia comparso, così non si vede a scatti o a bassa qualità (richiesta dell'utente)
+    const stage = document.querySelector('.wstage'), ini = new Image(); ini.alt = ''; ini.className = 'wini'; let visto = Promise.resolve();
+    const pronto = () => stage.classList.add('pronto');
+    const inizio = () => { if (!v.dataset.ini || matchMedia('(orientation: landscape)').matches) return;
+      visto = new Promise(ok => { ini.onload = () => { v.before(ini); ini.offsetWidth; ini.classList.add('on'); setTimeout(ok, 2400); }; ini.onerror = ok; ini.src = v.dataset.ini; }); };
     const carica = async () => {
       const lista = (matchMedia('(orientation: portrait)').matches ? [v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') === 'probably' && v.dataset.vh, v.dataset.v] : [v.dataset.m]).filter(Boolean);
       const metti = src => { v.src = src; v.load(); parti(); };
       v.addEventListener('error', () => { lista.shift(); if (lista[0]) metti(lista[0]); });      // formato non letto da questo telefono: il successivo
       try {
-        const r = await fetch(lista[0]); if (!r.ok) throw 0;
-        const tot = +r.headers.get('content-length') || 0, pezzi = [], g = r.body.getReader(); let n = 0;
-        for (;;) { const { done, value } = await g.read(); if (done) break; pezzi.push(value); n += value.length; if (tot) car.style.setProperty('--car', Math.min(1, n / tot).toFixed(3)); }
-        metti(URL.createObjectURL(new Blob(pezzi, { type: 'video/mp4' })));
+        inizio(); const r = await fetch(lista[0]); if (!r.ok) throw 0;
+        const b = await r.blob(); await visto; metti(URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
       } catch (e) { metti(lista[0]); }
     };
     const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.onload = pronto; mos.src = v.dataset.mosso; v.after(mos); };
     const parti = () => { if (!v.paused || document.hidden || (tel && !v.src)) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
-    if (tel) { stage.append(car); v.addEventListener('playing', pronto); carica(); v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
+    if (tel) { v.addEventListener('playing', pronto); carica(); v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
       ['loadeddata', 'canplaythrough', 'stalled'].forEach(t => v.addEventListener(t, parti)); ['touchend', 'click'].forEach(t => addEventListener(t, parti, { passive: true, capture: true }));
       addEventListener('pageshow', parti); setInterval(parti, 1200); }
     // telefono: se il browser blocca l'avvio automatico, riprova appena possibile e al primo tocco
