@@ -837,7 +837,7 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
 .sf-menu button.on::before { border-radius: 99px; inset: -2px -4px; }
 
 /* telefono, home: animazione a riposo intorno alle voci del menu (fine di home.js) */
-#stella { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3500; pointer-events: none; }   /* stella al tocco e intorno alla sezione aperta (fine di fx.js) */
+#stella { position: fixed; left: 0; top: 0; width: 100%; height: min(300px, 100%); z-index: 3500; pointer-events: none; }   /* stella al tocco e intorno alla sezione aperta (fine di fx.js) */
 #riposo { position: fixed; left: 0; top: 50%; width: 100%; height: 140px; margin-top: -70px; z-index: 3; pointer-events: none; }
 @media (hover: none) {
   html:not(.hd-slide) body.is-home .hd > .dd > a:not(.brand) { transition: color .55s ease, scale .55s ease !important; }

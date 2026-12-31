@@ -291,7 +291,7 @@
   .sf-lab { top: calc(50% - 40px + var(--bh, 0px) / 2); }
 }
 /* telefono: nella sfera i video non girano, e il loro riquadro grigio copriva l'immagine; al loro posto c'è un'immagine animata (sfera.js) */
-@media (hover: none) and (max-width: 900px) { .sf-c video { display: none; } }
+@media (hover: none) and (max-width: 900px) { .sf-c video { display: none; } .sf-c { will-change: transform, opacity; } }
 
 /* tag della sezione (NFT, SanLevigo) sotto titolo e dettagli dell'opera aperta: porta alla sua pagina */
 .sf-lab .sf-tag { position: relative; margin-top: 2px; padding: 4px 11px; border: 1px solid var(--acc); border-radius: 99px; background: var(--bg); color: var(--acc); font: 400 11px/1.3 var(--sans); text-decoration: none; }

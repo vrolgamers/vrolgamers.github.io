@@ -342,7 +342,8 @@
       c.classList.toggle('on', !!word);
       if (word) lab.textContent = word;
     }, { passive: true });
-    (function loop() { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; c.style.transform = `translate3d(${cx}px,${cy}px,0)`; requestAnimationFrame(loop); })();
+    let ux = null, uy = null;
+    (function loop() { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; if (Math.abs(cx - ux) > .02 || Math.abs(cy - uy) > .02 || ux === null) c.style.transform = `translate3d(${ux = cx}px,${uy = cy}px,0)`; requestAnimationFrame(loop); })();
   }
 
   /* ---- clic sul video: play / pausa ---- */
@@ -521,7 +522,11 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
 
 /* TELEFONO, Contact: frecce che puntano verso la scritta e, in mezzo, quadratini (▪, disegnati a mano: come carattere cambierebbero da un telefono all'altro) */
 window.__frecce = (dx, dy) => Array.from((!dx ? (dy < 0 ? '↓⇣' : '↑⇡') : dx > 0 ? '←⇠' : '→⇢') + '▪▪');
-window.__segno = (ctx, s, x, y) => { if (s === '▪') ctx.fillRect(x - 2.25, y - 2.25, 4.5, 4.5); else ctx.fillText(s, x, y); };
+window.__segno = (ctx, s, x, y) => { if (s === '▪') ctx.fillRect(x - 2.25, y - 2.25, 4.5, 4.5); else {   // ogni simbolo si disegna una volta sola e poi si riusa come immagine: scriverlo ogni volta, con i caratteri di riserva, è lento
+    const d = Math.min(2, devicePixelRatio || 1), k = ctx.fillStyle + s + d; let g = __segni.get(k);
+    if (!g) { g = document.createElement('canvas'); g.width = g.height = 18 * d; const q = g.getContext('2d'); q.scale(d, d); q.font = ctx.font; q.fillStyle = ctx.fillStyle; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s, 9, 9); __segni.set(k, g); }
+    ctx.drawImage(g, Math.round((x - 9) * d) / d, Math.round((y - 9) * d) / d, 18, 18); } };
+window.__segni = new Map();
 
 /* TELEFONO: la piccola sfera blu intorno ad "Atelier". La disegnano home.js nel menu iniziale e la stella qui sotto, durante la discesa del menu e dentro Atelier: stesso disegno e stesso orologio,
    così passando da una pagina all'altra è sempre la stessa sfera, senza stacchi (richiesta dell'utente, 31/12/2026). Quadrati pieni davanti e vuoti dietro. */
@@ -547,7 +552,7 @@ window.__sferetta = (() => {
 (() => {
   if (!matchMedia('(hover: none) and (max-width: 900px)').matches || window.__stella) return;
   const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cv = document.createElement('canvas'); cv.id = 'stella'; cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);
+  const cv = document.createElement('canvas'); cv.id = 'stella'; cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);   // una striscia alta 300 px (style5.css) intorno al menu, che lo segue: a tutto schermo era pesante
   const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
   const segni = (a, dx, dy) => a.classList.contains('brand') ? Array.from('✶⋆✦✧✷⋆') : a.parentElement.classList.contains('dd-pop') ? window.__frecce(dx, dy) : null;   // clauxdio stelline, Contact freccette e quadratini, come nella home (home.js)
   // [dx, dy, simboli da ferma, simboli in più al tocco]
@@ -557,13 +562,19 @@ window.__sferetta = (() => {
   const di = a => { let v = stelle.get(a); if (!v) stelle.set(a, v = { t0: -1e9, q: 0, b: 0,
     g: RAGGI.map(([dx, dy, n, m]) => ({ dx, dy, n, m, D: segni(a, dx, dy), f: Math.random() * 6.3, w: .5 + Math.random() * .6, k: 1, c: Array.from({ length: Math.ceil((n + m) * 1.3) }, () => ({ s: pick(segni(a, dx, dy)), t: 0, b: 0 })) })) }); return v; };
   const colpo = t => { const d = t - SALE - FERMA; return t < 0 ? 0 : t < SALE ? Math.sin(t / SALE * Math.PI / 2) : d < 0 ? 1 : d < SCENDE ? Math.pow(1 - d / SCENDE, 2) : 0; };
+  let cima = -1, geo = null, geoT = 0, vivo = performance.now() + 2500;   // geo: posti di voci e scritte; si rimisurano di continuo solo mentre qualcosa si muove, altrimenti ogni tanto
+  const sveglia = () => { vivo = performance.now() + 1600; };
+  const misuraGeo = now => { if (geo && now > vivo && now - geoT < 500) return geo; geoT = now;
+    const voci = [...document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a')].filter(a => a.offsetWidth), posti = new Map(voci.map(a => [a, a.getBoundingClientRect()])), f = document.querySelector('.wly.on');
+    return geo = { posti, scritte: [...document.querySelectorAll('.hd .dd.open .pl')].map(e => e.getBoundingClientRect()), fin: f && f.getBoundingClientRect() }; };
+  const postoDi = a => geo.posti.get(a) || a.getBoundingClientRect();
   let W = 0, H = 0, dpr = 1, sym = '', acc = '', gira = false, ultimo = 0, sporco = null;
   const misura = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
   // sfera di Atelier: qui mentre il menu scende dalla home e dentro Atelier; arrivando dalla home c'è già, altrimenti cresce
   const casa = document.body.classList.contains('is-home'), daCasa = root.classList.contains('arrive');
   let palla = casa ? null : [...document.querySelectorAll('.hd:not(.hd-inv) a[aria-current="page"]')].find(a => /personal/.test(a.getAttribute('href') || '')) || null, pk = palla && daCasa ? 1 : 0;
-  if (casa) document.addEventListener('hd-slide', e => { const a = e.detail.voce; if (a && /personal/.test(a.getAttribute('href') || '')) { palla = a; pk = window.__sferaK || 0; via(); } });
+  if (casa) document.addEventListener('hd-slide', e => { const a = e.detail.voce; if (a && /personal/.test(a.getAttribute('href') || '')) { palla = a; pk = window.__sferaK || 0; via(); } sveglia(); });
   window.__sferaMia = () => !!palla;
   addEventListener('pageshow', e => { if (e.persisted && casa) palla = null; });
   const aperta = () => document.body.classList.contains('is-home') ? null : document.querySelector('.hd:not(.hd-inv) a[aria-current="page"]');
@@ -575,20 +586,22 @@ window.__sferetta = (() => {
     if (now - ultimo < (mosso ? 15 : calmo ? 400 : palla ? 30 : 48)) return;         // da ferma bastano 20 fotogrammi al secondo
     const dt = Math.min(.1, (now - ultimo) / 1000), t = calmo ? 3 : now / 1000; ultimo = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (sporco) ctx.clearRect(...sporco); sporco = null;
-    const o = cv.getBoundingClientRect(), piu = (r, x, y) => ({ l: r.left - x, r: r.right + x, t: r.top - o.top - y, b: r.bottom - o.top + y });
-    const vie = [...document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a')].filter(a => a.offsetWidth).map(a => piu(a.getBoundingClientRect(), 6, 5));
-    document.querySelectorAll('.hd .dd.open .pl').forEach(e => vie.push(piu(e.getBoundingClientRect(), 6, 8)));   // mai sopra le altre voci o le scritte aperte
-    const fin = document.querySelector('.wly.on'); if (fin) vie.push(piu(fin.getBoundingClientRect(), 0, 3));       // né sopra la finestra di un progetto
+    misuraGeo(now); const rif = [...geo.posti.values()][0], alto = rif ? Math.round(Math.max(0, Math.min(innerHeight - H, rif.top + rif.height / 2 - H / 2))) : 0;
+    if (alto !== cima) { cima = alto; cv.style.transform = `translateY(${alto}px)`; }
+    const o = { top: alto }, piu = (r, x, y) => ({ l: r.left - x, r: r.right + x, t: r.top - o.top - y, b: r.bottom - o.top + y });
+    const vie = [...geo.posti.values()].map(r => piu(r, 6, 5));
+    geo.scritte.forEach(r => vie.push(piu(r, 6, 8)));   // mai sopra le altre voci o le scritte aperte
+    if (geo.fin) vie.push(piu(geo.fin, 0, 3));       // né sopra la finestra di un progetto
     const scuro = document.body.classList.contains('is-work');
     ctx.font = sym; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    if (palla) { const r = palla.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top, esce = root.classList.contains('sf-via') || root.classList.contains('slide-out');
+    if (palla) { const r = postoDi(palla), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top, esce = root.classList.contains('sf-via') || root.classList.contains('slide-out');
       pk += ((esce ? 0 : 1) - pk) * Math.min(1, dt * (esce ? 7 : 5)); window.__sferetta(ctx, cx, cy, r.width, calmo ? 3 : null, pk, pk, acc);
       x0 = cx - 46; x1 = cx + 46; y0 = cy - 46; y1 = cy + 46; }
     for (const [a, v] of stelle) {
       v.b = calmo ? 0 : colpo(now - v.t0); v.q += ((a === sez ? 1 : 0) - v.q) * (calmo ? 1 : Math.min(1, dt * 4));
       if (!a.isConnected || (a !== sez && v.q < .02 && now - v.t0 > SALE + FERMA + SCENDE)) { stelle.delete(a); continue; }
-      const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
+      const r = postoDi(a), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top;
       for (const g of v.g) {
         const L = g.n * v.q * (.74 + .22 * Math.sin(t * (g.w + .5) + g.f) + .12 * Math.sin(t * g.w * 3 + g.f * 2)) + g.m * g.k * v.b;
         for (let k = 0; k < g.c.length && k < L; k++) {
@@ -607,12 +620,13 @@ window.__sferetta = (() => {
   const tocca = e => {
     const a = e.target.closest?.('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a'); if (!a || calmo) return;
     const v = di(a), n = performance.now(); if (n - v.t0 < 500) return;  // il dito e poi il clic: un colpo solo
-    v.t0 = n; v.g.forEach(g => { g.k = .65 + Math.random() * .6; }); via();
+    sveglia(); v.t0 = n; v.g.forEach(g => { g.k = .65 + Math.random() * .6; }); via();
   };
   window.__stella = a => stelle.get(a)?.b || 0;
-  misura(); addEventListener('resize', () => { misura(); sporco = null; });
+  misura(); addEventListener('resize', () => { misura(); sporco = null; sveglia(); });
   addEventListener('pointerdown', tocca, { capture: true, passive: true }); addEventListener('click', tocca, true);
-  document.addEventListener('visibilitychange', via); addEventListener('pageshow', via);
-  new MutationObserver(() => setTimeout(via, 60)).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // da casa a Work la pagina può cambiare senza ricaricarsi
+  document.addEventListener('visibilitychange', via); addEventListener('pageshow', () => { sveglia(); via(); });
+  new MutationObserver(sveglia).observe(root, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { sveglia(); setTimeout(via, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // da casa a Work la pagina può cambiare senza ricaricarsi
   via();
 })();

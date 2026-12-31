@@ -520,7 +520,8 @@
   const lcol = getComputedStyle(root).getPropertyValue('--acc').trim() || '#316ac5';
   // bagliore blu: nuvola di punti in 3D attorno al centro della sfera, gira con linee e immagini. Punti da 1 px, blu pieno o niente (come le linee):
   // fittissimi al centro (blu pieno), sempre più radi verso l'esterno; la forma ha punte e scanalature. Finisce circa a metà strada dalle immagini
-  const PN = 20000, glow = document.createElement('canvas'), gx = glow.getContext('2d'); glow.className = 'sf-gl'; glow.setAttribute('aria-hidden', 'true'); root.appendChild(glow);
+  const leggera = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: disegno alleggerito (drawLeggera), stesso aspetto
+  const PN = leggera ? 12000 : 20000, glow = document.createElement('canvas'), gx = glow.getContext('2d'); glow.className = 'sf-gl'; glow.setAttribute('aria-hidden', 'true'); root.appendChild(glow);
   const grgb = (h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)))((/^#[0-9a-f]{6}$/i.exec(lcol) || ['#316ac5'])[0]);
   const grnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(50051), gdir = () => { const y = grnd() * 2 - 1, a = grnd() * 6.28318, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
   const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // posizione finale dei punti, in raggi della sfera; cph: a quale dei 16 ritmi di espansione appartiene
@@ -586,6 +587,41 @@
     }
   }
 
+  // telefono: raggi e nuvola di punti scritti direttamente nei pixel di 2 sole tele (dietro e davanti alle immagini) invece di migliaia di rettangoli su 5 tele: molto più veloce
+  let L2 = null, ln = 0;
+  function drawLeggera(V, Ri, vis) {
+    const show = N > 0 && !lst && vis > .01;
+    if (!L2) { lay.forEach(l => l.c.remove()); glow.remove();
+      L2 = [250, 750].map(z => { const c = document.createElement('canvas'); c.className = 'sf-ln'; c.setAttribute('aria-hidden', 'true'); c.style.zIndex = z; root.appendChild(c); return { c, x: c.getContext('2d', { willReadFrequently: true }) }; }); }
+    if (show !== lOn) { lOn = show; L2.forEach(l => { l.c.style.display = show ? '' : 'none'; }); }
+    if (!show) return;
+    const n = Math.ceil(R * 1.12) * 2 + 1, h = n >> 1;
+    if (n !== ln) { ln = n; L2.forEach(l => { l.c.width = l.c.height = n; l.c.style.width = l.c.style.height = n + 'px'; l.im = l.x.createImageData(n, n); l.px = new Uint32Array(l.im.data.buffer); }); }
+    const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`);
+    L2.forEach(l => { l.px.fill(0); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
+    const col = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], dietro = L2[0].px, davanti = L2[1].px, tono = [0, 1, 2, 3, 4].map(a => ((Math.round(255 * (.25 + .75 * a / 4)) << 24) | col) >>> 0);
+    for (let i = 0; i < N; i++) {                                       // raggi: stessi conti di drawLines
+      const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis;
+      const x = (V[0] * x0 + V[1] * y0 + V[2] * z0) * L, y = (V[3] * x0 + V[4] * y0 + V[5] * z0) * L, z = (V[6] * x0 + V[7] * y0 + V[8] * z0) * L;
+      const wa = 1 / D, wb = 1 / (D - z), sc = D * wb, bx = x * sc, by = y * sc, ow = c._ow || (c._ow = c.offsetWidth), oh = c._oh || (c._oh = c.offsetHeight), rq0 = reveal(i) * (Math.max(ow, oh) / 2 + 3);
+      const hw = Math.max(0, Math.min(ow / 2, rq0) * sc * KS - 3), hh = Math.max(0, Math.min(oh / 2, rq0) * sc * KS - 3), cut = 1 - Math.min(bx ? hw / Math.abs(bx) : 9, by ? hh / Math.abs(by) : 9);
+      if (cut <= 0) continue;
+      const st = Math.max(1, Math.ceil(Math.max(Math.abs(bx), Math.abs(by)))), en = Math.floor(st * Math.min(cut, grow(i)));
+      for (let k = 0; k <= en; k++) {
+        const u = k / st, X = Math.round(bx * u) + h, Y = Math.round(by * u) + h; if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
+        const t = Math.max(0, Math.min(.999, ((D - 1 / (wa + (wb - wa) * u)) / R + 1) / 2)), px = t < .5 ? dietro : davanti, o = Y * n + X, v = tono[(t * 5) | 0]; if (v > px[o]) px[o] = v;
+      }
+    }
+    for (let i = 0; i < 16; i++) gw[i] = Ri * vis * (via ? viaK * viaK : .05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
+    const m = Math.min(PN, Math.round(R * R * .4)), fr = ((255 << 24) | col) >>> 0, bk = ((150 << 24) | col) >>> 0, tot = n * n;
+    for (let i = 0; i < m; i++) {                                       // punti: stessi conti di drawGlow
+      const x = cloud[i * 3], y = cloud[i * 3 + 1], z = cloud[i * 3 + 2], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
+      const o = (Math.round((V[3] * x + V[4] * y + V[5] * z) * k) + h) * n + Math.round((V[0] * x + V[1] * y + V[2] * z) * k) + h;
+      if (o < 0 || o >= tot) continue; const v = zz >= 0 ? fr : bk; if (v > davanti[o]) davanti[o] = v;
+    }
+    L2.forEach(l => l.x.putImageData(l.im, 0, 0));
+  }
+
   // ---------- animazione ----------
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // uscendo verso Work da telefono la sfera si ritrae su se stessa, come quando compare ma al contrario (richiesta dell'utente; chiamata da fx.js, che aspetta i ms restituiti)
@@ -593,6 +629,8 @@
   window.__sferaVia = () => { if (!via) { via = performance.now(); vel = vz = rvel = 0; zT = 1; } return VIA; };
   addEventListener('pageshow', e => { if (e.persisted) { via = 0; viaK = 1; T = 0; } });
   function frame(now) {
+    // telefono: mentre gira da sola (pochissimi pixel al secondo) bastano 30 fotogrammi al secondo; con il dito, l'inerzia o l'apertura va al massimo
+    if (leggera && now - last < 30 && !drag && !pin && !via && !vz && Math.abs(vel) < .06 && ZM === zT && T >= T_PTS && !pv && !pClose) { requestAnimationFrame(frame); return; }
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (via) {                                                          // uscita verso Work (telefono): la comparsa al contrario, a tempo reale
       const u = Math.min(1, (now - via) / VIA), q = u * u * (3 - 2 * u); T = T_IMG * (1 - q); viaK = 1 - q;
@@ -614,8 +652,7 @@
     const FL = N && (fmT > 0 || flat) ? flatLayout() : null, kf = FL ? FL.k : 1;
     const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) - pv * .9)), M), Ri = R * (1 - .35 * pa) * KS;
-    drawGlow(V, Ri, (1 - me) * (1 - pa));
-    drawLines(V, Ri, (1 - me) * (1 - pa));                         // nella vista piatta e cambiando categoria si ritirano nel centro
+    if (leggera) drawLeggera(V, Ri, (1 - me) * (1 - pa)); else { drawGlow(V, Ri, (1 - me) * (1 - pa)); drawLines(V, Ri, (1 - me) * (1 - pa)); }                         // nella vista piatta e cambiando categoria si ritirano nel centro
     // vicine: quanta immagine passa dietro la scritta (0 sul fondo grigio, 1 coperta) -> la scritta va dal grigio al bianco, senza fusione
     const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: b._y, y1: b._y + (b._h || 22), cov: 0 }));
     for (let i = 0; i < N; i++) {
@@ -636,12 +673,12 @@
       const lift = Math.sin(e * Math.PI) * 18;                          // durante il passaggio i riquadri si sollevano appena
       c.style.transform = `translate3d(${(sx + (fx - sx) * e).toFixed(1)}px, ${(sy + (fy - sy) * e - lift).toFixed(1)}px, 0) translate(-50%, -50%) scale(${k.toFixed(3)})`;
       const kb = Math.round(k * 12) / 12; if (c._kb !== kb) { c._kb = kb; c.style.setProperty('--bd', (1 / Math.max(.3, kb)).toFixed(3) + 'px'); }   // bordo blu: sempre 1 px sullo schermo, qualunque sia la scala
-      c.style.zIndex = ov ? 1999 : hz > .3 && !on ? 1998 : e > .5 ? 1000 + i : Math.round(t * 1000);
+      const zi = ov ? 1999 : hz > .3 && !on ? 1998 : e > .5 ? 1000 + i : leggera ? Math.round(t * 25) * 40 : Math.round(t * 1000); if (c._zi !== zi) c.style.zIndex = c._zi = zi;   // telefono: 25 piani, così l'ordine cambia di rado
       const bl = on || touch || ov ? 0 : Math.round((1 - e) * Math.pow(1 - t, 2) * 3.2 * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px)
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
       const op = risalto && c.dataset.imp ? .55 + .45 * Math.pow(t, .8) : .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
       const opv = on ? 1 : rv <= 0 ? 0 : ((1 - e) * (op + (1 - op) * hz) + e) * (1 - .9 * pa);
-      c.style.opacity = opv.toFixed(3);
+      const os = leggera ? (Math.round(opv * 50) / 50).toFixed(2) : opv.toFixed(3); if (c._op !== os) c.style.opacity = c._op = os;
       if (labs.length && opv > .25) {
         const X = sx + (fx - sx) * e, Y = sy + (fy - sy) * e - lift;
         const hw = (c._ow || (c._ow = c.offsetWidth)) * k / 2, hh = (c._oh || (c._oh = c.offsetHeight)) * k / 2;
@@ -650,7 +687,7 @@
           if (ox > 0 && oy > 0) L.cov = Math.max(L.cov, ox * oy / ((L.x1 - L.x0) * (L.y1 - L.y0)) * Math.min(1, opv * 1.3));
         }
       }
-      c.classList.toggle('far', e < .5 && t < .32);                               // quelli in fondo non si possono prendere
+      const lon = e < .5 && t < .32; if (c._far !== lon) c.classList.toggle('far', c._far = lon);                               // quelli in fondo non si possono prendere
       // miniature video: girano solo sulla metà davanti (meno lavoro per GPU e memoria); dietro restano ferme sull'ultimo fotogramma
       const v = c._v === undefined ? (c._v = c.querySelector('video')) : c._v;
       if (v) { const want = !touch && (fmT > .5 || (c._pl ? t > .4 : t > .5));

@@ -91,7 +91,7 @@
     for (let i = 0; i < N; i++) { const s = document.createElement('i'); s.className = 'wsn'; s.style.top = i * PS + 'px'; s.setAttribute('aria-hidden', 'true'); table.append(s); }
     const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p); let y = top;
       A.forEach((a, i) => { const d = i - p, v = Math.max(0, 1 - Math.abs(d)), s = 1 + (G - 1) * v;
-        a.style.transform = `translate(0, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`; items[i].style.zIndex = 10 + Math.round(v * 10);
+        const tf = `translate(0, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`; if (a._tf !== tf) { a.style.transform = a._tf = tf; items[i].style.zIndex = 10 + Math.round(v * 10); }   // si toccano solo i due che cambiano
         y += H * s - 1; });                                                         // -1: due tasselli vicini hanno un bordo solo in comune
       if (su !== chi) { chi = su; items.forEach((li, i) => li.classList.toggle('su', i === su)); } };
     const misura = () => { const h = main.clientHeight, tot = 26 + 10 + N * (H - 1) + H * (G - 1), y0 = Math.max(12, (h - tot) / 2); top = Math.round(y0 + 26 + 10);
