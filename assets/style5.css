@@ -876,7 +876,7 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 146px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
   /* la lista non è una finestra: ogni progetto ha il suo riquadro grigio, lungo quanto il suo testo, uno sopra l'altro e tutti attaccati al bordo destro dello schermo; il titolo è un riquadro blu uguale (richiesta dell'utente, vale questo e non più la finestra unica) */
   /* lista (richiesta dell'utente, 31/12/2026): ogni titolo è un tassello stretto intorno al testo, col contorno blu della sfera di Atelier, piatto e visto di fronte, SENZA spessore; nessuna rotazione.
-     La lista resta ferma: scorrendo cambia il progetto scelto, blu e più grande. main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
+     La lista resta ferma: scorrendo si sposta il blu, da "Selected work" in giù, senza ingrandire; dietro compare l'anteprima del progetto (.wap). main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
   body.is-work > main { position: fixed; z-index: 3; inset: 0 0 calc(var(--hdh, 42px) + 26px); margin: 0; padding: 0; background: none; color: var(--ink);
     overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: y mandatory; scrollbar-width: none; }
   body.is-work > main::-webkit-scrollbar { display: none; }
@@ -886,8 +886,10 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   html.wly-on:not(.wly-via) body.is-work > main > .work-head, html.wly-on:not(.wly-via) body.is-work > main > .table > li:not(.open) { transform: translateX(105%); visibility: hidden; transition: transform .5s cubic-bezier(.6, 0, .4, 1) calc(var(--wi, 0) * 18ms), visibility 0s linear .75s; }
   html.wly-on:not(.wly-via) body.is-work > main > .table > li.open { visibility: hidden; transition: none; }
   html.wly-via body.is-work > main > .table > li.open { animation: w-fade-in .25s ease .3s backwards; }
-  body.is-work > main > .work-head { position: fixed; z-index: 40; right: 0; top: var(--sy, 90px); display: block; width: fit-content; margin: 0; padding: 0 12px; background: var(--acc); }
-  body.is-work > main > .work-head h1 { display: flex; align-items: center; height: 26px; font-size: var(--tm); color: #fff; }
+  body.is-work > main > .work-head { position: fixed; z-index: 40; right: 0; top: var(--sy, 90px); display: block; width: fit-content; margin: 0; padding: 0 12px; box-sizing: border-box; border: 1px solid var(--acc); background: linear-gradient(var(--acc), var(--acc)) 100% 0 / 0 100% no-repeat var(--bg); transition: background-size .25s cubic-bezier(.3, .7, .1, 1), transform .6s cubic-bezier(.16, 1, .3, 1), visibility 0s !important; }
+  body.is-work > main > .work-head.su { background-size: 100% 100%; }
+  body.is-work > main > .work-head h1 { display: flex; align-items: center; height: 24px; font-size: var(--tm); color: var(--ink); transition: color .2s; }
+  body.is-work > main > .work-head.su h1 { color: #fff; }
   body.is-work > main > .work-head h1 sup { display: none; }
   body.is-work > main > .table { position: relative; width: 100%; height: var(--sh, 100%); margin: 0; padding: 0; display: block; border: 0; }
   body.is-work .wsn { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
@@ -906,6 +908,9 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .wbox { background: #101010; }   /* scuro all'inizio: sul grigio i rettangoli dei progetti sparivano */
   body.is-work .wmont { opacity: 0; transition: opacity .7s ease; }
   body.is-work .wstage.pronto .wmont { opacity: 1; }
+  .wbox .wap { position: absolute; inset: 0; opacity: 0; transition: opacity .55s ease; pointer-events: none; }
+  .wbox .wap > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .wbox .wap video { opacity: 0; transition: opacity .35s ease; } .wbox .wap.on, .wbox .wap video.on { opacity: 1; }
   .wbox .wini { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 2.6s cubic-bezier(.4, 0, .3, 1); }
   .wbox .wini.on { opacity: 1; }
   html.w-in body.is-work > main { animation: none; }

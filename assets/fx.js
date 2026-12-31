@@ -286,10 +286,6 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
     }
 
-    // profilo Instagram, in basso a destra (indirizzo preso dal piè di pagina)
-    const ig = document.querySelector('a[href*="instagram.com/"]');
-    if (ig) add('br', `<a href="${ig.href}" target="_blank" rel="noopener">@clauxdio</a>`).classList.add('insta');
-
     // prima apertura del sito: le quattro voci si formano una dopo l'altra, ogni lettera nasce da un simbolo blu
     const H = document.documentElement;
     if (H.classList.contains('intro')) {
@@ -527,6 +523,8 @@ document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd
 
 /* TELEFONO, Contact: frecce che puntano verso la scritta e, in mezzo, quadratini (▪, disegnati a mano: come carattere cambierebbero da un telefono all'altro) */
 window.__frecce = (dx, dy) => Array.from((!dx ? (dy < 0 ? '↓⇣' : '↑⇡') : dx > 0 ? '←⇠' : '→⇢') + '▪▪');
+// simboli del menu su telefono: solo dal nero al grigio dello sfondo, mai bianchi né blu (richiesta dell'utente, 31/12/2026). Sul video scuro di Work prevalgono i grigi, altrimenti non si vedrebbero
+window.__tono = (b, scuro) => (scuro ? ['#cbcbc8', '#acaca9', '#8e8e8b', '#70706e'] : ['#000', '#000', '#3a3a39', '#747472'])[Math.min(3, (b * 4) | 0)];
 window.__segno = (ctx, s, x, y) => { if (s === '▪') ctx.fillRect(x - 2.25, y - 2.25, 4.5, 4.5); else {   // ogni simbolo si disegna una volta sola e poi si riusa come immagine: scriverlo ogni volta, con i caratteri di riserva, è lento
     const d = Math.min(2, devicePixelRatio || 1), k = ctx.fillStyle + s + d; let g = __segni.get(k);
     if (!g) { g = document.createElement('canvas'); g.width = g.height = 18 * d; const q = g.getContext('2d'); q.scale(d, d); q.font = ctx.font; q.fillStyle = ctx.fillStyle; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s, 9, 9); __segni.set(k, g); }
@@ -561,7 +559,7 @@ window.__sferetta = (() => {
   const ctx = cv.getContext('2d'), CW = 9, CH = 10, DG = Array.from('✶⋆→⥲⤦∴⊹⋙≒∷∶∎°⁛⁂'), pick = q => { const D = q || DG; return D[(Math.random() * D.length) | 0]; };
   const segni = (a, dx, dy) => a.classList.contains('brand') ? Array.from('✶⋆✦✧✷⋆') : a.parentElement.classList.contains('dd-pop') ? window.__frecce(dx, dy) : null;   // clauxdio stelline, Contact freccette e quadratini, come nella home (home.js)
   // [dx, dy, simboli da ferma, simboli in più al tocco]
-  const RAGGI = [[0, -1, 4.4, 6.5], [0, 1, 2, 6.5], [1, -1, 2.8, 4], [-1, -1, 2.8, 4], [1, 1, 1.2, 4], [-1, 1, 1.2, 4], [1, 0, 2, 3.5], [-1, 0, 2, 3.5]];
+  const RAGGI = [[0, -1, 3, 5], [0, 1, 1.6, 5], [1, -1, 1.6, 3], [-1, -1, 1.6, 3], [1, 1, .8, 3], [-1, 1, .8, 3], [1, 0, 1.2, 2.5], [-1, 0, 1.2, 2.5]];
   const SALE = 120, FERMA = 90, SCENDE = 560;                          // tempi del tocco, in ms
   const stelle = new Map();
   const di = a => { let v = stelle.get(a); if (!v) stelle.set(a, v = { t0: -1e9, q: 0, b: 0,
@@ -573,8 +571,9 @@ window.__sferetta = (() => {
     const voci = [...document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a')].filter(a => a.offsetWidth), posti = new Map(voci.map(a => [a, a.getBoundingClientRect()])), f = document.querySelector('.wly.on');
     return geo = { posti, scritte: [...document.querySelectorAll('.hd .dd.open .pl')].map(e => e.getBoundingClientRect()), fin: f && f.getBoundingClientRect() }; };
   const postoDi = a => geo.posti.get(a) || a.getBoundingClientRect();
-  let W = 0, H = 0, dpr = 1, sym = '', acc = '', gira = false, ultimo = 0, sporco = null;
-  const misura = () => { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  let vh = innerHeight, W = 0, H = 0, dpr = 1, sym = '', acc = '', gira = false, ultimo = 0, sporco = null;
+  // vh: innerHeight letto solo quando cambia lo schermo; leggerlo a ogni fotogramma costringeva a ricalcolare la pagina (40 ms con la sfera)
+  const misura = () => { vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
   // sfera di Atelier: qui mentre il menu scende dalla home e dentro Atelier; arrivando dalla home c'è già, altrimenti cresce
   const casa = document.body.classList.contains('is-home'), daCasa = root.classList.contains('arrive');
@@ -591,7 +590,7 @@ window.__sferetta = (() => {
     if (now - ultimo < (mosso ? 15 : calmo ? 400 : palla ? 30 : 48)) return;         // da ferma bastano 20 fotogrammi al secondo
     const dt = Math.min(.1, (now - ultimo) / 1000), t = calmo ? 3 : now / 1000; ultimo = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (sporco) ctx.clearRect(...sporco); sporco = null;
-    misuraGeo(now); const rif = [...geo.posti.values()][0], alto = rif ? Math.round(Math.max(0, Math.min(innerHeight - H, rif.top + rif.height / 2 - H / 2))) : 0;
+    misuraGeo(now); const rif = [...geo.posti.values()][0], alto = rif ? Math.round(Math.max(0, Math.min(vh - H, rif.top + rif.height / 2 - H / 2))) : 0;
     if (alto !== cima) { cima = alto; cv.style.transform = `translateY(${alto}px)`; }
     const o = { top: alto }, piu = (r, x, y) => ({ l: r.left - x, r: r.right + x, t: r.top - o.top - y, b: r.bottom - o.top + y });
     const vie = [...geo.posti.values()].map(r => piu(r, 6, 5));
@@ -613,7 +612,7 @@ window.__sferetta = (() => {
           const c = g.c[k], x = g.dy ? cx + g.dx * (k + (a === palla ? 4 : 2)) * CW : (g.dx > 0 ? r.right + 7 : r.left - 7) + g.dx * (k + 1) * CW, y = cy + g.dy * (k + (a === palla ? 4 : 2.2)) * CH;   // intorno ad Atelier parte da fuori la sfera
           if (x < 6 || x > W - 6 || y < 6 || y > H - 5 || vie.some(z => x > z.l && x < z.r && y > z.t && y < z.b)) continue;
           if (now > c.t) { if (c.t && !calmo) c.s = pick(g.D); c.t = now + (v.b > .05 ? 70 + Math.random() * 90 : 250 + Math.random() * 600); c.b = Math.random(); }
-          ctx.fillStyle = c.b < (v.b > .05 ? .45 : .28) ? acc : scuro || c.b > (c.s === '▪' ? .62 : .9) ? '#fff' : '#000';
+          ctx.fillStyle = __tono(c.b, scuro);
           ctx.globalAlpha = Math.min(1, L - k) * Math.max(.35, 1 - .08 * k); __segno(ctx, c.s, x, y);
           x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }

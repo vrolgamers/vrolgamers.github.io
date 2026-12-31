@@ -500,17 +500,16 @@
     return flRes = { k, p: out, s: mul.map(m => m * k), by: BY, sh: Math.max(0, ctrlBottom() + 14 + BY - cy) };
   }
 
-  // ---------- linee blu in 3D: una per ogni lavoro, dal centro della sfera al centro del suo riquadro, passando dietro; girano con le immagini ----------
-  // spesse 1 px, con i gradini di una griglia di LPX px, senza sfumature: restano appena pixelate.
-  // 4 strati di profondità intercalati tra i riquadri: la parte dietro resta dietro alle immagini, quella davanti ci passa sopra
-  const LPX = 1, LS = 4;   // LPX: grandezza dei gradini (2 = più pixelate)
-  const lay = Array.from({ length: LS }, (_, k) => { const c = document.createElement('canvas'); c.className = 'sf-ln'; c.setAttribute('aria-hidden', 'true');
-    c.style.zIndex = Math.round((k + .5) / LS * 1000); root.appendChild(c); return { c, x: c.getContext('2d') }; });
+  // ---------- raggi e nuvola di punti in 3D, in HD (richiesta dell'utente, 31/12/2026; la versione a pixel è in _prima_hd) ----------
+  // disegnati alla risoluzione vera dello schermo (al massimo 2x), lisci. I raggi vanno dal centro della sfera al loro riquadro, passandogli dietro: stanno su LS tele a profondità diverse,
+  // intercalate fra le immagini, così la parte dietro resta dietro. Tutti i tratti con la stessa tela e la stessa trasparenza si disegnano in un colpo solo: è leggero anche per il telefono
+  const leggera = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: disegno alleggerito
+  const LS = leggera ? 2 : 4, DPR = () => Math.min(2, Math.max(1, devicePixelRatio || 1));
+  const tela = (cl, z) => { const c = document.createElement('canvas'); c.className = cl; c.setAttribute('aria-hidden', 'true'); if (z) c.style.zIndex = z; root.appendChild(c); return { c, x: c.getContext('2d') }; };
+  const lay = Array.from({ length: LS }, (_, k) => tela('sf-ln', Math.round((k + .5) / LS * 1000)));
   const lcol = getComputedStyle(root).getPropertyValue('--acc').trim() || '#316ac5';
-  // bagliore blu: nuvola di punti in 3D attorno al centro della sfera, gira con linee e immagini. Punti da 1 px, blu pieno o niente (come le linee):
-  // fittissimi al centro (blu pieno), sempre più radi verso l'esterno; la forma ha punte e scanalature. Finisce circa a metà strada dalle immagini
-  const leggera = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: disegno alleggerito (drawLeggera), stesso aspetto
-  const PN = leggera ? 12000 : 20000, glow = document.createElement('canvas'), gx = glow.getContext('2d'); glow.className = 'sf-gl'; glow.setAttribute('aria-hidden', 'true'); root.appendChild(glow);
+  // nuvola: punti fittissimi al centro (blu pieno), sempre più radi verso l'esterno; la forma ha punte e scanalature. Finisce circa a metà strada dalle immagini e gira con loro
+  const PN = leggera ? 20000 : 46000, { c: glow, x: gx } = tela('sf-gl', leggera ? 751 : 0);
   const grgb = (h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)))((/^#[0-9a-f]{6}$/i.exec(lcol) || ['#316ac5'])[0]);
   const grnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(50051), gdir = () => { const y = grnd() * 2 - 1, a = grnd() * 6.28318, q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
   const cloud = new Float32Array(PN * 3), cph = new Uint8Array(PN);      // posizione finale dei punti, in raggi della sfera; cph: a quale dei 16 ritmi di espansione appartiene
@@ -519,96 +518,57 @@
       for (let j = 0; j < sp.length; j++) { const s = sp[j], g = s[4] * Math.exp(s[3] * (x * s[0] + y * s[1] + z * s[2] - 1)); if (g > e) e = g; }
       const r = .5 * (.52 + .85 * e) * Math.pow(grnd(), 1.45); cloud[i * 3] = x * r; cloud[i * 3 + 1] = y * r; cloud[i * 3 + 2] = z * r; cph[i] = grnd() * 16; } }
   const gw = new Float32Array(16);
-  let gn = 0, gim = null, gpx = null, gv = -1;
+  let gk = '', gn = 0, gim = null, gpx = null, gv = -1;
   function drawGlow(V, Ri, vis) {
     const v = N > 0 && !lst ? vis : 0;
     if (v !== gv) { gv = v; glow.style.opacity = v.toFixed(3); }
     if (!v) return;
-    const h = Math.ceil(R * .86), n = h * 2 + 1;
-    if (n !== gn) { gn = n; glow.width = glow.height = n; glow.style.width = glow.style.height = n + 'px'; gim = gx.createImageData(n, n); gpx = new Uint32Array(gim.data.buffer); }
-    const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`); if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
+    const d = DPR(), S = Math.ceil(R * .86) * 2, key = S + '@' + d;
+    if (key !== gk) { gk = key; gn = Math.round(S * d); glow.width = glow.height = gn; glow.style.width = glow.style.height = S + 'px'; gim = gx.createImageData(gn, gn); gpx = new Uint32Array(gim.data.buffer); }
+    const tf = `translate(${(cx - S / 2).toFixed(2)}px, ${(cy - S / 2).toFixed(2)}px)`; if (glow._tf !== tf) glow.style.transform = glow._tf = tf;
     // esplosione: da una massa compatta al centro fino alla forma finale, sempre più lenta, ferma a T_PTS; i punti hanno ritmi un po' diversi
-    for (let i = 0; i < 16; i++) gw[i] = Ri * v * (via ? viaK * viaK : .05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
-    const c = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], fr = ((255 << 24) | c) >>> 0, bk = ((150 << 24) | c) >>> 0, m = Math.min(PN, Math.round(R * R * .4));   // sfera piccola (telefono): meno punti
-    gpx.fill(0);
-    for (let i = 0; i < m; i++) {
-      const x = cloud[i * 3], y = cloud[i * 3 + 1], z = cloud[i * 3 + 2], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
-      const o = (Math.round((V[3] * x + V[4] * y + V[5] * z) * k) + h) * n + Math.round((V[0] * x + V[1] * y + V[2] * z) * k) + h;
-      if (o < 0 || o >= gpx.length) continue;
-      if (zz >= 0) gpx[o] = fr; else if (!gpx[o]) gpx[o] = bk;           // i punti dietro sono più chiari: dà profondità
+    for (let i = 0; i < 16; i++) gw[i] = Ri * v * d * (via ? viaK * viaK : .05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
+    const n = gn, h = n / 2, A = gim.data, Dd = D * d, m = Math.min(PN, Math.round(R * R * (d > 1.4 ? .85 : .5)));
+    const v0 = V[0], v1 = V[1], v2 = V[2], v3 = V[3], v4 = V[4], v5 = V[5], v6 = V[6], v7 = V[7], v8 = V[8];
+    gpx.fill(((grgb[2] << 16) | (grgb[1] << 8) | grgb[0]) >>> 0);        // colore già pronto, trasparente: ogni punto aggiunge solo opacità, divisa fra i 4 pixel che tocca (così è liscio)
+    for (let i = 0, q = 0; i < m; i++, q += 3) {
+      const x = cloud[q], y = cloud[q + 1], z = cloud[q + 2], g = gw[cph[i]], zz = (v6 * x + v7 * y + v8 * z) * g, k = g * Dd / (Dd - zz);
+      const X = (v0 * x + v1 * y + v2 * z) * k + h, Y = (v3 * x + v4 * y + v5 * z) * k + h, a = X | 0, b = Y | 0;
+      if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) continue;
+      const fx = X - a, fy = Y - b, w = zz >= 0 ? 330 : 190, o = (b * n + a) * 4 + 3, r = o + n * 4;   // i punti dietro sono più chiari: dà profondità
+      A[o] += w * (1 - fx) * (1 - fy); A[o + 4] += w * fx * (1 - fy); A[r] += w * (1 - fx) * fy; A[r + 4] += w * fx * fy;
     }
     gx.putImageData(gim, 0, 0);
   }
   const reveal = i => { const m = tim[i], u = m ? Math.max(0, Math.min(1, (T - m.b) / m.e)) : 1; return 1 - Math.pow(1 - u, 2.4); };       // apertura dell'immagine i
   const grow = i => { const m = tim[i], u = m ? Math.max(0, Math.min(1, (T - m.a) / m.d)) : 1; return 1 - Math.pow(1 - u, 2.6); };         // lunghezza del raggio i
-  let lw = 0, lOn = true;
+  let lk = '', lOn = true; const TONI = 5, PEZZI = 14, gruppi = Array.from({ length: LS * TONI }, () => []);
   function drawLines(V, Ri, vis) {
     const show = N > 0 && !lst && vis > .01;
     if (show !== lOn) { lOn = show; lay.forEach(l => { l.c.style.display = show ? '' : 'none'; }); }
     if (!show) return;
-    const n = Math.ceil(R * 1.12 / LPX) * 2 + 1, h = n >> 1;
-    if (n !== lw) { lw = n; lay.forEach(l => { l.c.width = l.c.height = n * LPX; l.c.style.width = l.c.style.height = n * LPX + 'px'; l.x.fillStyle = lcol; }); }
-    const tf = `translate(${Math.round(cx - n * LPX / 2)}px, ${Math.round(cy - n * LPX / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`);
-    lay.forEach(l => { l.x.clearRect(0, 0, n * LPX, n * LPX); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
+    const d = DPR(), S = Math.ceil(R * 1.12) * 2, key = S + '@' + d, px = Math.round(S * d);
+    if (key !== lk) { lk = key; lay.forEach(l => { l.c.width = l.c.height = px; l.c.style.width = l.c.style.height = S + 'px'; l.x.strokeStyle = lcol; l.x.lineWidth = d > 1.4 ? .7 : .9; }); }
+    const tf = `translate(${(cx - S / 2).toFixed(2)}px, ${(cy - S / 2).toFixed(2)}px)`;
+    lay.forEach(l => { l.x.setTransform(1, 0, 0, 1, 0, 0); l.x.clearRect(0, 0, px, px); l.x.setTransform(d, 0, 0, d, px / 2, px / 2); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
+    gruppi.forEach(g => { g.length = 0; });
     for (let i = 0; i < N; i++) {
-      const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis, ks = KS;
-      const x = (V[0] * x0 + V[1] * y0 + V[2] * z0) * L, y = (V[3] * x0 + V[4] * y0 + V[5] * z0) * L, z = (V[6] * x0 + V[7] * y0 + V[8] * z0) * L;
-      const wa = 1 / D, wb = 1 / (D - z), sc = D * wb, bx = x * sc / LPX, by = y * sc / LPX;
-      // la linea sta dietro al suo riquadro: si ferma appena dentro il bordo (quelli in fondo sono trasparenti, altrimenti si vedrebbe sopra)
-      const ow = c._ow || (c._ow = c.offsetWidth), oh = c._oh || (c._oh = c.offsetHeight), rq0 = reveal(i) * (Math.max(ow, oh) / 2 + 3);   // mentre l'immagine si apre conta solo la parte già visibile
-      const hw = Math.max(0, Math.min(ow / 2, rq0) * sc * ks - 3) / LPX, hh = Math.max(0, Math.min(oh / 2, rq0) * sc * ks - 3) / LPX;
-      const cut = 1 - Math.min(bx ? hw / Math.abs(bx) : 9, by ? hh / Math.abs(by) : 9);
-      if (cut <= 0) continue;                                           // riquadro davanti al centro: copre tutta la linea
-      const st = Math.max(1, Math.ceil(Math.max(Math.abs(bx), Math.abs(by)))), en = Math.floor(st * Math.min(cut, grow(i)));
-      const hz = Math.abs(bx) >= Math.abs(by); let pm = null, r0 = 0, r1 = 0, rq = 0, ral = 0;   // hz: più orizzontale che verticale; pm: riga del tratto in corso
-      const put = () => { if (pm === null) return;
-        const g = lay[rq].x, o = Math.min(r0, r1), w = Math.abs(r1 - r0) + LPX; g.globalAlpha = .25 + .75 * ral / 4;   // si schiarisce a gradini verso il fondo
-        if (hz) g.fillRect(o, pm, w, 1); else g.fillRect(pm, o, 1, w); };
-      for (let k = 0; k <= en; k++) {
-        const u = k / st, X = Math.round(bx * u) + h, Y = Math.round(by * u) + h;
-        if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
-        const t = Math.max(0, Math.min(.999, ((D - 1 / (wa + (wb - wa) * u)) / R + 1) / 2));   // profondità del punto: 0 dietro, 1 davanti
-        const q = (t * LS) | 0, al = Math.floor(t * 5), m = (hz ? Y : X) * LPX, a = (hz ? X : Y) * LPX;
-        if (m !== pm || q !== rq || al !== ral) { put(); r0 = a; pm = m; rq = q; ral = al; }   // tratto dritto finito: si disegna in un colpo solo
-        r1 = a;
-      }
-      put();
-    }
-  }
-
-  // telefono: raggi e nuvola di punti scritti direttamente nei pixel di 2 sole tele (dietro e davanti alle immagini) invece di migliaia di rettangoli su 5 tele: molto più veloce
-  let L2 = null, ln = 0;
-  function drawLeggera(V, Ri, vis) {
-    const show = N > 0 && !lst && vis > .01;
-    if (!L2) { lay.forEach(l => l.c.remove()); glow.remove();
-      L2 = [250, 750].map(z => { const c = document.createElement('canvas'); c.className = 'sf-ln'; c.setAttribute('aria-hidden', 'true'); c.style.zIndex = z; root.appendChild(c); return { c, x: c.getContext('2d', { willReadFrequently: true }) }; }); }
-    if (show !== lOn) { lOn = show; L2.forEach(l => { l.c.style.display = show ? '' : 'none'; }); }
-    if (!show) return;
-    const n = Math.ceil(R * 1.12) * 2 + 1, h = n >> 1;
-    if (n !== ln) { ln = n; L2.forEach(l => { l.c.width = l.c.height = n; l.c.style.width = l.c.style.height = n + 'px'; l.im = l.x.createImageData(n, n); l.px = new Uint32Array(l.im.data.buffer); }); }
-    const tf = `translate(${Math.round(cx - n / 2)}px, ${Math.round(cy - n / 2)}px)` + (ZM === 1 ? '' : ` scale(${ZM.toFixed(3)})`);
-    L2.forEach(l => { l.px.fill(0); if (l.tf !== tf) l.c.style.transform = l.tf = tf; });
-    const col = (grgb[2] << 16) | (grgb[1] << 8) | grgb[0], dietro = L2[0].px, davanti = L2[1].px, tono = [0, 1, 2, 3, 4].map(a => ((Math.round(255 * (.25 + .75 * a / 4)) << 24) | col) >>> 0);
-    for (let i = 0; i < N; i++) {                                       // raggi: stessi conti di drawLines
       const [x0, y0, z0] = P[i], c = cards[i], L = Ri * vis;
       const x = (V[0] * x0 + V[1] * y0 + V[2] * z0) * L, y = (V[3] * x0 + V[4] * y0 + V[5] * z0) * L, z = (V[6] * x0 + V[7] * y0 + V[8] * z0) * L;
-      const wa = 1 / D, wb = 1 / (D - z), sc = D * wb, bx = x * sc, by = y * sc, ow = c._ow || (c._ow = c.offsetWidth), oh = c._oh || (c._oh = c.offsetHeight), rq0 = reveal(i) * (Math.max(ow, oh) / 2 + 3);
-      const hw = Math.max(0, Math.min(ow / 2, rq0) * sc * KS - 3), hh = Math.max(0, Math.min(oh / 2, rq0) * sc * KS - 3), cut = 1 - Math.min(bx ? hw / Math.abs(bx) : 9, by ? hh / Math.abs(by) : 9);
-      if (cut <= 0) continue;
-      const st = Math.max(1, Math.ceil(Math.max(Math.abs(bx), Math.abs(by)))), en = Math.floor(st * Math.min(cut, grow(i)));
-      for (let k = 0; k <= en; k++) {
-        const u = k / st, X = Math.round(bx * u) + h, Y = Math.round(by * u) + h; if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
-        const t = Math.max(0, Math.min(.999, ((D - 1 / (wa + (wb - wa) * u)) / R + 1) / 2)), px = t < .5 ? dietro : davanti, o = Y * n + X, v = tono[(t * 5) | 0]; if (v > px[o]) px[o] = v;
+      const wa = 1 / D, wb = 1 / (D - z), sc = D * wb, bx = x * sc, by = y * sc;
+      // la linea sta dietro al suo riquadro: si ferma appena dentro il bordo (quelli in fondo sono trasparenti, altrimenti si vedrebbe sopra)
+      const ow = c._ow || (c._ow = c.offsetWidth), oh = c._oh || (c._oh = c.offsetHeight), rq0 = reveal(i) * (Math.max(ow, oh) / 2 + 3);   // mentre l'immagine si apre conta solo la parte già visibile
+      const hw = Math.max(0, Math.min(ow / 2, rq0) * sc * KS - 3), hh = Math.max(0, Math.min(oh / 2, rq0) * sc * KS - 3);
+      const cut = 1 - Math.min(bx ? hw / Math.abs(bx) : 9, by ? hh / Math.abs(by) : 9), en = Math.min(cut, grow(i));
+      if (en <= 0) continue;                                            // riquadro davanti al centro: copre tutta la linea
+      let da = 0, gr = -1;                                              // tratti con la stessa profondità uniti in uno solo
+      for (let k = 0; k <= PEZZI; k++) {
+        const u = en * k / PEZZI, t = Math.max(0, Math.min(.999, ((D - 1 / (wa + (wb - wa) * (u + en / PEZZI / 2))) / R + 1) / 2)), q = k === PEZZI ? -2 : ((t * LS) | 0) * TONI + ((t * TONI) | 0);   // t: 0 dietro, 1 davanti
+        if (q !== gr) { if (gr >= 0) gruppi[gr].push(bx * da, by * da, bx * u, by * u); da = u; gr = q; }
       }
     }
-    for (let i = 0; i < 16; i++) gw[i] = Ri * vis * (via ? viaK * viaK : .05 + .95 * (1 - Math.pow(1 - T / T_PTS, 3.2 + i * .17)));
-    const m = Math.min(PN, Math.round(R * R * .4)), fr = ((255 << 24) | col) >>> 0, bk = ((150 << 24) | col) >>> 0, tot = n * n;
-    for (let i = 0; i < m; i++) {                                       // punti: stessi conti di drawGlow
-      const x = cloud[i * 3], y = cloud[i * 3 + 1], z = cloud[i * 3 + 2], g = gw[cph[i]], zz = (V[6] * x + V[7] * y + V[8] * z) * g, k = g * D / (D - zz);
-      const o = (Math.round((V[3] * x + V[4] * y + V[5] * z) * k) + h) * n + Math.round((V[0] * x + V[1] * y + V[2] * z) * k) + h;
-      if (o < 0 || o >= tot) continue; const v = zz >= 0 ? fr : bk; if (v > davanti[o]) davanti[o] = v;
-    }
-    L2.forEach(l => l.x.putImageData(l.im, 0, 0));
+    gruppi.forEach((g, q) => { if (!g.length) return; const x = lay[(q / TONI) | 0].x; x.globalAlpha = .25 + .75 * (q % TONI) / (TONI - 1);   // si schiarisce verso il fondo
+      x.beginPath(); for (let k = 0; k < g.length; k += 4) { x.moveTo(g[k], g[k + 1]); x.lineTo(g[k + 2], g[k + 3]); } x.stroke(); });
   }
 
   // ---------- animazione ----------
@@ -641,7 +601,7 @@
     const FL = N && (fmT > 0 || flat) ? flatLayout() : null, kf = FL ? FL.k : 1;
     const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) - pv * .9)), M), Ri = R * (1 - .35 * pa) * KS;
-    if (leggera) drawLeggera(V, Ri, (1 - me) * (1 - pa)); else { drawGlow(V, Ri, (1 - me) * (1 - pa)); drawLines(V, Ri, (1 - me) * (1 - pa)); }                         // nella vista piatta e cambiando categoria si ritirano nel centro
+    drawGlow(V, Ri, (1 - me) * (1 - pa)); drawLines(V, Ri, (1 - me) * (1 - pa));                         // nella vista piatta e cambiando categoria si ritirano nel centro
     illumina(now, V, Ri, (1 - me) * (1 - pa));
     // vicine: quanta immagine passa dietro la scritta (0 sul fondo grigio, 1 coperta) -> la scritta va dal grigio al bianco, senza fusione
     const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: b._y, y1: b._y + (b._h || 22), cov: 0 }));

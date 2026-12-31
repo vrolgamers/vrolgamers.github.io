@@ -173,10 +173,10 @@
 @media (prefers-reduced-motion: reduce) { .sl, .sl-i { animation: none; } }
 
 /* linee blu in 3D al centro della sfera: pixel grossi, senza sfumature */
-.sf-ln { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+.sf-ln { position: absolute; left: 0; top: 0; pointer-events: none; }
 
 /* bagliore blu al centro della sfera: disegnato a pixel in sfera.js */
-.sf-gl { position: absolute; left: 0; top: 0; z-index: 499; opacity: 0; pointer-events: none; image-rendering: pixelated; }
+.sf-gl { position: absolute; left: 0; top: 0; z-index: 499; opacity: 0; pointer-events: none; }
 
 /* riquadro blu esterno, 1 px come le linee */
 .sf-c { box-shadow: 0 0 0 var(--bd, 1px) var(--acc); }

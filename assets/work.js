@@ -83,23 +83,35 @@
   const riga = li => { const q = row(li), t = new DOMMatrix(getComputedStyle(li).transform), L = lay.getBoundingClientRect();   // dov'è la riga, vista dalla finestra (senza lo scorrimento in corso)
     return `inset(${Math.max(0, q.top - t.m42 - L.top)}px ${Math.max(0, L.right - q.right + t.m41)}px ${Math.max(0, L.bottom - q.bottom + t.m42)}px ${Math.max(0, q.left - t.m41 - L.left)}px)`; };
   const INTERA = 'inset(-70px -70px -70px -70px)';                     // oltre i bordi: lascia vedere l'ombra
-  /* lista di Work, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): la lista resta FERMA e scorrendo si sposta il progetto scelto (.su, blu e ingrandito), uno ogni PS px. Tasselli piatti, frontali e attaccati,
-     senza spessore e senza rotazioni (deformavano i riquadri in obliquo): nel passaggio uno cresce mentre l'altro torna piccolo. L'altezza totale non cambia mai. Titoli "brand - titolo". */
+  /* lista di Work, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): la lista resta FERMA e scorrendo si sposta il blu (.su), uno ogni PS px, senza ingrandire niente: si parte da "Selected work", poi i progetti. Dietro si vede l'anteprima di quello scelto (sfondo). Tasselli piatti, frontali e attaccati,
+     senza spessore e senza rotazioni (deformavano i riquadri in obliquo): Titoli "brand - titolo". */
   const scala = giu && (() => {
-    const N = items.length, PS = 46, G = 1.4, H = 24, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
+    const N = items.length + 1, PS = 46, H = 24, testa = document.querySelector('.work-head'), A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
     A.forEach(a => { const t = a.querySelector('.c1'), b = a.querySelector('.c2').textContent.trim(); if (b && !t.textContent.includes(b)) t.prepend(b + ' - '); });   // non se il titolo è già il brand
     for (let i = 0; i < N; i++) { const s = document.createElement('i'); s.className = 'wsn'; s.style.top = i * PS + 'px'; s.setAttribute('aria-hidden', 'true'); table.append(s); }
-    const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p); let y = top;
-      A.forEach((a, i) => { const d = i - p, v = Math.max(0, 1 - Math.abs(d)), s = 1 + (G - 1) * v;
-        const tf = `translate(0, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`; if (a._tf !== tf) { a.style.transform = a._tf = tf; items[i].style.zIndex = 10 + Math.round(v * 10); }   // si toccano solo i due che cambiano
-        y += H * s - 1; });                                                         // -1: due tasselli vicini hanno un bordo solo in comune
-      if (su !== chi) { chi = su; items.forEach((li, i) => li.classList.toggle('su', i === su)); } };
-    const misura = () => { const h = main.clientHeight, tot = 26 + 10 + N * (H - 1) + H * (G - 1), y0 = Math.max(12, (h - tot) / 2); top = Math.round(y0 + 26 + 10);
+    // sfondo: fermandosi su un progetto compare la sua anteprima, prima l'immagine nitida e poi, scaricato tutto, il video; su "Selected work" torna il montaggio
+    const box = stage.querySelector('.wbox') || stage, film = new Map(); let strato = null, ora = 0, tm = 0;
+    const scarica = u => { if (!film.has(u)) film.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { film.delete(u); return null; })); return film.get(u); };
+    const via = s => { if (!s) return; s.classList.remove('on'); setTimeout(() => { const v = s.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } s.remove(); }, 700); };
+    const sfondo = i => { if (i === ora) return; ora = i; const prima = strato; strato = null;
+      if (!i) { stage.classList.remove('coperto'); if (mont && mont.src) mont.play().catch(() => {}); via(prima); return; }
+      const d = A[i - 1].dataset, s = strato = document.createElement('div'), im = new Image(); s.className = 'wap'; im.alt = ''; s.append(im); box.append(s);
+      const mostra = () => { if (strato !== s) { s.remove(); via(prima); return; } s.offsetWidth; s.classList.add('on'); setTimeout(() => { via(prima); if (strato === s) { stage.classList.add('coperto'); if (mont) mont.pause(); } }, 600); };   // il montaggio si ferma quando non si vede più
+      im.onload = im.onerror = mostra; im.src = d.altoi;
+      if (d.alto && !reduce) scarica(d.alto).then(u => { if (!u || strato !== s) return; const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.addEventListener('playing', () => v.classList.add('on'), { once: true }); v.src = u; s.append(v); v.play().catch(() => {}); }); };   // se il telefono blocca i video resta l'immagine
+    addEventListener('touchend', () => { const v = strato && strato.querySelector('video'); if (v && v.paused) v.play().catch(() => {}); }, { passive: true });
+    document.addEventListener('visibilitychange', () => { const v = strato && strato.querySelector('video'); if (v && !document.hidden) v.play().catch(() => {}); });
+    setTimeout(() => A.forEach(a => { if (a.dataset.altoi) new Image().src = a.dataset.altoi; }), 4000);   // le immagini, leggere, sono già pronte quando si scorre
+    const disegna = () => { raf = 0; const su = Math.round(Math.max(0, Math.min(N - 1, main.scrollTop / PS)));
+      if (su !== chi) { chi = su; testa.classList.toggle('su', !su); items.forEach((li, i) => li.classList.toggle('su', i + 1 === su)); clearTimeout(tm); tm = setTimeout(sfondo, 160, su); } };
+    const misura = () => { const h = main.clientHeight, tot = 26 + 10 + items.length * (H - 1), y0 = Math.max(12, (h - tot) / 2); top = Math.round(y0 + 26 + 10); A.forEach((a, i) => { a.style.transform = `translate(0, ${top + i * (H - 1)}px)`; });
       main.style.setProperty('--sy', y0 + 'px'); main.style.setProperty('--sh', h + (N - 1) * PS + 'px'); disegna(); };
     main.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(disegna); }, { passive: true });
+    testa.addEventListener('click', () => main.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' }));
     misura(); addEventListener('resize', misura); addEventListener('load', misura); new ResizeObserver(misura).observe(main);
-    return { cima: li => Math.abs(main.scrollTop / PS - items.indexOf(li)) < .06,
-      vai: (li, subito) => { main.scrollTo({ top: items.indexOf(li) * PS, behavior: subito || reduce ? 'instant' : 'smooth' }); if (subito) disegna(); } };
+    return { cima: li => Math.abs(main.scrollTop / PS - items.indexOf(li) - 1) < .06,
+      vai: (li, subito) => { main.scrollTo({ top: (items.indexOf(li) + 1) * PS, behavior: subito || reduce ? 'instant' : 'smooth' }); if (subito) disegna(); } };
   })();
   let cur = null, anim = [], closing = false, asked = false;      // closing: si sta richiudendo; asked: "indietro" già chiesto (un doppio clic non esce dal sito)
   const stop = () => { anim.forEach(a => { a.onfinish = null; a.cancel(); }); anim = []; };
@@ -124,7 +136,7 @@
     root.classList.toggle('wly-on', on); lay.inert = !on; main.inert = on; if (stage) stage.inert = on;
     if (stage) stage.classList.toggle('shut', on && !fin());
     if (mont && !(on && fin())) {                                      // dietro la finestra il montaggio si vede ancora: continua ad andare
-      if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused) mont.play().catch(() => {}); }
+      if (on) { if (!mont.paused) { mont._autoPause = true; mont.pause(); } } else if (!mont._userPaused && !stage.classList.contains('coperto')) mont.play().catch(() => {}); }
     dispatchEvent(new Event('wly'));                                   // il menu torna ai suoi colori normali (non c'è più il video dietro)
   };
   const show = (li, instant, passo) => {                               // passo: da un progetto al successivo, la finestra resta ferma e cambia solo il contenuto
@@ -291,7 +303,7 @@
       } catch (e) { metti(lista[0]); }
     };
     const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.onload = pronto; mos.src = v.dataset.mosso; v.after(mos); };
-    const parti = () => { if (!v.paused || document.hidden || (tel && !v.src)) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
+    const parti = () => { if (!v.paused || stage.classList.contains('coperto') || document.hidden || (tel && !v.src)) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
     if (tel) { v.addEventListener('playing', pronto); carica(); v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
       ['loadeddata', 'canplaythrough', 'stalled'].forEach(t => v.addEventListener(t, parti)); ['touchend', 'click'].forEach(t => addEventListener(t, parti, { passive: true, capture: true }));
       addEventListener('pageshow', parti); setInterval(parti, 1200); }
