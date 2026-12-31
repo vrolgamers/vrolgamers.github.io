@@ -319,8 +319,7 @@
 /* telefono: riflesso sulle opere importanti (sfera.js, passa) */
 .sf-rf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .sf-rf b { position: absolute; inset: -10% auto -10% 0; width: 55%; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 50%, transparent); }
-/* telefono: riquadri della sfera e opera aperta leggermente stondati (richiesta dell'utente, 31/12/2026); senza overflow, che rallenterebbe */
-@media (hover: none) and (max-width: 900px) {
-  .sf-c { border-radius: 4px; } .sf-c::after, .sf-c :is(img, picture, .sf-rf) { border-radius: inherit; }
-  .sf-big, .sf-big :is(img, video) { border-radius: 8px; }
-}
+/* riquadri della sfera e opera aperta stondati, su telefono e computer (richiesta dell'utente, 31/12/2026); senza overflow, che rallenterebbe */
+.sf-c { border-radius: 9px; } .sf-c::after, .sf-c :is(img, video, picture, .sf-rf) { border-radius: inherit; }
+.sf-big, .sf-big :is(img, video) { border-radius: 14px; }
+@media (hover: none) and (max-width: 900px) { .sf-c { border-radius: 7px; } }
