@@ -94,7 +94,7 @@
   document.querySelectorAll('.hd > .dd[data-list]').forEach(dd => {
     const n = dd.querySelectorAll('.ddl li a[href]:not([href$="#archive"])').length;
     const a = dd.querySelector(':scope > a');
-    if (n && a && !/personal/.test(a.getAttribute('href')) && !a.querySelector('sup')) a.insertAdjacentHTML('beforeend', `<sup class="n">${String(n).padStart(2, '0')}</sup>`);
+    if (n && a && !/personal|atelier/.test(a.getAttribute('href')) && !a.querySelector('sup')) a.insertAdjacentHTML('beforeend', `<sup class="n">${String(n).padStart(2, '0')}</sup>`);
   });
 
   /* ---- HOME: HUD agli angoli + linea sottile all'altezza del menu ---- */
@@ -322,6 +322,9 @@
     let x = window.__xy ? window.__xy.x : innerWidth / 2, y = window.__xy ? window.__xy.y : innerHeight / 2, cx = x, cy = y;
     // sopra il player di YouTube (o fuori dalla finestra) il browser non dice più dov'è il mouse: il mirino sparisce e torna quando si esce
     const via = () => c.classList.add('via');
+    // computer: il quadratino c'è solo sopra qualcosa di cliccabile (richiesta dell'utente, 31/12/2026); sul vuoto resta il cursore normale
+    const sopra = e => !!(e && e.closest && (e.closest('a, button, [role="button"], input, label, summary, .sf-c, .sf-big, [data-open], .clip, .stack > div, .wbox') || /pointer|zoom/.test(getComputedStyle(e).cursor)));
+    let sotto = null; if (fine) via();
     document.addEventListener('pointerover', e => { if (e.target.tagName === 'IFRAME') via(); });
     if (fine) document.documentElement.addEventListener('mouseleave', via);
     // entrando nel player a volte non arriva nessun segnale: con il film aperto il mirino sparisce appena smette di ricevere movimenti
@@ -332,6 +335,7 @@
       if (e.target.tagName === 'IFRAME') { via(); return; }
       if (document.querySelector('.yt iframe')) fermo = setTimeout(via, 200);
       x = e.clientX; y = e.clientY;
+      if (fine) { if (e.target !== sotto) { sotto = e.target; c._su = sopra(sotto); } if (!c._su) { via(); c.classList.remove('on'); return; } }
       if (c.classList.contains('via')) { c.classList.remove('via'); cx = x; cy = y; }
       const t = e.target.closest && e.target.closest('[data-open], .clip, .stack > div, .cs-next, .table a, .table .wt, .px');
       let word = '';
@@ -372,7 +376,7 @@
       de.classList.remove('w-in'); de.classList.add('w-out');
       if (/\/(index\.html)?$/.test(u.pathname)) return;                     // verso la home: il menu scende (gestore qui sotto)
       e.preventDefault(); e.stopImmediatePropagation();
-      const at = p => /\/personal(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
+      const at = p => /\/(personal|atelier)(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
       if (at(u.pathname) > 0) try { sessionStorage.setItem('slidein', '1'); } catch (err) {}
       setTimeout(() => { location.href = a.href; }, 560);
     }, true);
@@ -393,7 +397,7 @@
       const toHome = /\/(index\.html)?$/.test(u.pathname);
       // tra due pagine della barra (Work · Atelier · Contact): la barra resta ferma, i contenuti scorrono verso il lato opposto
       // a quello in cui si va (nell'ordine della barra), e la pagina nuova entra dall'altro lato (lang.js + html.arrive-x)
-      const at = p => /\/work\.html$/.test(p) ? 0 : /\/personal(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
+      const at = p => /\/work\.html$/.test(p) ? 0 : /\/(personal|atelier)(\.html$|\/)/.test(p) ? 1 : /\/contact\.html$/.test(p) ? 2 : -1;
       if (!home && !toHome) {
         const i0 = at(location.pathname), i1 = at(u.pathname);
         if (i0 < 0 || i1 < 0 || i0 === i1) return;                       // altre pagine: resta la tendina
@@ -448,7 +452,8 @@
 document.querySelectorAll('.hd:not(.hd-inv) > a, .hd:not(.hd-inv) > .dd > a, .hd:not(.hd-inv) .langs button').forEach(a => {
   a.querySelector('.pil')?.remove();                                   // quello portato qui dalla home (home.js, apri)
   a.insertAdjacentHTML('beforeend', '<svg class="pil" aria-hidden="true"><path/></svg>');
-  const svg = a.querySelector('.pil'), path = svg.querySelector('path'), zona = a.parentElement.classList.contains('dd') ? a.parentElement : a;
+  const svg = a.querySelector('.pil'), path = svg.querySelector('path'), sola = a.parentElement.classList.contains('dd-pop') && matchMedia('(hover: hover)').matches,   // clauxdio e Contact su computer: si accendono solo col mouse sulla voce, non sulle scritte (mail, loghi)
+    zona = a.parentElement.classList.contains('dd') && !sola ? a.parentElement : a;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let fisso = a.matches('[aria-current="page"]') && !document.body.classList.contains('is-home');   // la sezione in cui siamo: stesso contorno, sempre visibile e pieno di blu (style5.css)
   const ONDA = 190, RITORNO = 90, SMORZA = 4.6, LARGA = 24, FORZA = 4.5, MAX = 3.5;   // velocità dell'onda (px/s), richiamo, smorzamento, larghezza della spinta (px), forza, deformazione massima (px)
@@ -573,8 +578,8 @@ window.__sferetta = (() => {
     const s = getComputedStyle(root); sym = '400 9px ' + s.getPropertyValue('--sym'); acc = s.getPropertyValue('--acc').trim(); };
   // sfera di Atelier: qui mentre il menu scende dalla home e dentro Atelier; arrivando dalla home c'è già, altrimenti cresce
   const casa = document.body.classList.contains('is-home'), daCasa = root.classList.contains('arrive');
-  let palla = casa ? null : [...document.querySelectorAll('.hd:not(.hd-inv) a[aria-current="page"]')].find(a => /personal/.test(a.getAttribute('href') || '')) || null, pk = palla && daCasa ? 1 : 0;
-  if (casa) document.addEventListener('hd-slide', e => { const a = e.detail.voce; if (a && /personal/.test(a.getAttribute('href') || '')) { palla = a; pk = window.__sferaK || 0; via(); } sveglia(); });
+  let palla = casa ? null : [...document.querySelectorAll('.hd:not(.hd-inv) a[aria-current="page"]')].find(a => /personal|atelier/.test(a.getAttribute('href') || '')) || null, pk = palla && daCasa ? 1 : 0;
+  if (casa) document.addEventListener('hd-slide', e => { const a = e.detail.voce; if (a && /personal|atelier/.test(a.getAttribute('href') || '')) { palla = a; pk = window.__sferaK || 0; via(); } sveglia(); });
   window.__sferaMia = () => !!palla;
   addEventListener('pageshow', e => { if (e.persisted && casa) palla = null; });
   const aperta = () => document.body.classList.contains('is-home') ? null : document.querySelector('.hd:not(.hd-inv) a[aria-current="page"]');

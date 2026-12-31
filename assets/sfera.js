@@ -38,7 +38,7 @@
   let cards = [], P = [], N = 0, blurOf = [];
   let W, H, R, D, B, cx, cy, mt = 0, mh = 0, bandL = 0, bandR = 0, side = false, pad = 18, mw = 0, XS = [];   // XS: dove comincia ogni categoria nella riga (computer)
   const ROW = 26.4; let TOP = 40, menuX = 0, navX = 0;                               // tendina: parte sotto la voce Atelier del menu in alto (menuX = suo bordo sinistro)
-  const anchor = () => { const a = document.querySelector('.hd a[href$="personal.html"]'); if (!a) return; const r = a.getBoundingClientRect(), o = root.getBoundingClientRect(), p = parseFloat(getComputedStyle(a).paddingLeft) || 0;
+  const anchor = () => { const a = document.querySelector('.hd a[href$="atelier.html"]'); if (!a) return; const r = a.getBoundingClientRect(), o = root.getBoundingClientRect(), p = parseFloat(getComputedStyle(a).paddingLeft) || 0;
     TOP = r.bottom - o.top + 27; navX = r.left - o.left + p - 7; };   // bordo della scritta Atelier
   // side: categorie tutte visibili in una riga orizzontale sotto la voce Atelier
   const btnAt = (x, y) => [...root.querySelectorAll('.sf-menu button')].find(b => {   // tasto del menu sotto il punto (solo quelli visibili)
@@ -107,7 +107,7 @@
   // sezioni a lista
   const panels = [...root.querySelectorAll('.sl')], hoverable = matchMedia('(hover: hover)').matches;
   let lst = null, sub = '';                                              // lst: lista aperta (null = sfera)
-  const parse = h => { let [g, s] = decodeURIComponent(h.replace(/^#/, '')).split('/'); if (g === 'pcmag1c') { g = 'nft'; s = 'pcmag1c'; } if (g === 'flyers') g = 'kibakorp'; return [g, s || '']; };
+  const parse = h => { let [g, s] = decodeURIComponent(h.replace(/^#/, '')).split('/'); if (g === 'pcmag1c') { g = 'nft'; s = 'pcmag1c'; } if (g === 'flyers') g = 'kibakorp'; if (g === 'atelier') g = 'personal';   /* nell'indirizzo si legge atelier */ return [g, s || '']; };
   const vis = new IntersectionObserver(es => es.forEach(e => { const v = e.target;   // i video del feed girano solo quando si vedono
     if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { threshold: .15 });
   const item = c => {                                                    // un elemento del feed, nel formato vero del lavoro
@@ -203,7 +203,7 @@
   };
   const open = (s, url) => {                                             // apre una voce della lista
     const bs = [...lst.querySelectorAll('.sl-a button')]; if (!bs.some(b => b.dataset.s === s)) s = bs[0].dataset.s;
-    if (url) history.replaceState(null, '', '#' + lst.dataset.l + '/' + s);
+    if (url) history.replaceState(null, '', '#' + (lst.dataset.l === 'personal' ? 'atelier' : lst.dataset.l) + '/' + s);
     if (s === sub) return; sub = s;
     bs.forEach(b => { const on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     lst.querySelectorAll('.sl-tx').forEach(x => { x.hidden = x.dataset.s !== s; });
@@ -259,7 +259,7 @@
       return { a, d, b, e: Math.min(T_IMG - b, .6 + Math.random() * .16) }; });
     if (tim.length) { const l = tim.reduce((x, y) => x.b + x.e > y.b + y.e ? x : y); l.e = T_IMG - l.b; }   // l'ultima finisce esattamente a T_IMG
     size(); eraL = W > 760; T = 0; vel = 0; amp = 0;                   // il giro automatico riparte da fermo
-    if (!first && !solo) history.replaceState(null, '', '#' + g + (s ? '/' + s : ''));
+    if (!first && !solo) history.replaceState(null, '', '#' + (g === 'personal' ? 'atelier' : g) + (s ? '/' + s : ''));
     if (lst) open(s);
   };
   // ---------- menu a carosello: la categoria scelta al centro, una prima e una dopo (sfocate), le altre in trasparenza più in là ----------
@@ -339,34 +339,12 @@
   addEventListener('resize', () => menuLayout(true));
   document.fonts && document.fonts.ready.then(() => menuLayout(true));
 
-  // ---------- due dita (telefono): allargando la sfera si ingrandisce, ruotando le dita gira su se stessa, spostandole insieme rotola ----------
-  // ZM: ingrandimento attuale, zT: dove sta andando. Stringendo sotto la misura normale, al rilascio torna normale; vz: inerzia della rotazione
-  const dita = new Map(), ZMAX = 2.6; let pin = null, ZM = 1, zT = 1, vz = 0, nit = false;
-  const due = () => { const [a, b] = [...dita.values()]; return { d: Math.max(20, Math.hypot(b[0] - a[0], b[1] - a[1])), a: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
-  const nitide = () => { if (nit) return; nit = true; root.querySelectorAll('source:not([data-an])').forEach(s => { s.srcset = s.parentNode.querySelector('img').getAttribute('src'); }); };   // ingrandita: miniature più nitide, solo da qui in poi
-  root.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || flat || lst) return;
-    if (e.isPrimary) dita.clear();
-    dita.set(e.pointerId, [e.clientX, e.clientY]);
-    if (dita.size === 2) { pin = { ...due(), z: zT, t: performance.now() }; pin.d0 = pin.d; vel = vz = 0; moved = true; drag = null; root.classList.remove('grab'); show(null, true); }
-  });
-  addEventListener('pointermove', e => {
-    if (!dita.has(e.pointerId)) return; dita.set(e.pointerId, [e.clientX, e.clientY]); if (!pin || dita.size < 2) return;
-    const q = due(), now = performance.now(); let da = q.a - pin.a; if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
-    zT = Math.max(.6, Math.min(ZMAX, pin.z * q.d / pin.d0)); if (zT > 1.5) nitide();
-    turn(mul(mul(Rx(-(q.y - pin.y) * .006 / zT), Ry((q.x - pin.x) * .006 / zT)), Rz(da)));
-    vz = vz * .7 + .3 * da / Math.max(.008, (now - pin.t) / 1000); Object.assign(pin, { a: q.a, x: q.x, y: q.y, t: now });
-  });
-  const giuDita = e => {
-    if (!dita.delete(e.pointerId) || !pin || dita.size > 1) return;
-    if (performance.now() - pin.t > 120) vz = 0; vz = Math.max(-6, Math.min(6, vz)); pin = null; if (zT < 1) zT = 1;
-    const r = [...dita.values()][0]; if (r) drag = { x: r[0], y: r[1], lx: r[0], t: performance.now() };   // resta un dito: continua a girare la sfera
-  };
-  addEventListener('pointerup', giuDita); addEventListener('pointercancel', giuDita);
+  // niente gesti a due dita (tolti su richiesta dell'utente, 31/12/2026; copia in _prima_senza_multitouch): conta solo il primo dito, la sfera non si ingrandisce
+  const pin = null; let ZM = 1, zT = 1, vz = 0;
 
   // ---------- trascinamento ----------
   root.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || pin) return;
+    if (e.button !== 0 || !e.isPrimary) return;
     swiped = false;
     if (inMenu(e.clientX, e.clientY)) {                                 // sul menu: trascinando si cambia categoria
       mdrag = { x: e.clientX }; moved = false; return; }          // niente cattura: il click semplice resta sul tasto
@@ -375,6 +353,7 @@
     root.classList.add('grab');                                          // la cattura parte solo trascinando: un click semplice resta sull'immagine
   });
   root.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
     mx = e.clientX / W; my = e.clientY / H;
     if (mdrag) { const d = e.clientX - mdrag.x; if (Math.abs(d) > 5) { swiped = moved = true; } if (swiped) follow(d); return; }
     if (!drag || pin) return;
@@ -384,7 +363,7 @@
     turn(mul(Rx(-(e.movementY || 0) * .004 / Math.max(1, ZM)), Ry(dx * .006)));         // la faccia davanti segue il mouse/dito in entrambi i versi
     vel = dx * .006 / Math.max(.008, (now - drag.t) / 1000); drag.lx = e.clientX; drag.t = now;
   });
-  const up = e => { if (mdrag) { const d = e.clientX - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
+  const up = e => { if (!e.isPrimary) return; if (mdrag) { const d = e.clientX - mdrag.x; mdrag = null; if (swiped) settle(d); return; }
     if (!drag) return; if (performance.now() - drag.t > 120) vel = 0; drag = null; root.classList.remove('grab'); };   // fermo prima di lasciare: niente inerzia
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 
@@ -426,19 +405,29 @@
     const una = () => { const s = q.shift(); if (!s) return; const i = new Image(); i.onload = () => { s.srcset = s.dataset.an; una(); }; i.onerror = una; i.src = s.dataset.an; };
     const via = () => setTimeout(() => { una(); una(); }, 600); if (document.readyState === 'complete') via(); else addEventListener('load', via);
   }
-  // telefono, opere importanti (data-imp, da importanti_atelier.json): più piene delle altre (in frame) e ogni tanto un riflesso le attraversa, una alla volta fra quelle davanti (richiesta dell'utente, 31/12/2026)
+  // opere importanti (data-imp, da importanti_atelier.json): su telefono più piene delle altre (in frame).
+  // Quelle con data-luce (tutte tranne KIBAKORP, NFT e SanLevigo) ogni tanto emanano un leggero bagliore bianco, bordo e filo fino al centro, una alla volta fra quelle davanti (richiesta dell'utente, 31/12/2026)
   const risalto = matchMedia('(hover: none) and (max-width: 900px)').matches;
-  if (risalto && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const imp = all.filter(c => c.dataset.imp); let ultima = null;
-    imp.forEach(c => { const r = document.createElement('i'); r.className = 'sf-rf'; r.innerHTML = '<b></b>'; c.append(r); c._rf = r.firstChild; });
-    const passa = () => {
-      setTimeout(passa, 700 + Math.random() * 900); if (document.hidden || hov) return;
-      const d = imp.filter(c => !c.hidden && c !== ultima && +c.style.zIndex > 560); if (!d.length) return;
-      const c = ultima = d[(Math.random() * d.length) | 0];
-      c._rf.animate([{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .75 }, { transform: 'translateX(230%) skewX(-18deg)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.45, 0, .3, 1)' });
-    };
-    setTimeout(passa, 2600);
-  }
+  const luce = { c: null, t0: 0, dopo: 3500, D: 2600, filo: document.createElement('i') }; luce.filo.className = 'sf-filo'; luce.filo.setAttribute('aria-hidden', 'true'); root.append(luce.filo);
+  const luci = matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : all.filter(c => c.dataset.luce);
+  luci.forEach(c => { c._lu = document.createElement('i'); c._lu.className = 'sf-lu'; c.append(c._lu); });
+  const spegni = () => { if (!luce.c) return; luce.c._lu.style.opacity = luce.filo.style.opacity = 0; luce.c = null; };
+  const illumina = (now, V, Ri, vis) => {                                // chiamata a ogni fotogramma
+    if (!luci.length) return;
+    if (!luce.c) {
+      if (now < luce.t0 + luce.dopo || T < T_PTS || hov || lst || flat || via || vis < .99) return;
+      const d = luci.filter(c => !c.hidden && c !== luce.ultima && c._t > .62); if (!d.length) return;
+      luce.c = luce.ultima = d[(Math.random() * d.length) | 0]; luce.t0 = now;
+    }
+    const c = luce.c, i = cards.indexOf(c), u = (now - luce.t0) / luce.D;
+    if (u >= 1 || i < 0 || hov || lst || flat || via || vis < .99) { spegni(); luce.t0 = now; luce.dopo = 1800 + Math.random() * 2200; return; }
+    const a = Math.sin(Math.PI * u) ** 2, [x0, y0, z0] = P[i], z = (V[6] * x0 + V[7] * y0 + V[8] * z0) * Ri, s = D / (D - z);
+    const x = (V[0] * x0 + V[1] * y0 + V[2] * z0) * Ri * s, y = (V[3] * x0 + V[4] * y0 + V[5] * z0) * Ri * s, k = s * KS;
+    const cut = 1 - Math.min(x ? c._ow * k / 2 / Math.abs(x) : 9, y ? c._oh * k / 2 / Math.abs(y) : 9), L = Math.max(0, cut) * Math.hypot(x, y);   // il filo si ferma al bordo dell'immagine
+    c._lu.style.opacity = a.toFixed(3);
+    luce.filo.style.width = L.toFixed(1) + 'px'; luce.filo.style.opacity = L > 1 ? (a * .9).toFixed(3) : 0;
+    luce.filo.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) rotate(${Math.atan2(y, x).toFixed(4)}rad)`;
+  };
   let out = 0, emp = 0;
   function show(c, now) {
     clearTimeout(out);
@@ -653,13 +642,14 @@
     const me = fmT < .5 ? 4 * fmT ** 3 : 1 - (-2 * fmT + 2) ** 3 / 2;
     const V = mul(mul(Rx(touch ? 0 : op), Ry((touch ? 0 : oy) - pv * .9)), M), Ri = R * (1 - .35 * pa) * KS;
     if (leggera) drawLeggera(V, Ri, (1 - me) * (1 - pa)); else { drawGlow(V, Ri, (1 - me) * (1 - pa)); drawLines(V, Ri, (1 - me) * (1 - pa)); }                         // nella vista piatta e cambiando categoria si ritirano nel centro
+    illumina(now, V, Ri, (1 - me) * (1 - pa));
     // vicine: quanta immagine passa dietro la scritta (0 sul fondo grigio, 1 coperta) -> la scritta va dal grigio al bianco, senza fusione
     const labs = btns.filter(b => b.classList.contains('nb') && b.classList.contains('inv')).map(b => ({ b, x0: W / 2 + b._x, x1: W / 2 + b._x + b._w, y0: b._y, y1: b._y + (b._h || 22), cov: 0 }));
     for (let i = 0; i < N; i++) {
       const [x0, y0, z0] = P[i];
       const x1 = V[0] * x0 + V[1] * y0 + V[2] * z0, y2 = V[3] * x0 + V[4] * y0 + V[5] * z0, z2 = V[6] * x0 + V[7] * y0 + V[8] * z0;
       const z = z2 * Ri, s = D / (D - z), t = (z2 + 1) / 2;             // t: 0 dietro, 1 davanti
-      const c = cards[i], on = c === hov, ov = c === over && !drag && (!hov || lat()) && !root.classList.contains('mzb');
+      const c = cards[i]; c._t = t; const on = c === hov, ov = c === over && !drag && (!hov || lat()) && !root.classList.contains('mzb');
       let hz = c._z || 0; const up = ov || (on && !touch && W > 760); if (up || hz) { hz += ((up ? 1 : 0) - hz) * Math.min(1, dt * (reduce ? 60 : 9)); if (!up && hz < .004) hz = 0; c._z = hz; }
       // apertura: maschera quadrata che si allarga dal centro del riquadro (rv: 0 chiusa, 1 aperta), ognuno con i suoi tempi
       const rv = reveal(i);

@@ -136,7 +136,7 @@
     new MutationObserver(stato).observe(d, { attributes: true, attributeFilter: ['class'] }); });
   stato();
   if (matchMedia('(hover: hover)').matches) document.querySelectorAll('.hd > .dd').forEach(d => d.addEventListener('mouseenter', () => { if (!d.classList.contains('open')) closeAll(); }));   // passando su un'altra voce le scritte lasciano il posto
-  // tasto "copy" sotto la mail (telefono): copia l'indirizzo e lo conferma per un attimo
+  // tasto "copy" sotto la mail: copia l'indirizzo e lo conferma per un attimo
   document.querySelectorAll('.copia').forEach(b => { let t = 0; b.addEventListener('click', async () => {
     const m = b.parentElement.querySelector('.pmail').getAttribute('href').replace('mailto:', ''); let ok = true;
     try { await navigator.clipboard.writeText(m); } catch (e) { const i = document.createElement('textarea'); i.value = m; i.readOnly = true; i.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(i); i.select(); i.setSelectionRange(0, 99); ok = document.execCommand('copy'); i.remove(); }
@@ -454,7 +454,7 @@
   // clauxdio e Contact aperti: intorno al loro ovale blu c'è la stella, viva finché le scritte restano aperte (richiesta dell'utente)
   const STELLA = [[0, -1, 4.6], [0, 1, 4.6], [1, -1, 2.6], [-1, -1, 2.6], [1, 1, 2.6], [-1, 1, 2.6], [1, 0, 2.6], [-1, 0, 2.6]];
   const voci = [...document.querySelectorAll('.hd > a, .hd > .dd > a')].map((a, i) => {
-    const h = a.getAttribute('href') || '', tipo = a.classList.contains('brand') ? 'brand' : /work/.test(h) ? 'work' : /personal/.test(h) ? 'atelier' : 'contact', T = TIPI[tipo];
+    const h = a.getAttribute('href') || '', tipo = a.classList.contains('brand') ? 'brand' : /work/.test(h) ? 'work' : /personal|atelier/.test(h) ? 'atelier' : 'contact', T = TIPI[tipo];
     const fai = R => R.map(([dx, dy, n]) => ({ dx, dy, n, D: tipo === 'brand' ? STELLINE : tipo === 'contact' ? FRECCE(dx, dy) : null, f: Math.random() * 6.3, w: .5 + Math.random() * .6,
       c: Array.from({ length: Math.ceil(n * 1.2) }, () => ({ s: pick(tipo === 'brand' ? STELLINE : tipo === 'contact' ? FRECCE(dx, dy) : null), t: 0, b: Math.random() })) }));
     return { a, i, tipo, T, vis: T.sfera && root.classList.contains('arrive') ? 1 : 0, st: 0, raggi: fai(T.raggi), stella: tipo === 'brand' || tipo === 'contact' ? fai(STELLA) : [] };

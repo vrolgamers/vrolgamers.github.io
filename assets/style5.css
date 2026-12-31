@@ -127,7 +127,15 @@ body.is-home .hd .dd-pop { position: static; }
 }
 .pop .lgs .lg { flex: none; }
 .pop .cl { font-size: 15px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; }
-.pop .copia { display: none; }   /* solo telefono, più sotto */
+/* Contact: sotto la mail il tasto che la copia, come una voce del menu ma vuoto dentro (richiesta dell'utente; home.js) */
+.pop .pl:has(.copia) { flex-direction: column; flex-wrap: nowrap; align-items: center; }
+body.is-home .hd .pop .copia { display: grid; place-items: center; flex: none; box-sizing: border-box; min-width: 62px; height: 23px; margin: 8px 0 0; padding: 0 11px; border: 1px solid var(--acc); border-radius: 99px; background: none; color: var(--acc); font: inherit; font-size: 11px; line-height: 1; letter-spacing: .02em; text-transform: uppercase; cursor: pointer; transition: background .2s, color .2s; }
+body.is-home .hd .pop .copia:is(.ok, :active) { background: var(--acc); color: #fff; }
+@media (hover: hover) { body.is-home .hd .pop .copia:hover { background: var(--acc); color: #fff; } }
+body.is-home .hd .pop .copia:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+@media (hover: none) and (max-width: 900px) { body.is-home .hd .pop .copia { position: relative; font-size: 10px; } body.is-home .hd .pop .copia::after { content: ""; position: absolute; inset: -11px -8px; } }   /* zona di tocco più grande del disegno */
+/* computer: col mouse sulle scritte (mail, loghi) la voce del menu non si evidenzia */
+@media (hover: hover) { html:not(.hd-slide) body.is-home .hd > .dd-pop:hover > a:not(:hover):not(:has(.pil.on)) { color: var(--ink) !important; } }
 .pop .pmail { font-size: clamp(22px, 3.2vw, 46px); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
 body.is-home .hd .pop a, body.is-home .hd .pop a:hover { background: none !important; padding: 0 !important; color: var(--ink) !important; }
 body.is-home .hd .pop a:hover { color: var(--acc) !important; }
@@ -952,11 +960,7 @@ html body.is-home .hd .dd-pop.chiusa:not(.open) .pop .pl { clip-path: var(--from
 @media (hover: none) and (max-width: 900px) {
   :root { --tm: 10px; }
   .pop :is(.pr-t, .pr-s, .pl, .av, .soon), .wly :is(.big, .pipe, dt, dd, .lab), .wly :is(.wly-x, .wly-n), .sf-lab, .sf-lab * { font-size: var(--tm) !important; }
-  /* Contact: mail grande e sotto un tasto quadrato che la copia (richiesta dell'utente; home.js) */
+  /* Contact: mail grande (richiesta dell'utente; home.js) */
   .pop .pmail.pmail { font-size: clamp(24px, 8vw, 32px); }
-  .pop .pl:has(.copia) { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 10px; }
-  body.is-home .hd .pop .copia { display: grid; flex: none; padding: 0; letter-spacing: 0; place-items: center; box-sizing: border-box; position: relative; width: 42px; height: 42px; margin-top: 4px; border: 1px solid var(--acc); background: var(--bg); color: var(--acc); font: 400 var(--tm)/1 var(--mono); text-align: center; cursor: pointer; transition: background .2s, color .2s; }
-  body.is-home .hd .pop .copia.ok, body.is-home .hd .pop .copia:active { background: var(--acc); color: #fff; }
-  body.is-home .hd .pop .copia:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { html:is(.w-in, .w-out) body.is-work > main > .work-head.work-head { animation: none !important; } }
