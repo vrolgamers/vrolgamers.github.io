@@ -414,8 +414,8 @@
     lab.querySelector('b').textContent = c.dataset.title;
     lab.querySelector('span').textContent = c.dataset.sub;
     // opere delle sezioni nascoste: tag cliccabile che porta alla loro pagina (PAGINE in sfera.py)
-    lab.querySelector('.sf-tag')?.remove();
-    if (c.dataset.tag) { const a = document.createElement('a'); a.className = 'sf-tag'; a.href = c.dataset.tagh; a.textContent = c.dataset.tag + ' →';
+    lab.querySelectorAll('.sf-tag').forEach(e => e.remove());             // e, se c'è, il link al video intero (link in atelier_liste.py)
+    for (const [n, h, fuori] of [[c.dataset.tag, c.dataset.tagh], [c.dataset.linkn, c.dataset.link, 1]]) if (n) { const a = document.createElement('a'); a.className = 'sf-tag'; a.href = h; a.textContent = n + ' →'; if (fuori) { a.target = '_blank'; a.rel = 'noopener'; }
       ['click', 'pointerdown', 'pointerup'].forEach(k => a.addEventListener(k, e => e.stopPropagation())); lab.append(a); }
     const li = lab.querySelector('i'); if (c.dataset.txt) li.innerHTML = c.dataset.txt; else li.textContent = c.dataset.credit || '';   // txt: testo della serata (KIBAKORP), in due lingue
   };
