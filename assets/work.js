@@ -84,14 +84,14 @@
     return `inset(${Math.max(0, q.top - t.m42 - L.top)}px ${Math.max(0, L.right - q.right + t.m41)}px ${Math.max(0, L.bottom - q.bottom + t.m42)}px ${Math.max(0, q.left - t.m41 - L.left)}px)`; };
   const INTERA = 'inset(-70px -70px -70px -70px)';                     // oltre i bordi: lascia vedere l'ombra
   /* lista di Work, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): la lista resta FERMA e scorrendo si sposta il progetto scelto (.su, blu e ingrandito), uno ogni PS px. Tasselli piatti, frontali e attaccati,
-     senza spessore: il 3D si vede solo nel passaggio, quando quello che si spegne e quello che si accende ruotano l'uno verso l'altro; da fermi tornano piatti. L'altezza totale non cambia mai. */
+     senza spessore e senza rotazioni (deformavano i riquadri in obliquo): nel passaggio uno cresce mentre l'altro torna piccolo. L'altezza totale non cambia mai. Titoli "brand - titolo". */
   const scala = giu && (() => {
-    const N = items.length, PS = 46, G = 1.5, H = 24, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
+    const N = items.length, PS = 46, G = 1.4, H = 24, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
+    A.forEach(a => { const t = a.querySelector('.c1'), b = a.querySelector('.c2').textContent.trim(); if (b && !t.textContent.includes(b)) t.prepend(b + ' - '); });   // non se il titolo è già il brand
     for (let i = 0; i < N; i++) { const s = document.createElement('i'); s.className = 'wsn'; s.style.top = i * PS + 'px'; s.setAttribute('aria-hidden', 'true'); table.append(s); }
     const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p); let y = top;
-      A.forEach((a, i) => { const d = i - p, v = Math.max(0, 1 - Math.abs(d)), s = 1 + (G - 1) * v, h = H * s / 2, rot = reduce || !v ? 0 : Math.sin(Math.PI * v) * 48 * (d < 0 ? 1 : -1);
-        const gira = Math.abs(rot) > .4 ? ` perspective(320px) translateY(${h.toFixed(1)}px) rotateX(${rot.toFixed(1)}deg) translateY(${(-h).toFixed(1)}px)` : '';
-        a.style.transform = `translate(0, ${y.toFixed(2)}px)${gira} scale(${s.toFixed(4)})`; items[i].style.zIndex = 10 + Math.round(v * 10);
+      A.forEach((a, i) => { const d = i - p, v = Math.max(0, 1 - Math.abs(d)), s = 1 + (G - 1) * v;
+        a.style.transform = `translate(0, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`; items[i].style.zIndex = 10 + Math.round(v * 10);
         y += H * s - 1; });                                                         // -1: due tasselli vicini hanno un bordo solo in comune
       if (su !== chi) { chi = su; items.forEach((li, i) => li.classList.toggle('su', i === su)); } };
     const misura = () => { const h = main.clientHeight, tot = 26 + 10 + N * (H - 1) + H * (G - 1), y0 = Math.max(12, (h - tot) / 2); top = Math.round(y0 + 26 + 10);

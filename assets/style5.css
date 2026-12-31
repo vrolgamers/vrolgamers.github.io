@@ -867,8 +867,8 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .hd:not(.hd-inv) > .dd.dd { -webkit-mask-image: none !important; mask-image: none !important; }
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 146px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
   /* la lista non è una finestra: ogni progetto ha il suo riquadro grigio, lungo quanto il suo testo, uno sopra l'altro e tutti attaccati al bordo destro dello schermo; il titolo è un riquadro blu uguale (richiesta dell'utente, vale questo e non più la finestra unica) */
-  /* lista (richiesta dell'utente, 31/12/2026): ogni titolo è un tassello stretto intorno al testo, col contorno blu della sfera di Atelier, piatto e visto di fronte, SENZA spessore; il 3D si vede solo
-     mentre il blu si sposta. La lista resta ferma: scorrendo cambia il progetto scelto, blu e più grande. main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
+  /* lista (richiesta dell'utente, 31/12/2026): ogni titolo è un tassello stretto intorno al testo, col contorno blu della sfera di Atelier, piatto e visto di fronte, SENZA spessore; nessuna rotazione.
+     La lista resta ferma: scorrendo cambia il progetto scelto, blu e più grande. main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
   body.is-work > main { position: fixed; z-index: 3; inset: 0 0 calc(var(--hdh, 42px) + 26px); margin: 0; padding: 0; background: none; color: var(--ink);
     overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: y mandatory; scrollbar-width: none; }
   body.is-work > main::-webkit-scrollbar { display: none; }
