@@ -867,8 +867,8 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work .hd:not(.hd-inv) > .dd.dd { -webkit-mask-image: none !important; mask-image: none !important; }
   body.is-work .wstage::after { content: ""; position: fixed; inset: auto 0 0; height: 146px; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
   /* la lista non è una finestra: ogni progetto ha il suo riquadro grigio, lungo quanto il suo testo, uno sopra l'altro e tutti attaccati al bordo destro dello schermo; il titolo è un riquadro blu uguale (richiesta dell'utente, vale questo e non più la finestra unica) */
-  /* lista a scalinata 3D (richiesta dell'utente, 31/12/2026): ogni titolo è un gradino stretto intorno al testo, col contorno blu della sfera di Atelier; quello in cima è il progetto
-     scelto, blu e più grande. main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
+  /* lista (richiesta dell'utente, 31/12/2026): ogni titolo è un tassello stretto intorno al testo, col contorno blu della sfera di Atelier, piatto e visto di fronte, SENZA spessore; il 3D si vede solo
+     mentre il blu si sposta. La lista resta ferma: scorrendo cambia il progetto scelto, blu e più grande. main scorre a scatti (.wsn), i gradini restano fermi (sticky) e work.js (scala) li muove: niente sfumature né sfocature, all'utente non piacciono */
   body.is-work > main { position: fixed; z-index: 3; inset: 0 0 calc(var(--hdh, 42px) + 26px); margin: 0; padding: 0; background: none; color: var(--ink);
     overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: y mandatory; scrollbar-width: none; }
   body.is-work > main::-webkit-scrollbar { display: none; }
@@ -884,20 +884,14 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work > main > .table { position: relative; width: 100%; height: var(--sh, 100%); margin: 0; padding: 0; display: block; border: 0; }
   body.is-work .wsn { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
   body.is-work > main > .table > li { position: sticky; top: 0; width: 100%; height: 0; border: 0; }
-  body.is-work > main > .table > li > a { --fz: 6px; position: absolute; right: 0; top: 0; display: grid; grid-template-columns: minmax(0, auto); align-content: center; width: max-content; height: 21px; box-sizing: border-box; padding: 0 7px !important; border: 1px solid var(--acc) !important; background: linear-gradient(var(--acc), var(--acc)) 100% 0 / 0 100% no-repeat var(--bg); color: var(--ink) !important; transform-origin: 100% 0; transition: background-size .25s cubic-bezier(.3, .7, .1, 1), color .2s; }
-  /* spessore del gradino: il piano sopra e il fianco destro */
-  body.is-work > main > .table > li > a::before, body.is-work > main > .table > li > a::after { content: ""; display: block; position: absolute; inset: auto; box-sizing: border-box; border: 1px solid var(--acc); }
-  body.is-work > main > .table > li > a::before { left: -1px; right: -1px; bottom: 100%; width: auto; height: var(--fz); background: color-mix(in srgb, var(--bg) 60%, #fff); transform: skewX(-45deg); transform-origin: 0 100%; border-bottom: 0; }
-  body.is-work > main > .table > li > a::after { left: 100%; top: -1px; bottom: -1px; width: var(--fz); height: auto; background: color-mix(in srgb, var(--bg) 72%, var(--acc)); transform: skewY(-45deg); transform-origin: 0 0; border-left: 0; }
+  body.is-work > main > .table > li > a { position: absolute; right: 0; top: 0; display: grid; grid-template-columns: minmax(0, auto); align-content: center; width: max-content; height: 24px; box-sizing: border-box; padding: 0 7px !important; border: 1px solid var(--acc) !important; background: linear-gradient(var(--acc), var(--acc)) 100% 0 / 0 100% no-repeat var(--bg); color: var(--ink) !important; transform-origin: 100% 0; transition: background-size .25s cubic-bezier(.3, .7, .1, 1), color .2s; }
   body.is-work > main .table .c1 { grid-area: 1 / 1; font-size: var(--tm); line-height: 1.25; white-space: nowrap; }
-  body.is-work > main .table .c1::after { content: ""; position: absolute; inset: -5px -8px -1px -70px; }   /* zona del tocco più larga del gradino */
+  body.is-work > main .table .c1::after { content: ""; position: absolute; inset: -5px -8px -5px -70px; z-index: -1; }   /* zona del tocco più larga del gradino */
   body.is-work > main .table :is(.c2, .c3, .c4) { display: none !important; }     /* solo il titolo (richiesta dell'utente, vale questo e non più il sottotitolo) */
   /* al tocco il blu riempie il rettangolo da destra, poi da lì si apre il progetto (work.js) */
   body.is-work > main > .table > li:is(.blu, .su) > a { background-size: 100% 100%; color: #fff !important; }
   body.is-work > main .table > li > a :is(.c1, .c2, .c3) { transition: color .2s .06s; }
   body.is-work > main .table > li:is(.blu, .su) > a :is(.c1, .c2, .c3) { color: #fff !important; }
-  body.is-work > main > .table > li:is(.blu, .su) > a::before { background: color-mix(in srgb, var(--acc) 62%, #fff); }
-  body.is-work > main > .table > li:is(.blu, .su) > a::after { background: color-mix(in srgb, var(--acc) 78%, #000); }
   /* entrata: prima compare il video di sfondo, poi le righe arrivano da destra una dopo l'altra, dall'alto in basso, e subito dopo i loro testi */
   html.w-in body.is-work .wbox { animation: w-fade-in .6s ease backwards; }
   /* video: niente barra di caricamento (richiesta dell'utente). Il primo fotogramma, nitido, appare piano; il video si scarica tutto e parte sopra, dallo stesso punto (work.js, carica) */

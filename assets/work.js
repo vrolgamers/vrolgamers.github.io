@@ -83,24 +83,18 @@
   const riga = li => { const q = row(li), t = new DOMMatrix(getComputedStyle(li).transform), L = lay.getBoundingClientRect();   // dov'è la riga, vista dalla finestra (senza lo scorrimento in corso)
     return `inset(${Math.max(0, q.top - t.m42 - L.top)}px ${Math.max(0, L.right - q.right + t.m41)}px ${Math.max(0, L.bottom - q.bottom + t.m42)}px ${Math.max(0, q.left - t.m41 - L.left)}px)`; };
   const INTERA = 'inset(-70px -70px -70px -70px)';                     // oltre i bordi: lascia vedere l'ombra
-  /* scalinata 3D, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): main scorre a scatti, un progetto ogni PS px. Il gradino in cima è quello scelto (.su, blu e ingrandito); gli altri scendono verso il fondo,
-     un po' più piccoli e più a sinistra. Quello che passa si ribalta sopra il bordo e ricompare in fondo alla scala, così è sempre completa. */
+  /* lista di Work, SOLO TELEFONO (richiesta dell'utente, 31/12/2026): la lista resta FERMA e scorrendo si sposta il progetto scelto (.su, blu e ingrandito), uno ogni PS px. Tasselli piatti, frontali e attaccati,
+     senza spessore: il 3D si vede solo nel passaggio, quando quello che si spegne e quello che si accende ruotano l'uno verso l'altro; da fermi tornano piatti. L'altezza totale non cambia mai. */
   const scala = giu && (() => {
-    const N = items.length, PS = 46, G = 1.55, H = 21, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
+    const N = items.length, PS = 46, G = 1.5, H = 24, A = items.map(li => li.querySelector(':scope > a')); let top = 0, chi = -1, raf = 0;
     for (let i = 0; i < N; i++) { const s = document.createElement('i'); s.className = 'wsn'; s.style.top = i * PS + 'px'; s.setAttribute('aria-hidden', 'true'); table.append(s); }
-    const S = d => d < 1 ? G - (G - 1) * d : 1 - .02 * (d - 1);                    // grandezza alla distanza d dalla cima
-    const Y = d => d < 1 ? d * (H * G + 9) : H * G + 9 + (d - 1) * 27 - .2 * (d - 1) * (d - 1);
-    const X = d => -9 - (d < 1 ? d * 6 : 6 + (d - 1) * 8.5);
-    const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p);
-      A.forEach((a, i) => { let d = i - p, x, y, s, rot = 0;
-        if (d >= 0) { x = X(d); y = Y(d); s = S(d); }
-        else if (d > -.5) { x = X(0); y = Y(0) + d * 24; s = G; rot = -d * 180; }          // si ribalta all'indietro sopra la cima
-        else { const w = d + N; x = X(Math.min(w, N - 1)); y = Y(Math.min(w, N - 1)); s = S(Math.min(w, N - 1)); rot = Math.max(0, 1 + d) * 180; if (d <= -1) { x = X(w); y = Y(w); s = S(w); rot = 0; } }
-        a.style.transform = `translate(${x.toFixed(2)}px, ${(top + y).toFixed(2)}px)${rot ? ` perspective(420px) rotateX(${rot.toFixed(1)}deg)` : ''} scale(${s.toFixed(4)})`;
-        a.style.visibility = rot > 88 ? 'hidden' : '';
-        items[i].style.zIndex = 30 - Math.round(d < -.5 ? d + N : Math.max(0, d)); });
+    const disegna = () => { raf = 0; const p = Math.max(0, Math.min(N - 1, main.scrollTop / PS)), su = Math.round(p); let y = top;
+      A.forEach((a, i) => { const d = i - p, v = Math.max(0, 1 - Math.abs(d)), s = 1 + (G - 1) * v, h = H * s / 2, rot = reduce || !v ? 0 : Math.sin(Math.PI * v) * 48 * (d < 0 ? 1 : -1);
+        const gira = Math.abs(rot) > .4 ? ` perspective(320px) translateY(${h.toFixed(1)}px) rotateX(${rot.toFixed(1)}deg) translateY(${(-h).toFixed(1)}px)` : '';
+        a.style.transform = `translate(0, ${y.toFixed(2)}px)${gira} scale(${s.toFixed(4)})`; items[i].style.zIndex = 10 + Math.round(v * 10);
+        y += H * s - 1; });                                                         // -1: due tasselli vicini hanno un bordo solo in comune
       if (su !== chi) { chi = su; items.forEach((li, i) => li.classList.toggle('su', i === su)); } };
-    const misura = () => { const h = main.clientHeight, tot = 26 + 22 + Y(N - 1) + H, y0 = Math.max(12, (h - tot) / 2); top = y0 + 26 + 22;
+    const misura = () => { const h = main.clientHeight, tot = 26 + 10 + N * (H - 1) + H * (G - 1), y0 = Math.max(12, (h - tot) / 2); top = Math.round(y0 + 26 + 10);
       main.style.setProperty('--sy', y0 + 'px'); main.style.setProperty('--sh', h + (N - 1) * PS + 'px'); disegna(); };
     main.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(disegna); }, { passive: true });
     misura(); addEventListener('resize', misura); addEventListener('load', misura); new ResizeObserver(misura).observe(main);
@@ -194,7 +188,7 @@
     li.querySelector(':scope > a').addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
       if (!vive()) { open(li); return; }
       if (cur || tocco) return; tocco = true; li.classList.add('blu'); const t0 = performance.now(), su = scala.cima(li); if (!su) scala.vai(li);
-      const pronto = () => { if (!scala.cima(li) && performance.now() - t0 < 1100) { requestAnimationFrame(pronto); return; } setTimeout(() => { tocco = false; if (!cur) open(li); }, su ? 260 : 140); }; pronto(); });   // il gradino diventa blu, sale in cima alla scala e poi si apre
+      const pronto = () => { if (!scala.cima(li) && performance.now() - t0 < 1100) { requestAnimationFrame(pronto); return; } setTimeout(() => { tocco = false; if (!cur) open(li); }, su ? 260 : 140); }; pronto(); });   // il blu scorre fino al progetto toccato, che poi si apre
     li.querySelector('[data-close]')?.addEventListener('click', close);
   });
   back.addEventListener('click', close); vel.addEventListener('click', close);
