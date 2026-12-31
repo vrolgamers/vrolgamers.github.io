@@ -382,7 +382,7 @@
      da una pagina alla home scende al centro; tutto il resto sfuma. Poi la pagina nuova entra piano (lang.js + html.arrive).
      Tra due pagine interne resta la tendina qui sotto. ---- */
   if (!reduce) {
-    const hd = document.querySelector('.hd'), home = document.body.classList.contains('is-home'), de = document.documentElement;
+    const hd = document.querySelector('.hd'), home = document.body.classList.contains('is-home'), de = document.documentElement; let esce = false;
     addEventListener('pageshow', e => { if (e.persisted && hd) { de.classList.remove('hd-slide', 'slide-out'); [...hd.children].forEach(c => { c.style.position = ''; c.getAnimations().forEach(n => n.cancel()); }); } });
     if (hd) document.addEventListener('click', e => {
       const a = e.target.closest('a[href]');
@@ -408,6 +408,8 @@
       }
       if (home === toHome) return;
       e.preventDefault(); e.stopImmediatePropagation();
+      if (esce) return;
+      const vai = () => {
       const r = hd.getBoundingClientRect(), voci = [...hd.children].filter(c => c.offsetWidth), SU = 540, PS = 45;   // stessi tempi del passaggio a Work (home.js, apri)
       const diviso = toHome && innerWidth > 900 && /\/work\.html$/.test(location.pathname), ms = Math.max(diviso ? 750 : 0, SU + PS * (voci.length - 1));   // da Work a schermo diviso: il riquadro della lista esce a destra intanto che il menu scende (style5.css)
       const dy = toHome ? innerHeight / 2 - r.height / 2 - r.top : matchMedia('(hover: none) and (max-width: 900px)').matches ? innerHeight - r.bottom - 16 : -r.top;   // su telefono il menu scende in fondo allo schermo
@@ -420,6 +422,12 @@
       try { sessionStorage.setItem('hdslide', '1'); } catch (err) {}
       document.dispatchEvent(new CustomEvent('hd-slide', { detail: { to: u.pathname, ms, voce: toHome ? null : a } }));   // home.js: l'anteprima di Work sale insieme al menu
       setTimeout(() => { location.href = a.href; }, ms + 50);
+      };
+      // telefono, con le scritte di clauxdio o Contact aperte: prima escono i testi, poi il menu scende, poi arriva la pagina (richiesta dell'utente, 31/12/2026)
+      const aperte = home && matchMedia('(hover: none) and (max-width: 900px)').matches ? hd.querySelectorAll('.dd-pop.open') : [];
+      if (!aperte.length) { vai(); return; }
+      esce = true; aperte.forEach(d => { d.classList.remove('open', 'hold'); d.classList.add('chiusa'); });
+      setTimeout(() => { esce = false; vai(); }, 460);
     }, true);
   }
 
@@ -596,7 +604,7 @@ window.__sferetta = (() => {
     const vie = [...geo.posti.values()].map(r => piu(r, 6, 5));
     geo.scritte.forEach(r => vie.push(piu(r, 6, 8)));   // mai sopra le altre voci o le scritte aperte
     if (geo.fin) vie.push(piu(geo.fin, 0, 3));       // né sopra la finestra di un progetto
-    const scuro = document.body.classList.contains('is-work');
+    const scuro = document.body.classList.contains('w-pieno');   // Work su telefono, quando dietro c'è il video
     ctx.font = sym; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     if (palla) { const r = postoDi(palla), cx = r.left + r.width / 2, cy = r.top + r.height / 2 - o.top, esce = root.classList.contains('sf-via') || root.classList.contains('slide-out');

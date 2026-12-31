@@ -97,7 +97,7 @@
       if (!i) { stage.classList.remove('coperto'); if (mont && mont.src) mont.play().catch(() => {}); via(prima); return; }
       const d = A[i - 1].dataset, s = strato = document.createElement('div'), im = new Image(); s.className = 'wap'; im.alt = ''; s.append(im); box.append(s);
       const mostra = () => { if (strato !== s) { s.remove(); via(prima); return; } s.offsetWidth; s.classList.add('on'); setTimeout(() => { via(prima); if (strato === s) { stage.classList.add('coperto'); if (mont) mont.pause(); } }, 600); };   // il montaggio si ferma quando non si vede più
-      im.onload = im.onerror = mostra; im.src = d.altoi;
+      im.onload = im.onerror = () => { document.body.classList.add('w-pieno'); mostra(); }; im.src = d.altoi;
       if (d.alto && !reduce) scarica(d.alto).then(u => { if (!u || strato !== s) return; const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
         v.addEventListener('playing', () => v.classList.add('on'), { once: true }); v.src = u; s.append(v); v.play().catch(() => {}); }); };   // se il telefono blocca i video resta l'immagine
     addEventListener('touchend', () => { const v = strato && strato.querySelector('video'); if (v && v.paused) v.play().catch(() => {}); }, { passive: true });
@@ -288,18 +288,18 @@
     // telefono: qui il video è solo sfondo e nessuno può fermarlo, quindi ogni pausa viene dal browser e si riparte sempre. Se il browser rifiuta di farlo partire
     // (iPhone in risparmio energetico) al suo posto va la stessa sequenza come immagine animata, finché il video non parte davvero, al primo tocco.
     const tel = matchMedia('(hover: none) and (max-width: 900px)').matches; let mos = null;
-    // telefono: il primo fotogramma appare piano (2,6 s) mentre il video si scarica tutto; il video parte sopra appena è pronto, mai prima che il fotogramma sia comparso, così non si vede a scatti o a bassa qualità (richiesta dell'utente)
-    const stage = document.querySelector('.wstage'), ini = new Image(); ini.alt = ''; ini.className = 'wini'; let visto = Promise.resolve();
-    const pronto = () => stage.classList.add('pronto');
-    const inizio = () => { if (!v.dataset.ini || matchMedia('(orientation: landscape)').matches) return;
-      visto = new Promise(ok => { ini.onload = () => { v.before(ini); ini.offsetWidth; ini.classList.add('on'); setTimeout(ok, 2400); }; ini.onerror = ok; ini.src = v.dataset.ini; }); };
+    // telefono: si comincia dal grigio chiaro del sito, vuoto, mentre il video si scarica tutto; quando è pronto il suo primo fotogramma (la ragazza con gli occhiali) affiora piano dal grigio e il video parte da lì: mai un'immagine ferma ad aspettare (richiesta dell'utente, 31/12/2026)
+    const stage = document.querySelector('.wstage'), ini = new Image(); ini.alt = ''; ini.className = 'wini';
+    const pieno = () => document.body.classList.add('w-pieno'), pronto = () => { pieno(); stage.classList.add('pronto'); };   // w-pieno: dietro non c'è più il grigio, il menu diventa bianco (style5.css, fx.js)
+    const affiora = () => !v.dataset.ini || matchMedia('(orientation: landscape)').matches ? null
+      : new Promise(ok => { ini.onload = () => { v.before(ini); ini.offsetWidth; ini.classList.add('on'); pieno(); setTimeout(ok, 1500); }; ini.onerror = ok; ini.src = v.dataset.ini; });
     const carica = async () => {
       const lista = (matchMedia('(orientation: portrait)').matches ? [v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') === 'probably' && v.dataset.vh, v.dataset.v] : [v.dataset.m]).filter(Boolean);
       const metti = src => { v.src = src; v.load(); parti(); };
       v.addEventListener('error', () => { lista.shift(); if (lista[0]) metti(lista[0]); });      // formato non letto da questo telefono: il successivo
       try {
-        inizio(); const r = await fetch(lista[0]); if (!r.ok) throw 0;
-        const b = await r.blob(); await visto; metti(URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
+        if (v.dataset.ini) new Image().src = v.dataset.ini; const r = await fetch(lista[0]); if (!r.ok) throw 0;
+        const b = await r.blob(); await affiora(); metti(URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
       } catch (e) { metti(lista[0]); }
     };
     const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.onload = pronto; mos.src = v.dataset.mosso; v.after(mos); };

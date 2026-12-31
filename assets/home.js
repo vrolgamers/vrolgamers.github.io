@@ -520,3 +520,12 @@
   };
   requestAnimationFrame(frame);
 })();
+
+/* TELEFONO, home: il video di sfondo di Work si scarica già qui, con calma, così aprendo Work è pronto (richiesta dell'utente: ci metteva troppo). Stesso file e stesso indirizzo che chiede work.js (carica) */
+(() => {
+  const v = document.querySelector('#wpre video');
+  if (!v || !v.dataset.v || !document.body.classList.contains('is-home') || !matchMedia('(hover: none) and (max-width: 900px) and (orientation: portrait)').matches || navigator.connection?.saveData) return;
+  const u = v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') === 'probably' && v.dataset.vh || v.dataset.v;
+  const via = () => setTimeout(() => fetch(u, { priority: 'low' }).then(r => r.blob()).catch(() => {}), 1500);
+  if (document.readyState === 'complete') via(); else addEventListener('load', via, { once: true });
+})();
