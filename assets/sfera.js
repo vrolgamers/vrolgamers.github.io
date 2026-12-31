@@ -420,10 +420,24 @@
     const li = lab.querySelector('i'); if (c.dataset.txt) li.innerHTML = c.dataset.txt; else li.textContent = c.dataset.credit || '';   // txt: testo della serata (KIBAKORP), in due lingue
   };
   // telefono: caricata la sfera, le opere video prendono una alla volta la loro immagine animata (primi 5 secondi, pochi KB)
-  if (matchMedia('(hover: none) and (max-width: 900px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const q = [...root.querySelectorAll('source[data-an]')];
+  if (matchMedia('(hover: none) and (max-width: 900px)').matches) {
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, q = [...root.querySelectorAll('source[data-an]')].filter(s => !calmo || !/\.webp/.test(s.dataset.an))
+      .sort((a, b) => /\.webp/.test(a.dataset.an) - /\.webp/.test(b.dataset.an));   // prima le immagini nitide delle opere importanti, poi le animazioni
     const una = () => { const s = q.shift(); if (!s) return; const i = new Image(); i.onload = () => { s.srcset = s.dataset.an; una(); }; i.onerror = una; i.src = s.dataset.an; };
     const via = () => setTimeout(() => { una(); una(); }, 600); if (document.readyState === 'complete') via(); else addEventListener('load', via);
+  }
+  // telefono, opere importanti (data-imp, da importanti_atelier.json): più piene delle altre (in frame) e ogni tanto un riflesso le attraversa, una alla volta fra quelle davanti (richiesta dell'utente, 31/12/2026)
+  const risalto = matchMedia('(hover: none) and (max-width: 900px)').matches;
+  if (risalto && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const imp = all.filter(c => c.dataset.imp); let ultima = null;
+    imp.forEach(c => { const r = document.createElement('i'); r.className = 'sf-rf'; r.innerHTML = '<b></b>'; c.append(r); c._rf = r.firstChild; });
+    const passa = () => {
+      setTimeout(passa, 700 + Math.random() * 900); if (document.hidden || hov) return;
+      const d = imp.filter(c => !c.hidden && c !== ultima && +c.style.zIndex > 560); if (!d.length) return;
+      const c = ultima = d[(Math.random() * d.length) | 0];
+      c._rf.animate([{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .75 }, { transform: 'translateX(230%) skewX(-18deg)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.45, 0, .3, 1)' });
+    };
+    setTimeout(passa, 2600);
   }
   let out = 0, emp = 0;
   function show(c, now) {
@@ -625,7 +639,7 @@
       c.style.zIndex = ov ? 1999 : hz > .3 && !on ? 1998 : e > .5 ? 1000 + i : Math.round(t * 1000);
       const bl = on || touch || ov ? 0 : Math.round((1 - e) * Math.pow(1 - t, 2) * 3.2 * 2) / 4;   // sfocatura leggera dietro (al massimo 1,5 px)
       if (bl !== blurOf[i]) { blurOf[i] = bl; c.style.filter = bl ? `blur(${bl}px)` : 'none'; }
-      const op = .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
+      const op = risalto && c.dataset.imp ? .55 + .45 * Math.pow(t, .8) : .15 + .85 * Math.pow(t, 1.3);                          // davanti piena, in fondo quasi trasparente
       const opv = on ? 1 : rv <= 0 ? 0 : ((1 - e) * (op + (1 - op) * hz) + e) * (1 - .9 * pa);
       c.style.opacity = opv.toFixed(3);
       if (labs.length && opv > .25) {

@@ -877,13 +877,12 @@ html.hd-slide body:not(.is-home) .hd > .dd > a[aria-current="page"], html.hd-sli
   body.is-work > main > .work-head h1 { display: flex; align-items: center; height: 32px; font-size: var(--tm); color: #fff; }
   body.is-work > main > .work-head h1 sup { display: none; }
   body.is-work > main > .table { flex: 0 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(transparent, #000 var(--su, 0px), #000 calc(100% - var(--gi, 0px)), transparent) !important; mask-image: linear-gradient(transparent, #000 var(--su, 0px), #000 calc(100% - var(--gi, 0px)), transparent) !important; }
+    height: calc(12 * 32px + 14px); box-sizing: border-box; padding-bottom: calc(4 * 32px + 14px) !important;   /* 8 righe nitide, 4 sfocate, 14 px per la sfumatura dell'ultima */ scroll-snap-type: y proximity; }
   body.is-work > main > .table::-webkit-scrollbar { display: none; }
-  body.is-work > main > .table > li { flex: none; width: fit-content; max-width: 100%; border: 0; }
-  body.is-work > main > .table > li > a { display: grid; grid-template-columns: minmax(0, auto); row-gap: 3px; align-content: center; justify-items: end; min-height: 46px; box-sizing: border-box; padding: 0 12px !important; border: 0 !important; background: linear-gradient(var(--acc), var(--acc)) 100% 0 / 0 100% no-repeat var(--bg); color: var(--ink) !important; transition: background-size .32s cubic-bezier(.3, .7, .1, 1), color .2s; }
+  body.is-work > main > .table > li { flex: none; scroll-snap-align: start; width: fit-content; max-width: 100%; border: 0; }
+  body.is-work > main > .table > li > a { display: grid; grid-template-columns: minmax(0, auto); align-content: center; justify-items: end; min-height: 32px; box-sizing: border-box; padding: 0 12px !important; border: 0 !important; background: linear-gradient(var(--acc), var(--acc)) 100% 0 / 0 100% no-repeat var(--bg); color: var(--ink) !important; transition: background-size .32s cubic-bezier(.3, .7, .1, 1), color .2s; }
   body.is-work > main .table .c1 { grid-area: 1 / 1; font-size: var(--tm); line-height: 1.25; white-space: nowrap; }
-  body.is-work > main .table .c2, body.is-work > main .table .uguale .c3 { display: block; grid-area: 2 / 1; max-width: 100%; font-size: var(--tm); line-height: 1.25; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) !important; }
-  body.is-work > main .table .uguale .c2, body.is-work > main .table .c4 { display: none; }     /* titolo uguale al cliente: al suo posto il tipo di lavoro */
+  body.is-work > main .table :is(.c2, .c3, .c4) { display: none !important; }     /* solo il titolo (richiesta dell'utente, vale questo e non più il sottotitolo) */
   /* al tocco il blu riempie il rettangolo da destra, poi da lì si apre il progetto (work.js) */
   body.is-work > main > .table > li.blu > a { background-size: 100% 100%; color: #fff !important; }
   body.is-work > main .table > li > a :is(.c1, .c2, .c3) { transition: color .2s .06s; }

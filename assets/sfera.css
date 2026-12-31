@@ -316,3 +316,6 @@
 .sf.side.solo-l .sl { grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr); }
 .sf.side.solo-l .sl-in { margin-top: 0; }
 .sf.side.solo-l .sl-b { margin-top: 42px; }
+/* telefono: riflesso sulle opere importanti (sfera.js, passa) */
+.sf-rf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sf-rf b { position: absolute; inset: -10% auto -10% 0; width: 55%; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 50%, transparent); }
