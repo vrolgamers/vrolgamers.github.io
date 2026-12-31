@@ -51,13 +51,6 @@
   const giu = matchMedia('(hover: none) and (max-width: 900px)').matches;   // telefono: menu in basso, lista e progetti in una finestra sopra il video
   const fin = () => giu || innerWidth > 900;                           // finestra (computer e telefono) o tutta pagina (finestre strette del computer)
   if (giu) items.forEach(li => { const q = c => li.querySelector('.' + c).textContent.trim(); li.classList.toggle('uguale', q('c1') === q('c2')); });
-  if (giu) {                                                           // si vedono nitidi 8 progetti; quelli dopo si intravedono sfocati e scorrendo si mettono a fuoco, quelli che escono in alto si sfocano (richiesta dell'utente: niente opacità)
-    const NITIDI = 8, MAX = 6; let att = 0;
-    const fuoco = () => { att = 0; const h = items[0].offsetHeight || 32, s = table.scrollTop;
-      items.forEach((li, i) => { const y = i * h - s, f = Math.max(0, y - (NITIDI - 1) * h, -y) / h, b = Math.min(MAX, Math.round(f * 2.2 * 4) / 4);   // f: di quante righe è fuori dalla parte nitida
-        if (li._sf !== b) { li._sf = b; li.style.filter = b ? `blur(${b}px)` : ''; } }); };
-    const chiedi = () => { if (!att) att = requestAnimationFrame(fuoco); };
-    table.addEventListener('scroll', chiedi, { passive: true }); addEventListener('resize', chiedi); fuoco(); }
   const bar = lay.querySelector('.wly-b'), back = lay.querySelector('.wly-x'), tit = lay.querySelector('.wly-t'), box = lay.querySelector('.wly-c');
   if (giu) lay.prepend(tit);                                           // telefono: titolo in alto, tasti nella barra in basso (style5.css)
   const EASE = 'cubic-bezier(.76, 0, .18, 1)';
@@ -263,9 +256,23 @@
     // telefono: qui il video è solo sfondo e nessuno può fermarlo, quindi ogni pausa viene dal browser e si riparte sempre. Se il browser rifiuta di farlo partire
     // (iPhone in risparmio energetico) al suo posto va la stessa sequenza come immagine animata, finché il video non parte davvero, al primo tocco.
     const tel = matchMedia('(hover: none) and (max-width: 900px)').matches; let mos = null;
-    const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.src = v.dataset.mosso; v.after(mos); };
-    const parti = () => { if (!v.paused || document.hidden) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
-    if (tel) { v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
+    // telefono: il video si scarica tutto (barra verticale) e parte da solo appena è pronto, così non si vede mai a scatti o a bassa qualità (richiesta dell'utente)
+    const stage = document.querySelector('.wstage'), car = document.createElement('i'); car.className = 'wcar'; car.innerHTML = '<b></b>'; car.setAttribute('aria-hidden', 'true');
+    const pronto = () => { car.style.setProperty('--car', 1); stage.classList.add('pronto'); };
+    const carica = async () => {
+      const lista = (matchMedia('(orientation: portrait)').matches ? [v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') === 'probably' && v.dataset.vh, v.dataset.v] : [v.dataset.m]).filter(Boolean);
+      const metti = src => { v.src = src; v.load(); parti(); };
+      v.addEventListener('error', () => { lista.shift(); if (lista[0]) metti(lista[0]); });      // formato non letto da questo telefono: il successivo
+      try {
+        const r = await fetch(lista[0]); if (!r.ok) throw 0;
+        const tot = +r.headers.get('content-length') || 0, pezzi = [], g = r.body.getReader(); let n = 0;
+        for (;;) { const { done, value } = await g.read(); if (done) break; pezzi.push(value); n += value.length; if (tot) car.style.setProperty('--car', Math.min(1, n / tot).toFixed(3)); }
+        metti(URL.createObjectURL(new Blob(pezzi, { type: 'video/mp4' })));
+      } catch (e) { metti(lista[0]); }
+    };
+    const riserva = () => { if (mos || !v.paused || !v.dataset.mosso) return; mos = new Image(); mos.alt = ''; mos.className = 'wfr wmos'; mos.onload = pronto; mos.src = v.dataset.mosso; v.after(mos); };
+    const parti = () => { if (!v.paused || document.hidden || (tel && !v.src)) return; v._userPaused = false; v.muted = true; const p = v.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') riserva(); }); };
+    if (tel) { stage.append(car); v.addEventListener('playing', pronto); carica(); v.addEventListener('playing', () => { if (mos) { mos.remove(); mos = null; } }); v.addEventListener('pause', () => setTimeout(parti, 60));
       ['loadeddata', 'canplaythrough', 'stalled'].forEach(t => v.addEventListener(t, parti)); ['touchend', 'click'].forEach(t => addEventListener(t, parti, { passive: true, capture: true }));
       addEventListener('pageshow', parti); setInterval(parti, 1200); }
     // telefono: se il browser blocca l'avvio automatico, riprova appena possibile e al primo tocco
