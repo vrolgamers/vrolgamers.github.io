@@ -1,5 +1,7 @@
 // Eseguito nel <head>: sito solo in inglese, tema chiaro.
 (function () {
+  // Cloudflare toglie ".html" dagli indirizzi: lo rimetto, perché gli script riconoscono la pagina da lì (Work, Atelier, transizioni)
+  try { if (!/\.html$|\/$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname + '.html' + location.search + location.hash); } catch (e) {}
   var d = document.documentElement;
   d.lang = 'en';
   d.dataset.lang = 'en';
